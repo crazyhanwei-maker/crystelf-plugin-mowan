@@ -16,6 +16,7 @@ import {
   buildZcodeReasoningMap,
   resolveZcodeReasoningLevel,
 } from '../lib/ai/zcodeSession.js';
+import { resolveModelProviderId } from '../lib/webConsole/modelProviderIdentity.js';
 
 const projectDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'crystelf-zcode-runtime-'));
@@ -231,6 +232,7 @@ async function main() {
       '../../modules/openai/protocolAdapter.js': { normalizeAiProtocol },
       // 上下文窗口查表（models.dev 缓存）：沙箱里没有缓存文件，返回 0 走默认兜底
       '../ai/modelCatalog.js': { lookupModelContextLimit: () => 0 },
+      './modelProviderIdentity.js': { resolveModelProviderId },
       '../ai/zcodeSession.js': {
         ZCODE_DEFAULT_MAX_OUTPUT_TOKENS,
         ZCODE_REASONING_LEVELS,

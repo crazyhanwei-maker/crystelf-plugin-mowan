@@ -388,10 +388,38 @@ async function checkApi(baseUrl, check) {
 
 // 起一个假的 OpenAI 兼容供应商，验证「获取模型」真的会向 Base URL 请求 /v1/models
 async function withFakeModelProvider(run) {
-  const server = http.createServer((req, res) => {
+  const server = http.createServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    let body = {};
+    try { body = JSON.parse(raw || '{}'); } catch { body = {}; }
     if (req.url === '/v1/models' && req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ data: [{ id: 'smoke-model-b' }, { id: 'smoke-model-a' }, { id: 'smoke-model-a' }] }));
+      return;
+    }
+    if (req.url === '/v1/chat/completions' && req.method === 'POST') {
+      if (body.stream === true) {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+        res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: 'OK' } }] })}\n\n`);
+        res.write('data: [DONE]\n\n');
+        res.end();
+        return;
+      }
+      if (Array.isArray(body.tools) && body.tools.length) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          id: 'smoke-tools',
+          choices: [{ index: 0, message: { role: 'assistant', content: '', tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'ping', arguments: '{"value":"ok"}' } }] } }],
+        }));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        id: 'smoke-chat',
+        object: 'chat.completion',
+        choices: [{ index: 0, message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }],
+      }));
       return;
     }
     res.writeHead(404, { 'Content-Type': 'application/json' });
@@ -403,6 +431,92 @@ async function withFakeModelProvider(run) {
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
+}
+
+async function checkAgentTaskMaintenance(baseUrl) {
+  const payloadResponse = await request(baseUrl, '/api/agent-workbench', { accept: 'application/json' });
+  const payload = await readJsonResponse(payloadResponse, '/api/agent-workbench');
+  const config = payload?.data?.config || {};
+  const pagination = payload?.data?.taskPagination || {};
+  if (Number(config.maxStoredTasks) < 40 || Number(config.maxArchivedTasks) < 0 || Number(pagination.limit) < 1
+    || config.taskTokenBudget === undefined || config.taskCostBudget === undefined) {
+    fail(`Agent 工作台会话保留/分页/预算字段异常：${JSON.stringify({ maxStoredTasks: config.maxStoredTasks, maxArchivedTasks: config.maxArchivedTasks, taskTokenBudget: config.taskTokenBudget, taskCostBudget: config.taskCostBudget, pagination })}`);
+  }
+
+  const stopResponse = await request(baseUrl, '/api/agent-workbench/tasks/stop-all', {
+    method: 'POST',
+    accept: 'application/json',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ confirmed: true }),
+  });
+  const stopData = await readJsonResponse(stopResponse, '/api/agent-workbench/tasks/stop-all');
+  if (stopData?.success !== true || !Array.isArray(stopData?.canceled)) {
+    fail(`/api/agent-workbench/tasks/stop-all 返回异常：${JSON.stringify(stopData)}`);
+  }
+
+  const priorityResponse = await request(baseUrl, '/api/agent-workbench/tasks/not-found/priority', {
+    method: 'POST',
+    accept: 'application/json',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ priority: 'high' }),
+  });
+  if (priorityResponse.status !== 404) {
+    fail(`不存在的会话调整优先级应返回 404，实际 HTTP ${priorityResponse.status}`);
+  }
+
+  const pinResponse = await request(baseUrl, '/api/agent-workbench/tasks/not-found/pin', {
+    method: 'POST',
+    accept: 'application/json',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ pinned: true }),
+  });
+  if (pinResponse.status !== 404) {
+    fail(`不存在的会话置顶应返回 404，实际 HTTP ${pinResponse.status}`);
+  }
+
+  const mcpTestResponse = await request(baseUrl, '/api/agent-workbench/zcode/mcp-test', {
+    method: 'POST',
+    accept: 'application/json',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ name: 'smoke-mcp', type: 'stdio', config: { command: '' } }),
+  });
+  const mcpTestData = await readJsonResponse(mcpTestResponse, '/api/agent-workbench/zcode/mcp-test');
+  if (mcpTestData?.success !== true || mcpTestData?.ok !== false) {
+    fail(`ZCode MCP 配置检查返回异常：${JSON.stringify(mcpTestData)}`);
+  }
+  logPass('Agent 会话保留、分页、预算、置顶、优先级、全部停止与 MCP 检查接口正常');
+
+  const inspectResponse = await request(baseUrl, '/api/agent-workbench/zcode/inspect', {
+    method: 'POST',
+    accept: 'application/json',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ action: 'all', workspaceId: 'plugin' }),
+  });
+  const inspectData = await readJsonResponse(inspectResponse, '/api/agent-workbench/zcode/inspect');
+  if (inspectData?.success !== true || !inspectData?.mcp || !inspectData?.workflows) {
+    fail(`ZCode app-server 运行状态接口返回异常：${JSON.stringify(inspectData)}`);
+  }
+  logPass('ZCode app-server 运行状态接口正常');
+
+  const presetsResponse = await request(baseUrl, '/api/agent-workbench/provider-presets', {
+    accept: 'application/json',
+  });
+  const presetsData = await readJsonResponse(presetsResponse, '/api/agent-workbench/provider-presets');
+  if (presetsData?.success !== true || !Array.isArray(presetsData?.presets) || !presetsData.presets.length) {
+    fail(`运行时供应商预设接口返回异常：${JSON.stringify(presetsData)}`);
+  }
+  logPass('运行时供应商预设接口正常');
+
+  const invalidMcpResponse = await request(baseUrl, '/api/agent-workbench/opencode/mcp', {
+    method: 'POST',
+    accept: 'application/json',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ action: 'connect', name: '../bad', workspaceId: 'plugin' }),
+  });
+  if (invalidMcpResponse.status !== 400) {
+    fail(`OpenCode MCP 非法名称应返回 400，实际 HTTP ${invalidMcpResponse.status}`);
+  }
+  logPass('OpenCode MCP 服务名校验正常');
 }
 
 async function checkProviderModels(baseUrl) {
@@ -421,6 +535,49 @@ async function checkProviderModels(baseUrl) {
       fail(`/api/agent-workbench/provider-models 模型列表不符合预期：${data.models.join(',')}`);
     }
     logPass('Agent 供应商模型列表拉取接口正常');
+
+    const testResponse = await request(baseUrl, '/api/agent-workbench/provider-test', {
+      method: 'POST',
+      accept: 'application/json',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        name: 'smoke-provider',
+        baseApi: providerBase,
+        apiKey: 'smoke-key',
+        apiProtocol: 'openai',
+        models: ['smoke-model-a'],
+      }),
+    });
+    const testData = await readJsonResponse(testResponse, '/api/agent-workbench/provider-test');
+    if (testData?.success !== true || testData?.ok !== true || testData?.preview !== 'OK' || testData?.model !== 'smoke-model-a') {
+      fail(`/api/agent-workbench/provider-test 返回不符合预期：${JSON.stringify(testData)}`);
+    }
+    logPass('Agent 供应商连接测试接口正常');
+
+    for (const [mode, validate, label] of [
+      ['stream', data => data?.ok === true && data?.stream === true && data?.preview === 'OK', '流式响应'],
+      ['tools', data => data?.ok === true && data?.toolCall === 'ping', '工具调用'],
+    ]) {
+      const modeResponse = await request(baseUrl, '/api/agent-workbench/provider-test', {
+        method: 'POST',
+        accept: 'application/json',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({
+          name: 'smoke-provider',
+          baseApi: providerBase,
+          apiKey: 'smoke-key',
+          apiProtocol: 'openai',
+          models: ['smoke-model-a'],
+          model: 'smoke-model-a',
+          mode,
+        }),
+      });
+      const modeData = await readJsonResponse(modeResponse, `/api/agent-workbench/provider-test?mode=${mode}`);
+      if (modeData?.success !== true || !validate(modeData)) {
+        fail(`Agent 供应商${label}测试返回不符合预期：${JSON.stringify(modeData)}`);
+      }
+      logPass(`Agent 供应商连接测试（${label}）正常`);
+    }
   });
 
   // 缺 Base URL 时必须是 400 业务错误，而不是 500
@@ -556,6 +713,7 @@ async function runSmokeChecks(baseUrl, token) {
       await checkApi(baseUrl, check);
     }
     await checkProviderModels(baseUrl);
+    await checkAgentTaskMaintenance(baseUrl);
     await checkProtectedPages(baseUrl);
   }
 

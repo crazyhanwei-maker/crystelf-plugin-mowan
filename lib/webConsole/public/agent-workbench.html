@@ -26,6 +26,7 @@
       <div class="agent-topbar-actions">
         <button id="agent-native-toggle" type="button" class="agent-quiet-btn" title="OpenCode 能力中心（终端 / Diff / 运行时）" aria-label="OpenCode 能力中心">能力中心</button>
         <button id="agent-close-opencode-btn" type="button" class="agent-quiet-btn agent-close-opencode-btn" title="关闭本插件启动的 OpenCode 后台服务并取消 OpenCode 任务（ZCode 任务为一次性子进程，无需常驻服务）">关闭服务</button>
+        <button id="agent-stop-all-btn" type="button" class="agent-quiet-btn agent-stop-all-btn hidden" title="停止所有排队中和运行中的 Agent 会话">停止全部</button>
         <button id="agent-mobile-sessions" type="button" class="agent-quiet-btn agent-mobile-panel-btn" data-mobile-panel="sessions" title="会话" aria-label="会话" aria-expanded="false">会话</button>
         <button id="agent-mobile-context" type="button" class="agent-quiet-btn agent-mobile-panel-btn" data-mobile-panel="context" title="任务上下文" aria-label="任务上下文" aria-expanded="false">上下文</button>
         <button id="agent-settings-toggle" type="button" class="agent-quiet-btn" title="Agent 设置" aria-label="Agent 设置" aria-haspopup="dialog" aria-controls="agent-settings-mask" aria-expanded="false">设置</button>
@@ -51,7 +52,7 @@
           <button id="agent-new-project-btn" type="button" class="agent-quiet-btn agent-new-project-btn" title="新建项目" aria-label="新建项目"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 11v6"/><path d="M9 14h6"/></svg><span>新建项目</span></button>
         </div>
         <div class="agent-session-tools">
-          <input id="agent-session-search" type="search" maxlength="200" placeholder="搜索会话" aria-label="搜索会话" />
+          <input id="agent-session-search" type="search" maxlength="200" placeholder="搜索会话或消息内容" aria-label="搜索会话或消息内容" />
           <label><input id="agent-session-archived" type="checkbox" /> 已归档</label>
           <button id="agent-session-import" type="button" class="agent-mini-btn">导入</button>
           <input id="agent-session-import-input" type="file" accept="application/json,.json" hidden />
@@ -69,6 +70,7 @@
         </div>
         <div id="agent-history-meta" class="agent-sidebar-meta">暂无任务。</div>
         <div id="agent-task-list" class="agent-task-list">加载中...</div>
+        <button id="agent-session-more" type="button" class="agent-session-more hidden">加载更多会话</button>
 
         <div class="agent-sidebar-section">
           <div class="agent-sidebar-section-head">
@@ -111,6 +113,7 @@
             <div id="agent-task-actions" class="agent-task-actions" role="group" aria-label="会话操作">
               <button id="agent-content-search-toggle" type="button" class="agent-quiet-btn" title="搜索会话内容（当前会话消息）" aria-label="搜索会话内容" aria-expanded="false">搜索</button>
               <button id="agent-resume-btn" type="button" class="agent-quiet-btn hidden">继续任务</button>
+              <label id="agent-task-priority-wrap" class="agent-task-priority hidden"><span>优先级</span><select id="agent-task-priority" aria-label="排队优先级"><option value="high">高</option><option value="normal">普通</option><option value="low">低</option></select></label>
               <button id="agent-zcode-session-btn" type="button" class="agent-quiet-btn hidden" title="ZCode 会话控制：目标 / 检查点 / 分叉 / 模式与模型">会话控制</button>
               <button id="agent-retry-btn" type="button" class="agent-quiet-btn hidden">重试</button>
               <button id="agent-undo-btn" type="button" class="agent-quiet-btn hidden" title="把本任务改动的文件恢复为任务开始时的内容（agent 新建的文件会被删除）">回滚改动</button>
@@ -216,6 +219,14 @@
             <label class="agent-model-inline">
               <span>优先级</span>
               <select id="agent-priority"><option value="high">高</option><option value="normal" selected>普通</option><option value="low">低</option></select>
+            </label>
+            <label class="agent-model-inline">
+              <span>Token 预算</span>
+              <input id="agent-token-budget" type="number" min="0" max="100000000" step="1000" placeholder="跟随设置" />
+            </label>
+            <label class="agent-model-inline">
+              <span>费用预算</span>
+              <input id="agent-cost-budget" type="number" min="0" max="1000000" step="0.01" placeholder="跟随设置" />
             </label>
             <label class="agent-mobile-worktree">
               <input id="agent-mobile-worktree" type="checkbox" />
@@ -390,6 +401,9 @@
             <button id="agent-provider-preset-close" type="button" class="agent-icon-btn" aria-label="关闭">✕</button>
           </header>
           <div class="agent-settings-body agent-provider-preset-body">
+            <div class="agent-provider-preset-search">
+              <input id="agent-provider-preset-search" type="search" maxlength="80" placeholder="搜索供应商名称或地址" autocomplete="off" />
+            </div>
             <div id="agent-provider-preset-groups" class="agent-provider-preset-groups"></div>
           </div>
         </section>
@@ -539,6 +553,7 @@
             <div class="agent-project-folders-head"><span>源文件夹</span><small>第一个为主工作目录，自定义项目默认只读</small></div>
             <div id="agent-project-folders" class="agent-project-folders"></div>
             <button id="agent-project-add-folder" type="button" class="agent-quiet-btn agent-project-add-folder">＋ 添加文件夹</button>
+            <label class="agent-compact-field agent-project-instructions"><span>项目规则（可选）</span><textarea id="agent-project-instructions" rows="4" maxlength="20000" spellcheck="false" placeholder="例如：本项目使用 ESM；修改后运行 npm test；不要提交 dist。"></textarea></label>
             <p id="agent-project-error" class="agent-form-error hidden"></p>
           </div>
           <footer class="agent-settings-footer agent-project-footer">
@@ -624,6 +639,10 @@
                 <label class="agent-compact-field"><span>默认 Agent</span><select id="agent-default-provider"><option value="opencode">OpenCode</option><option value="zcode">ZCode</option></select></label>
                 <label class="agent-compact-field"><span>最大并发</span><select id="agent-max-concurrent"><option value="1">1 个任务</option><option value="2">2 个任务</option></select></label>
                 <label class="agent-compact-field"><span>任务超时</span><select id="agent-timeout-ms"><option value="300000">5 分钟</option><option value="900000">15 分钟</option><option value="1800000">30 分钟</option><option value="3600000">60 分钟</option><option value="7200000">120 分钟</option></select></label>
+                <label class="agent-compact-field"><span>普通会话保留</span><select id="agent-max-stored-tasks"><option value="40">40 条</option><option value="100">100 条</option><option value="200">200 条</option><option value="500">500 条</option><option value="1000">1000 条</option></select></label>
+                <label class="agent-compact-field"><span>归档会话保留</span><select id="agent-max-archived-tasks"><option value="40">40 条</option><option value="100">100 条</option><option value="200">200 条</option><option value="500">500 条</option><option value="1000">1000 条</option></select></label>
+                <label class="agent-compact-field"><span>单任务 Token 预算</span><input id="agent-task-token-budget" type="number" min="0" max="100000000" step="1000" placeholder="0 = 不限制" title="按任务累计 Token 判断，超限自动停止" /></label>
+                <label class="agent-compact-field"><span>单任务费用预算</span><input id="agent-task-cost-budget" type="number" min="0" max="1000000" step="0.01" placeholder="0 = 不限制" title="按模型定价估算；需要配置模型单价后才生效" /></label>
                 <label class="agent-compact-field"><span>运行时上限</span><select id="agent-max-runtimes"><option value="1">1 个 OpenCode</option><option value="2">2 个 OpenCode</option><option value="3">3 个 OpenCode</option><option value="4">4 个 OpenCode</option></select></label>
                 <label class="agent-compact-field"><span>ZCode 并发</span><select id="agent-zcode-max-concurrent"><option value="1">1 个任务</option><option value="2">2 个任务</option><option value="3">3 个任务</option></select></label>
                 <label class="agent-compact-field"><span>空闲回收</span><select id="agent-runtime-idle"><option value="60000">1 分钟</option><option value="120000">2 分钟</option><option value="300000">5 分钟</option><option value="600000">10 分钟</option></select></label>
@@ -754,7 +773,7 @@
         <div>
           <span class="agent-eyebrow">ZCODE CAPABILITIES</span>
           <strong id="agent-zcode-capabilities-title">技能与命令</strong>
-          <span>选择技能或自定义命令后插入输入框；ZCode 会在任务中加载/执行。</span>
+          <span id="agent-zcode-capabilities-subtitle">选择技能或自定义命令后插入输入框；ZCode 会在任务中加载/执行。</span>
         </div>
         <button id="agent-zcode-capabilities-close" type="button" class="agent-icon-btn" aria-label="关闭">✕</button>
       </header>
@@ -763,6 +782,7 @@
           <div class="agent-capability-tabs" role="tablist" aria-label="能力类型">
             <button id="agent-capability-tab-skills" type="button" class="agent-capability-tab is-active" data-capability-tab="skills" role="tab" aria-selected="true">技能</button>
             <button id="agent-capability-tab-commands" type="button" class="agent-capability-tab" data-capability-tab="commands" role="tab" aria-selected="false">命令</button>
+            <button id="agent-capability-tab-runtime" type="button" class="agent-capability-tab" data-capability-tab="runtime" role="tab" aria-selected="false">运行状态</button>
           </div>
           <input id="agent-capability-search" type="search" maxlength="120" placeholder="搜索名称或描述" aria-label="搜索技能或命令" />
           <button id="agent-capability-refresh" type="button" class="agent-mini-btn">刷新</button>
@@ -944,6 +964,8 @@
   <script src="/vendor/markdown-it.min.js"></script>
   <script src="/vendor/highlight.min.js" defer></script>
   <script src="/agent-provider-presets.js"></script>
+  <script src="/agent-provider-picker.js"></script>
+  <script src="/agent-workbench-model-manager.js"></script>
   <script src="/agent-workbench.js"></script>
   <script src="/theme.js"></script>
 </body>

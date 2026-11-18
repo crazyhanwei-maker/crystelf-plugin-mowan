@@ -167,4 +167,5 @@ if (task.providerId === 'zcode' && task.taskId) {
 - **能力配置**：任务级 `zcodeInstructions`（写运行时 HOME/.zcode/AGENTS.md）、`zcodeMcpServers`（工作区 .mcp.json 不覆盖原则）、自定义工作区（≤5 个）、上下文 usage/contextWindow 回传与 80% 提醒。
 - **定时巡检**：`lib/agent/agentInspection.js` 模板巡检（node-schedule + 防重叠），Bot 群/私聊推送。
 - **用量**：`reportAgentTaskUsage` 按 provider 拆分场景（`agent_task:opencode` / `agent_task:zcode`）。
+- **app-server 运行状态**：新增 `lib/webConsole/zcodeAppServer.js`，一次性启动 `zcode app-server` 查询 `mcp/list`、`workflows/list`、`workflows/runs`、`session/subagents`、`session/list`；运行状态页据此展示真实 MCP 握手、工作流运行历史、子 Agent 与会话元数据。任务执行仍走 `-p` 子进程。
 - **聊天侧锚点**：`#zcode` 会话锚点（内存态）带预检与删除兜底——锚定任务被删除/不可续接时自动开新会话，不再报 404/409 卡死。

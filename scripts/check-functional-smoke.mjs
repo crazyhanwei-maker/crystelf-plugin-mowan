@@ -60,6 +60,7 @@ import {
 import { createBotAdapterWatchdog, getOnlineBotIds } from '../lib/webConsole/botAdapterWatchdog.js';
 import { buildBridgeTaskPayload, buildFollowUpHint, taskHasFileChanges } from '../lib/agent/agentChatBridge.js';
 import { materializeZcodeAttachments } from '../lib/webConsole/bundledZcodeRuntime.js';
+import { buildZcodeProtocolMcpServers } from '../lib/webConsole/zcodeAppServer.js';
 import Message from '../lib/yunzai/message.js';
 import YunzaiUtils from '../lib/yunzai/utils.js';
 
@@ -227,6 +228,28 @@ async function checkYunzaiCommandBridge() {
   assert(confirmResult.success === true && updateRuns === 1, '同一用户明确确认后没有执行高风险命令');
   resetYunzaiCommandBridgeRuntimeCache();
   logPass('Yunzai LLM 命令桥接隔离、授权与二次确认正常');
+}
+
+async function checkAgentWorkbenchAppServerWiring() {
+  const servers = buildZcodeProtocolMcpServers({
+    mcpServers: {
+      local: { type: 'stdio', command: 'node', args: ['server.mjs'], env: { TOKEN: 'x' } },
+      remote: { type: 'http', url: 'https://example.com/mcp', headers: { Authorization: 'Bearer x' } },
+      broken: { type: 'stdio', command: '' },
+    },
+  });
+  assert(servers.length === 2, 'ZCode MCP 协议转换没有过滤无效配置');
+  assert(servers[0].name === 'local' && servers[0].command === 'node' && servers[0].env[0].value === 'x', 'ZCode stdio MCP 转换错误');
+  assert(servers[1].type === 'http' && servers[1].headers[0].name === 'Authorization', 'ZCode HTTP MCP 转换错误');
+  const workbenchSource = await fs.readFile(path.join(root, 'lib/webConsole/public/agent-workbench.js'), 'utf8');
+  const modelManagerSource = await fs.readFile(path.join(root, 'lib/webConsole/public/agent-workbench-model-manager.js'), 'utf8');
+  assert(workbenchSource.includes('data-zcode-runtime-refresh'), 'ZCode 运行状态缺少 app-server 刷新入口');
+  assert(workbenchSource.includes('data-opencode-mcp-action'), 'OpenCode MCP 缺少连接/断开/授权入口');
+  assert(modelManagerSource.includes('data-manager-test-mode'), '模型连接测试缺少流式/工具模式选择');
+  assert(modelManagerSource.includes('data-manager-bulk-clear'), '模型批量编辑缺少清空参数');
+  assert(modelManagerSource.includes('data-manager-model-drag'), '模型列表缺少拖拽排序入口');
+  assert(modelManagerSource.includes('data-manager-preset-sync'), '模型管理缺少运行时预设同步');
+  logPass('Agent app-server/MCP 深度检查、模型管理增强入口正常');
 }
 
 function checkAgentWorkbenchSafety() {
@@ -460,7 +483,7 @@ async function checkZcodePromptAttachments() {
 }
 
 async function checkAgentWorkbenchSlashCommands() {
-  const [script, html, css, consoleSource, routesSource, runtimeSource, weixinSource] = await Promise.all([
+  const [script, html, css, consoleSource, routesSource, runtimeSource, weixinSource, modelManagerSource] = await Promise.all([
     fs.readFile(path.join(root, 'lib', 'webConsole', 'public', 'agent-workbench.js'), 'utf8'),
     fs.readFile(path.join(root, 'lib', 'webConsole', 'public', 'agent-workbench.html'), 'utf8'),
     fs.readFile(path.join(root, 'lib', 'webConsole', 'public', 'agent-workbench.css'), 'utf8'),
@@ -468,6 +491,7 @@ async function checkAgentWorkbenchSlashCommands() {
     fs.readFile(path.join(root, 'lib', 'webConsole', 'agentWorkbenchRoutes.js'), 'utf8'),
     fs.readFile(path.join(root, 'lib', 'webConsole', 'bundledZcodeRuntime.js'), 'utf8'),
     fs.readFile(path.join(root, 'apps', 'weixin-ilink.js'), 'utf8'),
+    fs.readFile(path.join(root, 'lib', 'webConsole', 'public', 'agent-workbench-model-manager.js'), 'utf8'),
   ]);
   const runTaskStart = script.indexOf('async function runTask');
   const slashDispatch = script.indexOf('let slashCommand = parseSlashCommand(prompt);', runTaskStart);
@@ -525,6 +549,24 @@ async function checkAgentWorkbenchSlashCommands() {
   assert(script.includes('parseMcpServerText') && script.includes('serializeMcpServers') && css.includes('.agent-mcp-dialog'), 'MCP 配置解析/序列化或弹窗样式缺失');
   assert(html.includes('id="agent-zcode-enable-workflow"') && html.includes('data-plus-action="workflow"') && script.includes('/workflow '), '动态工作流开关或入口缺失');
   assert(runtimeSource.includes('--enable-workflow') && runtimeSource.includes("workflow.run.progress"), 'ZCode 运行时没有传递工作流开关或事件');
+  // 会话保留/分页、供应商连接测试、排队优先级与全部停止
+  assert(consoleSource.includes('function selectRetainedAgentTasks') && consoleSource.includes('agent-workbench-archived.json'), '会话保留策略或归档独立存储缺失');
+  assert(consoleSource.includes('function testProviderConnection') && routesSource.includes('/api/agent-workbench/provider-test'), '供应商连接测试后端缺失');
+  assert(routesSource.includes('\\/priority$') && routesSource.includes('/api/agent-workbench/tasks/stop-all'), '排队优先级或全部停止路由缺失');
+  assert(html.includes('id="agent-task-priority"') && html.includes('id="agent-stop-all-btn"'), '排队优先级或全部停止入口缺失');
+  assert(html.includes('id="agent-session-more"') && html.includes('id="agent-max-stored-tasks"'), '会话分页或保留上限设置入口缺失');
+  assert(html.includes('id="agent-provider-preset-search"'), '供应商预设搜索入口缺失');
+  // 预算、置顶、消息全文搜索、项目规则与 ZCode 运行状态
+  assert(consoleSource.includes('taskTokenBudget') && consoleSource.includes('costBudget') && consoleSource.includes('enforceTaskBudget'), '任务成本/预算或超限停止缺失');
+  assert(consoleSource.includes('pinned: task.pinned === true') && routesSource.includes('\\/pin$/'), '会话置顶字段或路由缺失');
+  assert(consoleSource.includes('message?.content') && consoleSource.includes('message?.reasoning'), '会话搜索未覆盖消息正文');
+  assert(consoleSource.includes('projectInstructions') && consoleSource.includes('mergeAgentInstructions') && html.includes('id="agent-project-instructions"'), '项目级规则字段、编辑入口或 ZCode 注入缺失');
+  assert(consoleSource.includes('function testZcodeMcpServer') && routesSource.includes('/api/agent-workbench/zcode/mcp-test'), 'ZCode MCP 检查后端缺失');
+  assert(html.includes('id="agent-capability-tab-runtime"') && script.includes('agent-zcode-runtime-grid'), 'ZCode 能力中心运行状态页缺失');
+  assert(html.includes('id="agent-task-token-budget"') && html.includes('id="agent-token-budget"'), '全局或单任务预算输入缺失');
+  assert(modelManagerSource.includes('data-manager-test-model') && modelManagerSource.includes('data-manager-provider-duplicate') && modelManagerSource.includes('data-manager-bulk-apply'), '供应商测试模型/复制/批量模型入口缺失');
+  assert(script.includes('data-pin-task') && script.includes('pinTaskById'), '会话置顶前端入口缺失');
+  assert(modelManagerSource.includes('agent-manager-bulk-bar') && modelManagerSource.includes('data-manager-model-up'), '模型批量编辑/排序入口缺失');
   assert(consoleSource.includes('mergeZcodeWorkflowEvent') && consoleSource.includes('workflowRuns'), '控制台没有归并/持久化工作流运行');
   assert(script.includes('renderWorkflowCard') && css.includes('.agent-workflow-card'), '工作流运行卡片缺失');
   // ZCode 技能/自定义命令 + 会话库刷新 + 压缩附加指令
@@ -581,7 +623,7 @@ async function checkAgentWorkbenchSlashCommands() {
   assert(css.includes('.agent-opencode-runtime-metrics') && css.includes('@media (max-width: 760px)'), 'OpenCode 运行时监控缺少移动端样式');
   assert(runTaskStart >= 0 && slashDispatch > runTaskStart && normalTaskRequest > slashDispatch, '斜杠命令会落入普通 Agent 任务创建流程');
   // 供应商模型列表：管理模型「获取模型」按钮 + 拉取端点 + 响应解析
-  assert(script.includes('data-manager-model-fetch-btn') && script.includes("'/api/agent-workbench/provider-models'") && html.includes('id="agent-provider-models-mask"'), '管理模型缺少获取模型入口或弹窗');
+  assert(modelManagerSource.includes('data-manager-model-fetch-btn') && modelManagerSource.includes("'/api/agent-workbench/provider-models'") && html.includes('id="agent-provider-models-mask"'), '管理模型缺少获取模型入口或弹窗');
   assert(routesSource.includes('/api/agent-workbench/provider-models') && consoleSource.includes('async function fetchProviderModels'), '获取模型列表后端端点缺失');
   assert(parseAgentProviderModelList({ data: [{ id: 'gpt-4o-mini' }, { id: 'gpt-4o-mini' }, { id: 'claude-3-5-sonnet' }] }).join(',') === 'claude-3-5-sonnet,gpt-4o-mini', '供应商模型列表解析没有去重排序');
   assert(parseAgentProviderModelList({ models: [{ name: 'qwen-max' }, 'glm-4.6'] }).join(',') === 'glm-4.6,qwen-max', '供应商模型列表解析不兼容 models/字符串混合形态');
@@ -2270,6 +2312,7 @@ async function main() {
     checkArkAgentPlanFallbackPrecheck();
     await checkYunzaiCommandBridge();
     checkAgentWorkbenchSafety();
+    await checkAgentWorkbenchAppServerWiring();
     await checkAgentWorkbenchSlashCommands();
     await checkAgentBridgeFollowUpHint();
     await checkZcodePromptAttachments();

@@ -261,12 +261,41 @@ async function clickAndWait(page, selector, delayMs = 500) {
   await new Promise(resolve => setTimeout(resolve, delayMs));
 }
 
+async function discardUnsavedDialogIfVisible(page) {
+  const visible = await page.evaluate(() => {
+    const mask = document.querySelector('#web-console-dialog-mask');
+    return Boolean(mask) && !mask.classList.contains('hidden');
+  }).catch(() => false);
+  if (visible) await clickAndWait(page, '#web-console-dialog-confirm-btn', 250);
+}
+
 // 本地假供应商：验证「获取模型」确实请求了 Base URL 的 /v1/models
 async function withFakeModelProvider(run) {
-  const server = http.createServer((req, res) => {
+  const server = http.createServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    let body = {};
+    try { body = JSON.parse(raw || '{}'); } catch { body = {}; }
     if (req.url === '/v1/models' && req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ data: [{ id: 'e2e-model-b' }, { id: 'e2e-model-a' }] }));
+      return;
+    }
+    if (req.url === '/v1/chat/completions' && req.method === 'POST') {
+      if (body.stream === true) {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+        res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: 'OK' } }] })}\n\n`);
+        res.write('data: [DONE]\n\n');
+        res.end();
+        return;
+      }
+      if (Array.isArray(body.tools) && body.tools.length) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: '', tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'ping', arguments: '{"value":"ok"}' } }] } }] }));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' } }] }));
       return;
     }
     res.writeHead(404, { 'Content-Type': 'application/json' });
@@ -1904,6 +1933,23 @@ async function runProviderModelsInteraction(page, runtimeErrors = []) {
     return Boolean(button) && button.getBoundingClientRect().width > 0;
   });
   await clickAndWait(page, emptyAddVisible ? '[data-manager-empty-add]' : '#agent-model-manager-add', 300);
+  await page.waitForSelector('#agent-provider-preset-mask:not(.hidden)', { timeout: pageTimeoutMs });
+  const presetInfo = await page.evaluate(() => ({
+    hasSearch: Boolean(document.querySelector('#agent-provider-preset-search')),
+    icons: document.querySelectorAll('.agent-provider-preset-logo svg').length,
+    cards: document.querySelectorAll('.agent-provider-preset-card').length,
+  }));
+  if (!presetInfo.hasSearch || presetInfo.icons < 10 || presetInfo.cards < 30) {
+    throw new Error(`供应商预设面板异常：${JSON.stringify(presetInfo)}`);
+  }
+  await setInputValue(page, '#agent-provider-preset-search', '国际');
+  await new Promise(resolve => setTimeout(resolve, 200));
+  const presetFiltered = await page.evaluate(() => [...document.querySelectorAll('.agent-provider-preset-card .agent-provider-preset-name')].map(node => node.textContent.trim()));
+  if (!presetFiltered.length || !presetFiltered.every(name => name.includes('国际'))) {
+    throw new Error(`供应商预设搜索过滤异常：${presetFiltered.join(',')}`);
+  }
+  await setInputValue(page, '#agent-provider-preset-search', '');
+  await clickAndWait(page, '[data-provider-preset-id="__custom__"]', 350);
   await page.waitForSelector('[data-manager-model-fetch-btn]', { timeout: pageTimeoutMs });
 
   // 桌面端：模型列表头部两个按钮都不应被撑成整行
@@ -2005,8 +2051,172 @@ async function runProviderModelsInteraction(page, runtimeErrors = []) {
     if (rows.length !== 1 || rows[0] !== 'e2e-model-b') {
       throw new Error(`添加所选结果异常：${rows.join(',') || '(空)'}`);
     }
+    const testModelOptions = await page.evaluate(() => document.querySelectorAll('[data-manager-test-model] option').length);
+    if (testModelOptions < 1) throw new Error('测试连接模型选择器为空');
+    const enhancedControls = await page.evaluate(() => ({
+      testMode: Boolean(document.querySelector('[data-manager-test-mode]')),
+      bulkClear: Boolean(document.querySelector('[data-manager-bulk-clear]')),
+      drag: Boolean(document.querySelector('[data-manager-model-drag]')),
+    }));
+    if (!enhancedControls.testMode || !enhancedControls.bulkClear || !enhancedControls.drag) {
+      throw new Error(`模型管理增强控件缺失：${JSON.stringify(enhancedControls)}`);
+    }
+
+    // 复制供应商 → 删除副本，确认列表数量恢复
+    const railBeforeDuplicate = await page.evaluate(() => document.querySelectorAll('[data-manager-provider-index]').length);
+    await clickAndWait(page, '[data-manager-provider-duplicate]', 350);
+    const duplicateState = await page.evaluate(() => ({
+      rail: document.querySelectorAll('[data-manager-provider-index]').length,
+      name: document.querySelector('[data-manager-field="name"]')?.value || '',
+    }));
+    if (duplicateState.rail !== railBeforeDuplicate + 1 || !/副本/.test(duplicateState.name)) {
+      throw new Error(`复制供应商异常：${JSON.stringify(duplicateState)}`);
+    }
+    await clickAndWait(page, '[data-manager-provider-remove]', 300);
+
+    // 添加第二个模型后测试批量选择、批量参数、排序与批量删除
+    await clickAndWait(page, '[data-manager-model-add-btn]', 250);
+    await setInputValue(page, '#agent-model-form-name', 'e2e-model-c');
+    await clickAndWait(page, '#agent-model-form-save', 350);
+    const beforeBulk = await page.evaluate(() => agentWorkbenchState.modelProviderDraft[agentWorkbenchState.modelManagerActiveIndex].models.map(item => typeof item === 'string' ? item : item.name));
+    if (beforeBulk.length < 2) throw new Error(`第二个模型没有添加成功：${beforeBulk.join(',')}`);
+    await page.evaluate(() => {
+      document.querySelectorAll('[data-manager-model-check]').forEach((input, index) => {
+        if (index < 2) {
+          input.checked = true;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    });
+    await setInputValue(page, '[data-manager-bulk-context]', '100000');
+    await setInputValue(page, '[data-manager-bulk-vision]', 'true');
+    await clickAndWait(page, '[data-manager-bulk-apply]', 350);
+    const bulkState = await page.evaluate(() => {
+      const provider = agentWorkbenchState.modelProviderDraft[agentWorkbenchState.modelManagerActiveIndex];
+      return (provider.models || []).slice(0, 2).map(item => ({ name: item.name, context: item.context, vision: item.vision }));
+    });
+    if (bulkState.some(item => item.context !== 100000 || item.vision !== true)) {
+      throw new Error(`批量模型参数没有生效：${JSON.stringify(bulkState)}`);
+    }
+    // 批量清空参数：重新勾选前两个模型，选择“清空全部参数”
+    await page.evaluate(() => {
+      document.querySelectorAll('[data-manager-model-check]').forEach((input, index) => {
+        if (index < 2) {
+          input.checked = true;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    });
+    await setInputValue(page, '[data-manager-bulk-clear]', 'all');
+    await clickAndWait(page, '[data-manager-bulk-apply]', 350);
+    const clearedState = await page.evaluate(() => {
+      const provider = agentWorkbenchState.modelProviderDraft[agentWorkbenchState.modelManagerActiveIndex];
+      return (provider.models || []).slice(0, 2).map(item => ({ context: item.context, output: item.output, vision: item.vision }));
+    });
+    if (clearedState.some(item => item.context !== undefined || item.output !== undefined || item.vision !== undefined)) {
+      throw new Error(`批量清空模型参数没有生效：${JSON.stringify(clearedState)}`);
+    }
+    const beforeMove = await page.evaluate(() => agentWorkbenchState.modelProviderDraft[agentWorkbenchState.modelManagerActiveIndex].models.map(item => item.name || item));
+    await clickAndWait(page, '[data-manager-model-down]', 300);
+    const afterMove = await page.evaluate(() => agentWorkbenchState.modelProviderDraft[agentWorkbenchState.modelManagerActiveIndex].models.map(item => item.name || item));
+    if (beforeMove[0] === afterMove[0]) throw new Error('模型下移没有生效');
+    // 拖拽排序：把第一行拖到第二行，顺序应变化
+    const beforeDrag = await page.evaluate(() => agentWorkbenchState.modelProviderDraft[agentWorkbenchState.modelManagerActiveIndex].models.map(item => item.name || item));
+    await page.evaluate(() => {
+      const handle = document.querySelector('[data-manager-model-drag="0"]');
+      const target = document.querySelector('.agent-manager-model-row[data-manager-model-index="1"]');
+      if (!handle || !target) throw new Error('拖拽句柄或目标行不存在');
+      const dataTransfer = new DataTransfer();
+      handle.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer }));
+      target.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer }));
+      target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
+    });
+    const afterDrag = await page.evaluate(() => agentWorkbenchState.modelProviderDraft[agentWorkbenchState.modelManagerActiveIndex].models.map(item => item.name || item));
+    if (beforeDrag[0] === afterDrag[0]) throw new Error('模型拖拽排序没有生效');
+    await page.evaluate(() => {
+      const input = document.querySelector('[data-manager-model-check]');
+      if (input) {
+        input.checked = true;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+    await clickAndWait(page, '[data-manager-bulk-remove]', 250);
+    await discardUnsavedDialogIfVisible(page);
+    const rowsAfterBulkDelete = await page.evaluate(() => document.querySelectorAll('.agent-manager-model-row').length);
+    if (rowsAfterBulkDelete >= beforeBulk.length) throw new Error('批量删除模型没有生效');
+
+    await setInputValue(page, '[data-manager-field="apiProtocol"]', 'openai');
+    await clickAndWait(page, '[data-manager-provider-test]', 900);
+    await page.waitForSelector('[data-manager-test-result].is-ok', { timeout: pageTimeoutMs });
+    const testText = await page.evaluate(() => document.querySelector('[data-manager-test-result]')?.textContent || '');
+    if (!/连接正常/.test(testText)) throw new Error(`供应商连接测试未通过：${testText}`);
+    await setInputValue(page, '[data-manager-test-mode]', 'stream');
+    await clickAndWait(page, '[data-manager-provider-test]', 900);
+    await page.waitForFunction(() => /流式测试/.test(document.querySelector('[data-manager-test-result]')?.textContent || ''), { timeout: pageTimeoutMs });
+    await setInputValue(page, '[data-manager-test-mode]', 'tools');
+    await clickAndWait(page, '[data-manager-provider-test]', 900);
+    await page.waitForFunction(() => /工具测试/.test(document.querySelector('[data-manager-test-result]')?.textContent || ''), { timeout: pageTimeoutMs });
+    const modeTestText = await page.evaluate(() => document.querySelector('[data-manager-test-result]')?.textContent || '');
+    if (!/连接正常/.test(modeTestText)) throw new Error(`供应商流式/工具测试未通过：${modeTestText}`);
   });
   await clickAndWait(page, '#agent-model-manager-close', 250);
+  const guardVisible = await page.evaluate(() => !document.querySelector('#web-console-dialog-mask')?.classList.contains('hidden'));
+  if (!guardVisible) throw new Error('管理模型关闭时没有提示未保存修改');
+  await discardUnsavedDialogIfVisible(page);
+  const managerClosed = await page.evaluate(() => document.querySelector('#agent-model-manager-mask')?.classList.contains('hidden') === true);
+  if (!managerClosed) throw new Error('确认放弃后管理模型弹窗仍未关闭');
+}
+
+async function runAgentFeatureEntryInteraction(page) {
+  const features = await page.evaluate(() => ({
+    searchPlaceholder: document.querySelector('#agent-session-search')?.getAttribute('placeholder') || '',
+    taskTokenBudget: Boolean(document.querySelector('#agent-task-token-budget')),
+    taskCostBudget: Boolean(document.querySelector('#agent-task-cost-budget')),
+    composerTokenBudget: Boolean(document.querySelector('#agent-token-budget')),
+    composerCostBudget: Boolean(document.querySelector('#agent-cost-budget')),
+    runtimeTab: Boolean(document.querySelector('#agent-capability-tab-runtime')),
+  }));
+  if (!/消息内容/.test(features.searchPlaceholder)) throw new Error('会话搜索没有覆盖消息内容');
+  if (!features.taskTokenBudget || !features.taskCostBudget || !features.composerTokenBudget || !features.composerCostBudget) {
+    throw new Error(`预算输入缺失：${JSON.stringify(features)}`);
+  }
+  if (!features.runtimeTab) throw new Error('ZCode 能力中心缺少运行状态页');
+
+  await clickAndWait(page, '#agent-new-project-btn', 300);
+  const projectInstructions = await page.evaluate(() => Boolean(document.querySelector('#agent-project-instructions')));
+  if (!projectInstructions) throw new Error('项目弹窗缺少项目规则字段');
+  await clickAndWait(page, '#agent-project-close', 250);
+
+  const runtime = await page.evaluate(() => {
+    agentWorkbenchState.payload = agentWorkbenchState.payload || {};
+    agentWorkbenchState.payload.config = agentWorkbenchState.payload.config || {};
+    agentWorkbenchState.payload.config.zcodeMcpServers = JSON.stringify({ mcpServers: { demo: { type: 'stdio', command: 'node' } } });
+    const html = renderZcodeRuntimeState();
+    return {
+      hasMcp: html.includes('demo'),
+      hasWorkflow: html.includes('工作流'),
+      hasTodo: html.includes('Todo'),
+      hasRefresh: html.includes('data-zcode-runtime-refresh'),
+      hasLiveStatus: html.includes('MCP 实时状态'),
+    };
+  });
+  if (!runtime.hasMcp || !runtime.hasWorkflow || !runtime.hasTodo || !runtime.hasRefresh || !runtime.hasLiveStatus) {
+    throw new Error(`ZCode 运行状态渲染异常：${JSON.stringify(runtime)}`);
+  }
+  const openCodeMcpUi = await page.evaluate(() => {
+    renderNativeTools({ mcp: [{ name: 'demo', status: 'connected', error: '', authorizationUrl: '' }], skills: [], commands: [], lsp: [], formatters: [] });
+    const disconnect = Boolean(document.querySelector('[data-opencode-mcp-action="disconnect"]'));
+    renderNativeTools({ mcp: [{ name: 'demo', status: 'needs_auth', error: '', authorizationUrl: 'https://example.com/auth' }], skills: [], commands: [], lsp: [], formatters: [] });
+    return {
+      disconnect,
+      auth: Boolean(document.querySelector('[data-opencode-mcp-action="auth"]')),
+      authLink: Boolean(document.querySelector('#agent-native-mcp-list a[href="https://example.com/auth"]')),
+    };
+  });
+  if (!openCodeMcpUi.disconnect || !openCodeMcpUi.auth || !openCodeMcpUi.authLink) {
+    throw new Error(`OpenCode MCP 操作入口异常：${JSON.stringify(openCodeMcpUi)}`);
+  }
+  logPass('Agent 预算/项目规则/消息搜索/运行状态与 MCP 操作入口正常');
 }
 
 async function runMemoryCenterInteraction(page) {
@@ -2055,6 +2265,7 @@ async function runInteractiveChecks(page, baseUrl, runtimeErrors) {
     { label: 'Agent 模型选择卡片', path: '/agent-workbench.html', run: runModelMenuCardInteraction },
     { label: 'Agent 上下文容量面板', path: '/agent-workbench.html', run: runContextUsagePanelInteraction },
     { label: 'Agent 管理模型获取模型', path: '/agent-workbench.html', run: (page, context = {}) => runProviderModelsInteraction(page, context.runtimeErrors || []) },
+    { label: 'Agent 新功能入口', path: '/agent-workbench.html', run: runAgentFeatureEntryInteraction },
     { label: '记忆与人设分页', path: '/memory-center.html', run: runMemoryCenterInteraction },
     { label: '数据洞察分页', path: '/data-insight.html', run: runDataInsightInteraction },
   ];
@@ -2448,6 +2659,8 @@ async function inspectMobileProviderModels(page, baseUrl, runtimeErrors, profile
       return Boolean(button) && button.getBoundingClientRect().width > 0;
     });
     await clickAndWait(page, emptyAddVisible ? '[data-manager-empty-add]' : '#agent-model-manager-add', 300);
+    await page.waitForSelector('#agent-provider-preset-mask:not(.hidden)', { timeout: pageTimeoutMs });
+    await clickAndWait(page, '[data-provider-preset-id="__custom__"]', 350);
     await page.waitForSelector('[data-manager-model-fetch-btn]', { timeout: pageTimeoutMs });
 
     // 窄屏下模型列表头部的两个按钮不能被全局移动端规则拉满
@@ -2595,6 +2808,7 @@ async function inspectMobileModelRows(page, baseUrl, runtimeErrors, profile) {
     await new Promise(resolve => setTimeout(resolve, 250));
     await page.screenshot({ path: result.screenshotPath, fullPage: false });
     await clickAndWait(page, '#agent-model-manager-close', 200).catch(() => {});
+    await discardUnsavedDialogIfVisible(page);
   } catch (error) {
     result.errors.push(error.message || String(error));
   }

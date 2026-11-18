@@ -83,10 +83,12 @@ Agent 工作台的 ZCode 会话支持上游的会话级能力，控制台侧统�
 
 ### 3.2 MCP 服务器与动态工作流
 
-- **MCP 结构化编辑**：Agent 设置里的「MCP 服务器」提供列表式增删改（stdio 的 command/args/env，sse/http 的 url/headers），并保留「高级 JSON」编辑。最终仍序列化为原来的 `zcodeMcpServers` JSON，任务期写入工作区 `.mcp.json`，结束清理；工作区已有 `.mcp.json` 时不覆盖。当前只做配置管理，实时连接状态需要 app-server 的 `mcp/list`。
+- **MCP 结构化编辑**：Agent 设置里的「MCP 服务器」提供列表式增删改（stdio 的 command/args/env，sse/http 的 url/headers），并保留「高级 JSON」编辑。最终仍序列化为原来的 `zcodeMcpServers` JSON，任务期写入工作区 `.mcp.json`，结束清理；工作区已有 `.mcp.json` 时不覆盖。
+- **MCP 真实握手**：运行状态页的「检查」和「刷新状态」通过 app-server `mcp/list`（connect 模式）启动服务器，完成 `initialize` / `tools/list`，返回真实状态、工具数、失败类型与 OAuth 授权链接，不再只看命令是否存在或 URL 是否可达。
 - **动态工作流**：设置项 `zcodeEnableWorkflow` 显式开启后，ZCode 子进程追加 `--enable-workflow`。输入区 `+ → 动态工作流` 插入 `/workflow `，`runTask` 对 ZCode 会话放行 `/workflow`、`/init` 这类核心内置提示词命令，不再被控制台斜杠分发层拦截。
 - 运行时把 `workflow.run.progress` 事件转成 `workflow` 事件；控制台按 runId 归并状态、节点进度与最近日志（最多 5 个 run、每个 30 条事件），在对话顶部展示工作流卡片。任务取消会杀掉进程树，未收到 `run-settled` 的运行会收口为 canceled/error。
-- 工作流的运行列表/恢复管理需要 app-server 的 `workflows/*` 或 `/dwf`，当前无头模式只做启用、进度展示与随任务取消。
+- **运行状态查询**：`lib/webConsole/zcodeAppServer.js` 启动一次性 `zcode app-server`，在同一进程内查询 `workflows/list`、`workflows/runs`、`session/subagents`、`session/list` 与 `mcp/list`。运行状态页展示已保存工作流、最近运行历史、子 Agent、持久化会话元数据与 MCP 实时状态。任务执行仍走一次性 `-p` 子进程，不改成常驻服务；工作流恢复/取消仍受上游无头模式限制。
+- **供应商预设同步**：模型管理的「同步运行时预设」优先请求 `zai-org/ZCode` main 分支的 `config/provider/zcode-builtin.json`（8 秒超时），失败回退到内置运行时产物；只补齐缺失模型，保留现有模型、顺序与自定义参数。
 
 ### 3.3 技能/自定义命令、会话库刷新与压缩附加指令
 

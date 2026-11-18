@@ -45,12 +45,14 @@ const backendFunctions = [
   ['function normalizeTodoItems(', '// 任务基线'],
   ['function serializeGitBaseline(', 'function serializeTask('],
   ['function serializeTask(', 'export function createAgentWorkbenchConsole('],
-  ['  function listTasks(', '  function buildUsageStats('],
+  ['  function collectTasks(', '  function buildUsageStats('],
 ].map(([start, end]) => extract(backend, backendPath, start, end));
 
 // These helpers are unrelated to refresh ordering. Their substitutes accept
 // only synthetic data. Serialization, selection and rendering remain real.
 const backendSupport = {
+  getTaskListLimitMax: () => 200,
+  estimateAgentUsageCost: () => null,
   clampInteger(value, fallback, min, max) {
     const parsed = Number.parseInt(value, 10);
     return Math.min(max, Math.max(min, Number.isFinite(parsed) ? parsed : fallback));
@@ -73,7 +75,7 @@ const backendSupport = {
   normalizeUsageReported: value => (value && typeof value === 'object' ? value : undefined),
 };
 const constants = {};
-for (const name of ['AGENT_TASK_LIMIT', 'AGENT_MESSAGE_LIMIT', 'AGENT_MESSAGE_TOOL_LIMIT', 'AGENT_EVENT_LIMIT', 'AGENT_PERMISSION_LIMIT', 'AGENT_QUESTION_LIMIT', 'AGENT_ATTACHMENT_LIMIT', 'AGENT_FOLLOW_UP_LIMIT']) {
+for (const name of ['AGENT_TASK_STORE_DEFAULT', 'AGENT_ARCHIVED_STORE_DEFAULT', 'AGENT_TASK_STORE_MIN', 'AGENT_TASK_STORE_MAX', 'AGENT_TASK_LIST_DEFAULT', 'AGENT_MESSAGE_LIMIT', 'AGENT_MESSAGE_TOOL_LIMIT', 'AGENT_EVENT_LIMIT', 'AGENT_PERMISSION_LIMIT', 'AGENT_QUESTION_LIMIT', 'AGENT_ATTACHMENT_LIMIT', 'AGENT_FOLLOW_UP_LIMIT']) {
   const match = backend.match(new RegExp(`^const ${name} = (\\d+);`, 'm'));
   assert(match, `Missing numeric constant: ${name}`);
   constants[name] = Number(match[1]);
@@ -570,23 +572,41 @@ for (const kind of ['missing', 'filtered', 'archived', 'outside-limit']) {
     }
     h.refresh();
     const items = h.requests[0].packet.data.tasks;
-    assert.equal(items.some(task => task.id === h.state.selectedTaskId), false);
-    assert.equal(items[0].id, expected);
-    assert.equal(items[0].messageCount, 2);
-    assert.equal(items[0].messages.length, 2);
-    assert(items[0].outputText);
-    assert(items[0].diffText);
-    assert.equal(items[0].events.length, 1);
-    for (const item of items.slice(1)) {
-      assert.equal(item.messageCount, 2);
-      assert.equal(Object.hasOwn(item, 'messages'), false);
-      assert.equal(item.outputText, '');
-      assert.equal(item.diffText, '');
-      assert.equal(item.events.length, 0);
+    const selectedId = h.state.selectedTaskId;
+    const selectedItem = items.find(task => task.id === selectedId);
+    if (kind === 'outside-limit') {
+      // 新版行为：选中会话即使落在 30 条分页之外，也会显式补进结果并携带详情
+      assert.ok(selectedItem, '选中会话没有被补进分页结果');
+      assert.equal(items[0].id, expected);
+      assert.equal(items[0].messageCount, 2);
+      assert.equal(Object.hasOwn(items[0], 'messages'), false);
+      assert.equal(items[0].outputText, '');
+      assert.equal(items[0].diffText, '');
+      assert.equal(items[0].events.length, 0);
+      assert.equal(selectedItem.messageCount, 2);
+      assert.equal(selectedItem.messages.length, 2);
+      assert(selectedItem.outputText);
+      assert(selectedItem.diffText);
+      assert.equal(selectedItem.events.length, 1);
+    } else {
+      assert.equal(items.some(task => task.id === selectedId), false);
+      assert.equal(items[0].id, expected);
+      assert.equal(items[0].messageCount, 2);
+      assert.equal(items[0].messages.length, 2);
+      assert(items[0].outputText);
+      assert(items[0].diffText);
+      assert.equal(items[0].events.length, 1);
+      for (const item of items.slice(1)) {
+        assert.equal(item.messageCount, 2);
+        assert.equal(Object.hasOwn(item, 'messages'), false);
+        assert.equal(item.outputText, '');
+        assert.equal(item.diffText, '');
+        assert.equal(item.events.length, 0);
+      }
     }
     h.requests[0].resolve();
     await h.assertFulfilled(h.requests[0].packet);
-    assert.equal(h.state.selectedTaskId, expected);
+    assert.equal(h.state.selectedTaskId, kind === 'outside-limit' ? 'A' : expected);
     assert.doesNotMatch(h.getElement('agent-output').innerHTML, /正在加载会话/);
     assert.match(h.getElement('agent-output').innerHTML, /ANSWER/);
     assert.equal(h.requests.length, 1);
