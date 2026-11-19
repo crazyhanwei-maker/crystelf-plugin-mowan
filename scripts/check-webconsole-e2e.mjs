@@ -1523,6 +1523,82 @@ async function runLiveSegmentRenderInteraction(page) {
   });
 }
 
+// 执行记录：级别筛选、关键词搜索、类型标签与复制
+async function runAgentEventTimelineInteraction(page) {
+  await page.waitForSelector('#agent-output', { timeout: pageTimeoutMs });
+  const rendered = await page.evaluate(() => {
+    if (typeof window.renderAssistantArtifacts !== 'function' || typeof window.renderAgentEventList !== 'function') {
+      return { ok: false, error: '执行记录渲染函数未注册' };
+    }
+    const now = new Date().toISOString();
+    const events = [
+      { level: 'info', message: '调用工具：Read', time: now },
+      { level: 'warn', message: '等待权限审批：Bash', time: now },
+      { level: 'error', message: '工具完成：Bash 失败', time: now },
+      { level: 'success', message: '代码修改任务完成，共变更 2 个文件', time: now },
+    ];
+    const html = window.renderAssistantArtifacts({
+      createdAt: now,
+      startedAt: now,
+      finishedAt: now,
+      output: 'done',
+    }, { showEvents: true, events });
+    document.querySelector('#agent-output').innerHTML = `<article class="agent-message agent-message-agent"><div class="agent-message-body">${html}</div></article>`;
+    const report = document.querySelector('.agent-work-report');
+    if (report) report.open = true;
+    const card = document.querySelector('.agent-event-card');
+    if (card) card.open = true;
+    return {
+      ok: true,
+      kinds: [...document.querySelectorAll('.agent-event-kind')].map(item => item.textContent),
+      count: document.querySelector('[data-event-count]')?.textContent || '',
+    };
+  });
+  if (!rendered.ok) throw new Error(`执行记录渲染失败：${rendered.error}`);
+  if (!rendered.kinds.includes('权限') || !rendered.kinds.includes('工具') || !rendered.kinds.includes('文件')) {
+    throw new Error(`执行记录类型标签异常：${JSON.stringify(rendered.kinds)}`);
+  }
+  if (rendered.count !== '4 条') throw new Error(`执行记录初始计数异常：${rendered.count}`);
+
+  await page.select('[data-event-level-filter]', 'warn');
+  let filtered = await page.evaluate(() => ({
+    visible: [...document.querySelectorAll('.agent-event-item')].filter(item => !item.classList.contains('hidden')).map(item => item.dataset.eventText),
+    count: document.querySelector('[data-event-count]')?.textContent || '',
+  }));
+  if (filtered.visible.length !== 1 || !/权限/.test(filtered.visible[0])) {
+    throw new Error(`级别筛选结果异常：${JSON.stringify(filtered)}`);
+  }
+  if (filtered.count !== '1/4 条') throw new Error(`筛选计数异常：${filtered.count}`);
+
+  await page.select('[data-event-level-filter]', '');
+  await page.type('[data-event-search]', 'Bash');
+  filtered = await page.evaluate(() => ({
+    visible: [...document.querySelectorAll('.agent-event-item')].filter(item => !item.classList.contains('hidden')).length,
+    count: document.querySelector('[data-event-count]')?.textContent || '',
+  }));
+  if (filtered.visible !== 2 || filtered.count !== '2/4 条') {
+    throw new Error(`关键词搜索结果异常：${JSON.stringify(filtered)}`);
+  }
+
+  const copied = await page.evaluate(async () => {
+    let text = '';
+    try {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async value => { text = value; } },
+      });
+    } catch { /* ignore */ }
+    document.querySelector('.agent-event-item:not(.hidden) [data-event-copy]')?.click();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    return text;
+  });
+  if (!/Bash/.test(copied)) throw new Error(`执行记录复制内容异常：${copied}`);
+
+  await page.evaluate(() => {
+    document.querySelector('#agent-output').innerHTML = '';
+  });
+}
+
 // 工具调用摘要行（对齐 ZCode ToolSummaryRow）：每项一行，图标+名称+目标+状态+箭头
 async function runToolSummaryRowInteraction(page) {
   await page.waitForSelector('#agent-output', { timeout: pageTimeoutMs });
@@ -1533,7 +1609,7 @@ async function runToolSummaryRowInteraction(page) {
     }
     try {
       const html = window.renderAgentTools([
-        { name: 'read_file', status: 'completed', input: { file_path: 'lib/webConsole/public/agent-workbench.js' }, output: 'ok' },
+        { name: 'read_file', status: 'completed', input: { file_path: 'lib/webConsole/public/agent-workbench.js' }, output: JSON.stringify({ content: JSON.stringify({ ok: true, lines: ['alpha', 'beta'] }) }) },
         { name: 'bash', status: 'completed', input: { command: 'npm run check:webconsole:e2e' }, output: 'ok' },
         { name: 'edit_file', status: 'error', input: { path: 'apps/ai.js' }, output: 'failed' },
       ]);
@@ -1584,6 +1660,93 @@ async function runToolSummaryRowInteraction(page) {
   if (probe[2].stateColor === probe[1].stateColor) {
     throw new Error('失败与成功的状态文字颜色没有区分');
   }
+
+  const ioProbe = await page.evaluate(async () => {
+    const tool = document.querySelector('.agent-tool-item');
+    tool.open = true;
+    const output = tool.querySelector('.agent-tool-io.is-output');
+    const pre = output?.querySelector('pre');
+    const copy = output?.querySelector('[data-tool-copy]');
+    const download = output?.querySelector('[data-tool-download]');
+    const expand = output?.querySelector('[data-tool-expand]');
+    let copied = '';
+    try {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async text => { copied = text; } },
+      });
+    } catch { /* ignore */ }
+    copy?.click();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expand?.click();
+    return {
+      tempInput: tool.querySelector('.agent-tool-io')?.dataset.toolFileName || '',
+      tempOutput: output?.dataset.toolFileName || '',
+      text: pre?.textContent || '',
+      copy: Boolean(copy),
+      download: Boolean(download),
+      expand: Boolean(expand),
+      copied,
+      expanded: output?.classList.contains('is-expanded') === true,
+      expandLabel: expand?.textContent || '',
+      copyMeta: output?.querySelector('.agent-tool-io-meta')?.textContent || '',
+    };
+  });
+  if (!ioProbe.copy || !ioProbe.download || !ioProbe.expand) {
+    throw new Error(`工具输入输出缺少复制/下载/展开按钮：${JSON.stringify(ioProbe)}`);
+  }
+  if (!ioProbe.text.includes('"ok": true') || !ioProbe.text.includes('\n')) {
+    throw new Error(`嵌套 JSON 输出没有美化：${ioProbe.text.slice(0, 120)}`);
+  }
+  if (ioProbe.copied !== ioProbe.text) {
+    throw new Error('工具输出复制内容与展示文本不一致');
+  }
+  if (!ioProbe.expanded || ioProbe.expandLabel !== '收起') {
+    throw new Error(`大输出展开按钮无效：${JSON.stringify(ioProbe)}`);
+  }
+  if (!/行 · .*字符/.test(ioProbe.copyMeta)) {
+    throw new Error(`工具输出缺少行数/字符数信息：${ioProbe.copyMeta}`);
+  }
+  if (!/agent-read_file-input/.test(ioProbe.tempInput) || !/agent-read_file-output/.test(ioProbe.tempOutput)) {
+    throw new Error(`工具下载文件名未带工具名：${JSON.stringify(ioProbe)}`);
+  }
+
+  const largeProbe = await page.evaluate(async () => {
+    const big = `${'x'.repeat(26000)}\nEND`;
+    document.querySelector('#agent-output').innerHTML = renderAgentTools([
+      { id: 'large-tool', name: 'Bash', status: 'completed', input: { command: 'cat big.txt' }, output: big },
+    ]);
+    const item = document.querySelector('.agent-tool-item');
+    item.open = true;
+    const output = item.querySelector('.agent-tool-io.is-output');
+    const input = item.querySelector('.agent-tool-io:not(.is-output)');
+    const outputPre = output?.querySelector('pre');
+    const previewLength = outputPre?.textContent.length || 0;
+    output?.querySelector('[data-tool-expand]')?.click();
+    const expandedLength = outputPre?.textContent.length || 0;
+    const expandLabel = output?.querySelector('[data-tool-expand]')?.textContent || '';
+    const rawButton = input?.querySelector('[data-tool-raw]');
+    rawButton?.click();
+    const inputText = input?.querySelector('pre')?.textContent || '';
+    return {
+      previewLength,
+      expandedLength,
+      expandLabel,
+      inputText,
+      rawLabel: rawButton?.textContent || '',
+      truncatedHint: output?.querySelector('.agent-tool-io-truncated')?.textContent || '',
+    };
+  });
+  if (largeProbe.previewLength > 20000 || largeProbe.expandedLength <= 26000) {
+    throw new Error(`大输出折叠/展开异常：${JSON.stringify(largeProbe)}`);
+  }
+  if (largeProbe.expandLabel !== '收起' || !/已折叠|内容较大/.test(largeProbe.truncatedHint)) {
+    throw new Error(`大输出提示异常：${JSON.stringify(largeProbe)}`);
+  }
+  if (largeProbe.rawLabel !== '格式化' || !largeProbe.inputText.includes('"command"')) {
+    throw new Error(`原始/格式化切换异常：${JSON.stringify(largeProbe)}`);
+  }
+
   await page.evaluate(() => {
     document.querySelector('#agent-output').innerHTML = '';
   });
@@ -2133,6 +2296,21 @@ async function runProviderModelsInteraction(page, runtimeErrors = []) {
     });
     const afterDrag = await page.evaluate(() => agentWorkbenchState.modelProviderDraft[agentWorkbenchState.modelManagerActiveIndex].models.map(item => item.name || item));
     if (beforeDrag[0] === afterDrag[0]) throw new Error('模型拖拽排序没有生效');
+    // 触屏 pointer 拖拽：模拟手机长按句柄拖到下一行
+    const beforeTouchDrag = await page.evaluate(() => agentWorkbenchState.modelProviderDraft[agentWorkbenchState.modelManagerActiveIndex].models.map(item => item.name || item));
+    await page.evaluate(() => {
+      const handle = document.querySelector('[data-manager-model-drag="0"]');
+      const target = document.querySelector('.agent-manager-model-row[data-manager-model-index="1"]');
+      if (!handle || !target) throw new Error('触屏拖拽句柄或目标行不存在');
+      const handleRect = handle.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const base = { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 7 };
+      handle.dispatchEvent(new PointerEvent('pointerdown', { ...base, clientX: handleRect.left + 4, clientY: handleRect.top + 6 }));
+      window.dispatchEvent(new PointerEvent('pointermove', { ...base, clientX: targetRect.left + 20, clientY: targetRect.top + targetRect.height / 2 }));
+      window.dispatchEvent(new PointerEvent('pointerup', { ...base, clientX: targetRect.left + 20, clientY: targetRect.top + targetRect.height / 2 }));
+    });
+    const afterTouchDrag = await page.evaluate(() => agentWorkbenchState.modelProviderDraft[agentWorkbenchState.modelManagerActiveIndex].models.map(item => item.name || item));
+    if (beforeTouchDrag[0] === afterTouchDrag[0]) throw new Error('模型触屏拖拽排序没有生效');
     await page.evaluate(() => {
       const input = document.querySelector('[data-manager-model-check]');
       if (input) {
@@ -2197,11 +2375,158 @@ async function runAgentFeatureEntryInteraction(page) {
       hasWorkflow: html.includes('工作流'),
       hasTodo: html.includes('Todo'),
       hasRefresh: html.includes('data-zcode-runtime-refresh'),
+      hasMcpRefresh: html.includes('data-zcode-mcp-refresh'),
       hasLiveStatus: html.includes('MCP 实时状态'),
     };
   });
-  if (!runtime.hasMcp || !runtime.hasWorkflow || !runtime.hasTodo || !runtime.hasRefresh || !runtime.hasLiveStatus) {
+  if (!runtime.hasMcp || !runtime.hasWorkflow || !runtime.hasTodo || !runtime.hasRefresh || !runtime.hasMcpRefresh || !runtime.hasLiveStatus) {
     throw new Error(`ZCode 运行状态渲染异常：${JSON.stringify(runtime)}`);
+  }
+  const runtimeDetail = await page.evaluate(() => {
+    const now = new Date().toISOString();
+    agentWorkbenchState.payload.config = agentWorkbenchState.payload.config || {};
+    agentWorkbenchState.payload.config.zcodeMcpServers = JSON.stringify({
+      mcpServers: {
+        demo: { type: 'stdio', command: 'node' },
+        broken: { type: 'http', url: 'https://example.com/mcp' },
+      },
+    });
+    agentWorkbenchState.newSession = false;
+    agentWorkbenchState.selectedTaskId = 'fake-runtime-task';
+    agentWorkbenchState.payload.tasks = [{
+      id: 'fake-runtime-task',
+      providerId: 'zcode',
+      title: '运行状态测试',
+      workspaceId: 'plugin',
+      status: 'success',
+      mode: 'build',
+      zcodeCheckpoints: [{ id: 'checkpoint_demo_1', fileCount: 2, createdAt: Date.now() }],
+      changedFiles: [{ path: 'README.md' }],
+      diffStat: '1 file changed',
+      diffText: 'diff --git a/README.md b/README.md\n+hello',
+      todo: [],
+    }];
+    agentWorkbenchState.zcodeCapabilities.runtime = {
+      loading: false,
+      fetchedAt: now,
+      mcpLoading: false,
+      mcpStatuses: [
+        { name: 'demo', status: 'connected', toolCount: 3, error: '', authorizationUrl: '' },
+        { name: 'broken', status: 'failed', toolCount: 0, error: 'connect timeout', authorizationUrl: 'https://example.com/mcp-auth' },
+      ],
+      workflows: [{ name: 'release-check', scope: 'global', description: 'Release checks', argumentHint: '' }],
+      workflowInvalid: [{ name: 'bad-workflow', reason: 'parse_error', detail: 'bad syntax near line 3' }],
+      workflowRuns: [{
+        runId: 'run-demo',
+        name: 'release-check',
+        status: 'completed',
+        spentTokens: 2048,
+        artifacts: [{ id: 'artifact-1', kind: 'file', title: 'report.md', version: 2 }],
+      }],
+      workflowDetail: { ok: true, name: 'release-check', path: '/tmp/release-check.md', script: 'phase("demo");' },
+      workflowRunsDetail: {
+        name: 'release-check',
+        runs: [{ runId: 'run-history-1', status: 'completed', spentTokens: 512, stopReason: '' }],
+      },
+      permissionProjectId: 'proj-demo',
+      permissionRules: [{ behavior: 'allow', toolName: 'Bash', ruleContent: 'echo permission-allow-ok' }],
+      subagents: { running: [], ended: { items: [] } },
+      session: { status: 'idle', mode: 'build', todos: [], messages: [] },
+    };
+    const html = renderZcodeRuntimeState();
+    return {
+      mcpConnected: html.includes('已连接 · 3 个工具'),
+      mcpAuth: html.includes('href="https://example.com/mcp-auth"'),
+      mcpAuthPoll: html.includes('data-zcode-mcp-auth'),
+      mcpReconnect: html.includes('data-zcode-mcp-reconnect'),
+      mcpDisconnect: html.includes('data-zcode-mcp-disconnect'),
+      permissionRule: html.includes('data-zcode-permission-revoke') && html.includes('proj-demo'),
+      permissionRefresh: html.includes('data-zcode-permission-refresh'),
+      workflowDetail: html.includes('data-zcode-workflow-get="release-check"'),
+      workflowRunsButton: html.includes('data-zcode-workflow-runs="release-check"'),
+      workflowRunHistory: html.includes('run-history-1'),
+      workflowDelete: html.includes('data-zcode-workflow-delete="release-check"'),
+      workflowMove: html.includes('data-zcode-workflow-move="release-check"'),
+      invalidWorkflow: html.includes('bad syntax near line 3'),
+      artifact: html.includes('report.md') && html.includes('产物 1 个'),
+      resumeCommand: html.includes('data-zcode-workflow-command="resume"'),
+      cancelCommand: html.includes('data-zcode-workflow-command="cancel"'),
+      checkpointRewind: html.includes('data-zcode-checkpoint-action="rewind"'),
+      checkpointFork: html.includes('data-zcode-checkpoint-action="fork"'),
+      gitDiff: html.includes('查看当前 Git Diff'),
+    };
+  });
+  if (!Object.values(runtimeDetail).every(Boolean)) {
+    throw new Error(`ZCode 运行状态细节渲染异常：${JSON.stringify(runtimeDetail)}`);
+  }
+  const zcodeFollowUpUi = await page.evaluate(() => {
+    const previousTaskId = agentWorkbenchState.selectedTaskId;
+    const previousTasks = agentWorkbenchState.payload.tasks;
+    const previousEnabled = agentWorkbenchState.payload.config.enabled;
+    agentWorkbenchState.payload.config.enabled = true;
+    agentWorkbenchState.newSession = false;
+    agentWorkbenchState.selectedTaskId = 'fake-running-zcode';
+    agentWorkbenchState.payload.tasks = [{
+      id: 'fake-running-zcode',
+      providerId: 'zcode',
+      title: '运行中 ZCode',
+      workspaceId: 'plugin',
+      status: 'running',
+      mode: 'analyze',
+      pendingPermissions: [],
+      pendingQuestions: [],
+      pendingFollowUpCount: 1,
+      messages: [],
+    }];
+    const prompt = document.querySelector('#agent-prompt');
+    const previousPrompt = prompt.value;
+    prompt.value = '补充要求';
+    prompt.dispatchEvent(new Event('input', { bubbles: true }));
+    updateRunState(agentWorkbenchState.payload);
+    const result = {
+      label: document.querySelector('#agent-run-btn')?.textContent || '',
+      hint: document.querySelector('#agent-composer-hint')?.textContent || '',
+    };
+    prompt.value = previousPrompt;
+    prompt.dispatchEvent(new Event('input', { bubbles: true }));
+    agentWorkbenchState.selectedTaskId = previousTaskId;
+    agentWorkbenchState.payload.tasks = previousTasks;
+    agentWorkbenchState.payload.config.enabled = previousEnabled;
+    return result;
+  });
+  if (zcodeFollowUpUi.label !== '排队发送' || !/本轮结束后自动/.test(zcodeFollowUpUi.hint)) {
+    throw new Error(`ZCode 运行中跟进提示异常：${JSON.stringify(zcodeFollowUpUi)}`);
+  }
+  const permissionUi = await page.evaluate(() => {
+    const task = {
+      id: 'fake-permission-task',
+      providerId: 'zcode',
+      status: 'running',
+      pendingPermissions: [{
+        id: 'perm_demo_1',
+        action: 'Bash',
+        autoRejectAfterMs: 120000,
+        metadata: '{"reason":"high risk"}',
+      }],
+      pendingQuestions: [{
+        id: 'question_demo_1',
+        autoRejectAfterMs: 300000,
+        questions: [{ header: '确认', question: '是否继续？', multiple: false, custom: true, options: [{ label: '继续', description: '' }] }],
+      }],
+    };
+    renderPermissions(task);
+    renderQuestions(task);
+    const result = {
+      alwaysLabel: document.querySelector('.agent-permission-actions [data-permission-reply="always"]')?.textContent || '',
+      permissionHint: document.querySelector('.agent-permission-head span')?.textContent || '',
+      questionTimeout: document.querySelector('.agent-question-timeout')?.textContent || '',
+    };
+    renderPermissions(null);
+    renderQuestions(null);
+    return result;
+  });
+  if (permissionUi.alwaysLabel !== '本任务始终允许' || !/120 秒后自动拒绝/.test(permissionUi.permissionHint) || !/300 秒内未回答/.test(permissionUi.questionTimeout)) {
+    throw new Error(`权限/问答超时提示异常：${JSON.stringify(permissionUi)}`);
   }
   const openCodeMcpUi = await page.evaluate(() => {
     renderNativeTools({ mcp: [{ name: 'demo', status: 'connected', error: '', authorizationUrl: '' }], skills: [], commands: [], lsp: [], formatters: [] });
@@ -2210,11 +2535,26 @@ async function runAgentFeatureEntryInteraction(page) {
     return {
       disconnect,
       auth: Boolean(document.querySelector('[data-opencode-mcp-action="auth"]')),
+      authenticate: Boolean(document.querySelector('[data-opencode-mcp-action="authenticate"]')),
       authLink: Boolean(document.querySelector('#agent-native-mcp-list a[href="https://example.com/auth"]')),
     };
   });
-  if (!openCodeMcpUi.disconnect || !openCodeMcpUi.auth || !openCodeMcpUi.authLink) {
+  if (!openCodeMcpUi.disconnect || !openCodeMcpUi.auth || !openCodeMcpUi.authenticate || !openCodeMcpUi.authLink) {
     throw new Error(`OpenCode MCP 操作入口异常：${JSON.stringify(openCodeMcpUi)}`);
+  }
+  const toolCardUi = await page.evaluate(() => {
+    const live = renderAgentTools([{ name: 'Read', status: 'running', input: '{"file_path":"README.md"}' }]);
+    const done = renderAgentTools([{ name: 'Bash', status: 'completed', input: 'npm test', output: 'all green' }]);
+    return {
+      liveRunning: live.includes('执行中'),
+      liveTarget: live.includes('README.md'),
+      doneCompleted: done.includes('完成'),
+      doneInput: done.includes('npm test'),
+      doneOutput: done.includes('all green'),
+    };
+  });
+  if (!Object.values(toolCardUi).every(Boolean)) {
+    throw new Error(`工具调用卡片渲染异常：${JSON.stringify(toolCardUi)}`);
   }
   logPass('Agent 预算/项目规则/消息搜索/运行状态与 MCP 操作入口正常');
 }
@@ -2258,6 +2598,7 @@ async function runInteractiveChecks(page, baseUrl, runtimeErrors) {
     { label: 'Agent 实时命令格式', path: '/agent-workbench.html', run: runLiveCommandRenderInteraction },
     { label: 'Agent 分段输出', path: '/agent-workbench.html', run: runLiveSegmentRenderInteraction },
     { label: 'Agent 工具调用摘要行', path: '/agent-workbench.html', run: runToolSummaryRowInteraction },
+    { label: 'Agent 执行记录时间线', path: '/agent-workbench.html', run: runAgentEventTimelineInteraction },
     { label: 'Agent 文件变更行', path: '/agent-workbench.html', run: runFileChangeRowInteraction },
     { label: 'Agent 执行过程折叠', path: '/agent-workbench.html', run: runProcessCollapseInteraction },
     { label: 'Agent 消息操作条', path: '/agent-workbench.html', run: runMessageActionsInteraction },
@@ -2294,6 +2635,8 @@ async function inspectMobilePages(page, baseUrl, runtimeErrors, profile) {
   results.push(await inspectMobileProviderModels(page, baseUrl, runtimeErrors, profile));
   results.push(await inspectMobileModelRows(page, baseUrl, runtimeErrors, profile));
   results.push(await inspectMobileFileChangeRows(page, baseUrl, runtimeErrors, profile));
+  results.push(await inspectMobileToolAndEventUi(page, baseUrl, runtimeErrors, profile));
+  results.push(await inspectMobileRuntimeState(page, baseUrl, runtimeErrors, profile));
   results.push(await inspectMobileDashboardDensity(page, baseUrl, runtimeErrors, profile));
   results.push(await inspectMobileApiOverview(page, baseUrl, runtimeErrors, profile));
   return results;
@@ -2819,6 +3162,212 @@ async function inspectMobileModelRows(page, baseUrl, runtimeErrors, profile) {
 }
 
 // 文件变更行窄屏：保持单行（目录跟在文件名后截断）、按钮紧凑且不被全局 38px 撑高
+async function inspectMobileToolAndEventUi(page, baseUrl, runtimeErrors, profile) {
+  const result = {
+    label: 'Agent 工具输出与执行记录',
+    path: '/agent-workbench.html',
+    viewport: profile.label,
+    ok: true,
+    screenshotPath: '',
+    size: 0,
+    errors: [],
+    layout: null,
+  };
+  const startedErrorIndex = runtimeErrors.length;
+  try {
+    await page.goto(new URL('/agent-workbench.html', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: pageTimeoutMs });
+    await page.waitForSelector('#agent-output', { timeout: pageTimeoutMs });
+    await new Promise(resolve => setTimeout(resolve, 900));
+    await page.evaluate(() => {
+      const now = new Date().toISOString();
+      const tools = renderAgentTools([
+        { name: 'Read', status: 'completed', input: { file_path: 'README.md' }, output: JSON.stringify({ content: JSON.stringify({ ok: true, lines: ['alpha', 'beta', 'gamma'] }) }) },
+        { name: 'Bash', status: 'completed', input: { command: 'npm test' }, output: 'all green' },
+      ]);
+      const events = renderAssistantArtifacts({ createdAt: now, startedAt: now, finishedAt: now }, {
+        showEvents: true,
+        events: [
+          { level: 'info', message: '调用工具：Read', time: now },
+          { level: 'warn', message: '等待权限审批：Bash', time: now },
+          { level: 'success', message: '代码修改任务完成，共变更 2 个文件', time: now },
+        ],
+      });
+      document.querySelector('#agent-output').innerHTML = `<article class="agent-message agent-message-agent"><div class="agent-message-body">${tools}${events}</div></article>`;
+      document.querySelector('.agent-tool-card')?.setAttribute('open', '');
+      document.querySelector('.agent-tool-item')?.setAttribute('open', '');
+      document.querySelector('.agent-work-report')?.setAttribute('open', '');
+      document.querySelector('.agent-event-card')?.setAttribute('open', '');
+    });
+    await new Promise(resolve => setTimeout(resolve, 300));
+
+    const probes = await page.evaluate(() => {
+      const checks = [];
+      const push = (label, ok, detail = '') => checks.push({ label, ok, detail });
+      const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+      const ioHeads = [...document.querySelectorAll('.agent-tool-io-head')];
+      if (!ioHeads.length) {
+        push('工具输入输出块存在', false);
+        return checks;
+      }
+      ioHeads.forEach((head, index) => {
+        push(`第 ${index + 1} 个 IO 头未横向溢出`, head.scrollWidth <= head.clientWidth + 1, `scrollW=${head.scrollWidth} clientW=${head.clientWidth}`);
+        push(`第 ${index + 1} 个 IO 操作按钮可见`, [...head.querySelectorAll('.agent-tool-io-actions button')].every(button => button.getBoundingClientRect().width > 0));
+      });
+      const toolbar = document.querySelector('.agent-event-toolbar');
+      if (!toolbar) {
+        push('执行记录工具条存在', false);
+      } else {
+        const select = toolbar.querySelector('select');
+        const input = toolbar.querySelector('input');
+        push('执行记录工具条未横向溢出', toolbar.scrollWidth <= toolbar.clientWidth + 1, `scrollW=${toolbar.scrollWidth} clientW=${toolbar.clientWidth}`);
+        push('级别筛选与搜索框可见', select.getBoundingClientRect().width > 40 && input.getBoundingClientRect().width > 60, `select=${Math.round(select.getBoundingClientRect().width)} input=${Math.round(input.getBoundingClientRect().width)}`);
+        push('执行记录条目未横向溢出', [...document.querySelectorAll('.agent-event-item')].every(item => item.scrollWidth <= item.clientWidth + 1));
+        push('移动端事件复制按钮可见', [...document.querySelectorAll('.agent-event-copy')].every(button => button.getBoundingClientRect().width > 0));
+      }
+      push('页面无横向溢出', document.documentElement.scrollWidth <= viewportWidth + 1, `scrollW=${document.documentElement.scrollWidth}`);
+      return checks;
+    });
+    const failed = probes.filter(probe => !probe.ok);
+    if (failed.length) {
+      result.errors.push(...failed.map(probe => `${probe.label}（${probe.detail}）`));
+    }
+    result.mobileFixProbes = probes;
+    result.screenshotPath = path.join(outputDir, profile.slug, 'Agent 工具输出与执行记录.png');
+    await fs.mkdir(path.dirname(result.screenshotPath), { recursive: true });
+    const clip = await page.evaluate(() => {
+      const el = document.querySelector('.agent-message-body');
+      if (!el) return null;
+      const rect = el.getBoundingClientRect();
+      return { x: Math.max(0, rect.x - 8), y: Math.max(0, rect.y - 8), width: Math.min(rect.width + 16, window.innerWidth), height: Math.max(0, rect.height + 16) };
+    });
+    await page.screenshot({ path: result.screenshotPath, clip: clip || undefined });
+  } catch (error) {
+    result.errors.push(error.message || String(error));
+  }
+  result.errors.push(...runtimeErrors.slice(startedErrorIndex));
+  result.ok = result.errors.length === 0;
+  if (result.ok) logPass(`Agent 工具输出与执行记录（${profile.label}）正常`);
+  return result;
+}
+
+async function inspectMobileRuntimeState(page, baseUrl, runtimeErrors, profile) {
+  const result = {
+    label: 'Agent ZCode 运行状态',
+    path: '/agent-workbench.html',
+    viewport: profile.label,
+    ok: true,
+    screenshotPath: '',
+    size: 0,
+    errors: [],
+    layout: null,
+  };
+  const startedErrorIndex = runtimeErrors.length;
+  try {
+    await page.goto(new URL('/agent-workbench.html', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: pageTimeoutMs });
+    await page.waitForSelector('#agent-output', { timeout: pageTimeoutMs });
+    await new Promise(resolve => setTimeout(resolve, 900));
+    await page.evaluate(() => {
+      agentWorkbenchState.newSession = false;
+      agentWorkbenchState.selectedTaskId = 'fake-runtime-task';
+      agentWorkbenchState.payload = agentWorkbenchState.payload || {};
+      agentWorkbenchState.payload.config = agentWorkbenchState.payload.config || {};
+      agentWorkbenchState.payload.config.zcodeMcpServers = JSON.stringify({
+        mcpServers: {
+          demo: { type: 'stdio', command: 'node' },
+          broken: { type: 'http', url: 'https://example.com/mcp' },
+        },
+      });
+      agentWorkbenchState.payload.tasks = [{
+        id: 'fake-runtime-task',
+        providerId: 'zcode',
+        title: '运行状态测试',
+        workspaceId: 'plugin',
+        status: 'success',
+        mode: 'build',
+        zcodeCheckpoints: [{ id: 'checkpoint_demo_1', fileCount: 2, createdAt: Date.now() }],
+        changedFiles: [{ path: 'README.md' }],
+        diffStat: '1 file changed',
+        diffText: 'diff --git a/README.md b/README.md\n+hello',
+        todo: [],
+      }];
+      agentWorkbenchState.zcodeCapabilities.tab = 'runtime';
+      agentWorkbenchState.zcodeCapabilities.runtime = {
+        loading: false,
+        fetchedAt: new Date().toISOString(),
+        mcpLoading: false,
+        mcpStatuses: [
+          { name: 'demo', status: 'connected', toolCount: 3, error: '', authorizationUrl: '' },
+          { name: 'broken', status: 'failed', toolCount: 0, error: 'connect timeout', authorizationUrl: 'https://example.com/mcp-auth' },
+        ],
+        workflows: [{ name: 'release-check', scope: 'global', description: 'Release checks', argumentHint: '' }],
+        workflowInvalid: [{ name: 'bad-workflow', reason: 'parse_error', detail: 'bad syntax near line 3' }],
+        workflowRuns: [{
+          runId: 'run-demo',
+          name: 'release-check',
+          status: 'completed',
+          spentTokens: 2048,
+          artifacts: [{ id: 'artifact-1', kind: 'file', title: 'report.md', version: 2 }],
+        }],
+        workflowDetail: { ok: true, name: 'release-check', path: '/tmp/release-check.md', script: 'phase("demo");' },
+        workflowRunsDetail: { name: 'release-check', runs: [{ runId: 'run-history-1', status: 'completed', spentTokens: 512 }] },
+        subagents: { running: [], ended: { items: [] } },
+        session: { status: 'idle', mode: 'build', todos: [], messages: [] },
+      };
+      getElement('agent-zcode-capabilities-mask')?.classList.remove('hidden');
+      renderZcodeCapabilities();
+    });
+    await new Promise(resolve => setTimeout(resolve, 300));
+
+    const probes = await page.evaluate(() => {
+      const checks = [];
+      const push = (label, ok, detail = '') => checks.push({ label, ok, detail });
+      const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+      const dialog = document.querySelector('.agent-zcode-capabilities-dialog');
+      if (!dialog) {
+        push('运行状态弹窗存在', false);
+        return checks;
+      }
+      dialog.scrollLeft = 0;
+      push('运行状态弹窗未横向溢出', dialog.scrollWidth <= dialog.clientWidth + 1, `scrollW=${dialog.scrollWidth} clientW=${dialog.clientWidth}`);
+      const rows = [...document.querySelectorAll('.agent-zcode-runtime-row')];
+      push('运行状态行存在', rows.length > 0, `count=${rows.length}`);
+      rows.forEach((row, index) => {
+        push(`第 ${index + 1} 行未横向溢出`, row.scrollWidth <= row.clientWidth + 1, `scrollW=${row.scrollWidth} clientW=${row.clientWidth}`);
+        const buttons = [...row.querySelectorAll('.agent-mini-btn')];
+        if (buttons.length) {
+          push(`第 ${index + 1} 行按钮可见`, buttons.every(button => button.getBoundingClientRect().width > 0), `count=${buttons.length}`);
+          push(`第 ${index + 1} 行按钮高度正常`, buttons.every(button => button.getBoundingClientRect().height <= 44), buttons.map(button => Math.round(button.getBoundingClientRect().height)).join('/'));
+        }
+      });
+      push('工作流详情按钮存在', Boolean(document.querySelector('[data-zcode-workflow-get="release-check"]')));
+      push('工作流运行记录按钮存在', Boolean(document.querySelector('[data-zcode-workflow-runs="release-check"]')));
+      push('检查点回退按钮存在', Boolean(document.querySelector('[data-zcode-checkpoint-action="rewind"]')));
+      push('MCP 断开按钮存在', Boolean(document.querySelector('[data-zcode-mcp-disconnect]')));
+      push('页面无横向溢出', document.documentElement.scrollWidth <= viewportWidth + 1, `scrollW=${document.documentElement.scrollWidth}`);
+      return checks;
+    });
+    const failed = probes.filter(probe => !probe.ok);
+    if (failed.length) {
+      result.errors.push(...failed.map(probe => `${probe.label}（${probe.detail}）`));
+    }
+    result.mobileFixProbes = probes;
+    result.screenshotPath = path.join(outputDir, profile.slug, 'Agent ZCode 运行状态.png');
+    await fs.mkdir(path.dirname(result.screenshotPath), { recursive: true });
+    await page.screenshot({ path: result.screenshotPath, clip: await page.evaluate(() => {
+      const el = document.querySelector('.agent-zcode-capabilities-dialog');
+      if (!el) return null;
+      const rect = el.getBoundingClientRect();
+      return { x: Math.max(0, rect.x), y: Math.max(0, rect.y), width: Math.min(rect.width, window.innerWidth), height: Math.min(rect.height, window.innerHeight) };
+    }) || undefined });
+  } catch (error) {
+    result.errors.push(error.message || String(error));
+  }
+  result.errors.push(...runtimeErrors.slice(startedErrorIndex));
+  result.ok = result.errors.length === 0;
+  if (result.ok) logPass(`Agent ZCode 运行状态（${profile.label}）正常`);
+  return result;
+}
+
 async function inspectMobileFileChangeRows(page, baseUrl, runtimeErrors, profile) {
   const result = {
     label: 'Agent 文件变更行',

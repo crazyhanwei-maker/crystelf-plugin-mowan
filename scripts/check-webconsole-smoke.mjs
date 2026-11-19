@@ -493,10 +493,23 @@ async function checkAgentTaskMaintenance(baseUrl) {
     body: JSON.stringify({ action: 'all', workspaceId: 'plugin' }),
   });
   const inspectData = await readJsonResponse(inspectResponse, '/api/agent-workbench/zcode/inspect');
-  if (inspectData?.success !== true || !inspectData?.mcp || !inspectData?.workflows) {
+  if (inspectData?.success !== true || !inspectData?.workflows) {
     fail(`ZCode app-server 运行状态接口返回异常：${JSON.stringify(inspectData)}`);
   }
   logPass('ZCode app-server 运行状态接口正常');
+
+  // MCP 已拆分到独立 action，避免慢连接拖住工作流/会话结果
+  const mcpInspectResponse = await request(baseUrl, '/api/agent-workbench/zcode/inspect', {
+    method: 'POST',
+    accept: 'application/json',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({ action: 'mcp', workspaceId: 'plugin', mode: 'status' }),
+  });
+  const mcpInspectData = await readJsonResponse(mcpInspectResponse, '/api/agent-workbench/zcode/inspect?action=mcp');
+  if (mcpInspectData?.success !== true || mcpInspectData?.supported === false || !Array.isArray(mcpInspectData?.statuses)) {
+    fail(`ZCode MCP 独立刷新接口返回异常：${JSON.stringify(mcpInspectData)}`);
+  }
+  logPass('ZCode MCP 独立刷新接口正常');
 
   const presetsResponse = await request(baseUrl, '/api/agent-workbench/provider-presets', {
     accept: 'application/json',

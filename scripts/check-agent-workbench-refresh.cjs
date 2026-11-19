@@ -73,6 +73,11 @@ const backendSupport = {
   normalizeZcodeGoal: value => (value && typeof value === 'object' ? value : null),
   normalizeZcodeCheckpointList: value => (Array.isArray(value) ? value : []),
   normalizeUsageReported: value => (value && typeof value === 'object' ? value : undefined),
+  // 消息分片加载在刷新顺序测试里没有真实磁盘，按已加载/空消息处理
+  ensureTaskMessagesLoaded: task => {
+    if (task?.messagesLoaded === false && typeof task._loadMessages === 'function') task._loadMessages();
+    return Array.isArray(task?.messages) ? task.messages : [];
+  },
 };
 const constants = {};
 for (const name of ['AGENT_TASK_STORE_DEFAULT', 'AGENT_ARCHIVED_STORE_DEFAULT', 'AGENT_TASK_STORE_MIN', 'AGENT_TASK_STORE_MAX', 'AGENT_TASK_LIST_DEFAULT', 'AGENT_MESSAGE_LIMIT', 'AGENT_MESSAGE_TOOL_LIMIT', 'AGENT_EVENT_LIMIT', 'AGENT_PERMISSION_LIMIT', 'AGENT_QUESTION_LIMIT', 'AGENT_ATTACHMENT_LIMIT', 'AGENT_FOLLOW_UP_LIMIT']) {
