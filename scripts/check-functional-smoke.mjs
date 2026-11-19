@@ -262,6 +262,10 @@ async function checkAgentWorkbenchAppServerWiring() {
   assert(appServerSessionSource.includes('PERMISSION_REQUEST_TIMEOUT_MS') && appServerSessionSource.includes('onPermissionExpired'), '权限请求缺少超时自动拒绝');
   assert(appServerSessionSource.includes('SESSION_EVENTS_RETRY_MS') && appServerSessionSource.includes('normalizeTurnUsage'), 'app-server 事件重试或用量兜底缺失');
   assert(appServerSessionSource.includes('runZcodeAppServerForkTask') && appServerSessionSource.includes("session/fork"), 'app-server 原生分叉缺失');
+  assert(appServerSessionSource.includes("session/goal") && appServerSessionSource.includes("session/compact"), 'app-server 原生目标/压缩缺失');
+  assert(appServerSessionSource.includes('session.titleUpdated') && backendSource.includes('titleCustom'), '会话标题同步缺失');
+  assert(backendSource.includes("nativeControl: { type: 'compact'") && backendSource.includes('useNativeGoal'), '原生目标/压缩没有接入任务层');
+  assert(backendSource.includes('app-server 附件协议暂未启用') && workbenchSource.includes('message.events'), '附件回退提示或消息事件留档缺失');
   assert(appServerSessionSource.includes("toolCalls.has(toolCallId)") && appServerSessionSource.includes("AGENT_ZCODE_TASK_CANCELED"), 'app-server 缺少本轮工具过滤或启动取消保护');
   assert(backendSource.includes('failQueuedFollowUps') && backendSource.includes('followUpCleanupNeeded'), '失败/中断后的排队跟进没有收口');
   assert(backendSource.includes('runningZcodeCount') && backendSource.includes('zcodeLimit'), 'ZCode 总并发闸门缺失');
@@ -269,6 +273,9 @@ async function checkAgentWorkbenchAppServerWiring() {
   assert(workbenchSource.includes('data-tool-file-name') && workbenchSource.includes('agent-event-kind'), '工具下载文件名或事件类型渲染缺失');
   assert(backendSource.includes("action === 'permissions'") && workbenchSource.includes('data-zcode-permission-revoke'), 'ZCode 权限规则管理入口缺失');
   assert(workbenchSource.includes('pollZcodeMcpAuthorization') && workbenchSource.includes('data-zcode-mcp-auth'), 'ZCode MCP OAuth 授权轮询缺失');
+  assert(workbenchSource.includes("entry ? entry[view]") && appServerSessionSource.includes("'permission.resolved'"), '完整工具复制/下载或权限事件回放缺失');
+  assert(backendSource.includes('会话正在执行或压缩') && backendSource.includes('otherActive >= zcodeLimit'), '权限规则空闲保护或压缩并发闸门缺失');
+  assert(appServerSessionSource.includes('Unsupported app-server request') && appServerSessionSource.includes('onSessionClosed?.()'), '未知反向请求或分叉取消清理缺失');
   assert(appServerSessionSource.includes('interaction/requestUserInput') && appServerSessionSource.includes('replyQuestion'), 'app-server 运行时缺少 AskUserQuestion 应答');
   assert(appServerSessionSource.includes('session/stop'), 'app-server 运行时缺少停止流程');
   assert(backendSource.includes('AGENT_ZCODE_APP_SERVER_METHOD_UNSUPPORTED'), 'app-server 方法不支持时缺少 CLI 回退');

@@ -714,3 +714,21 @@
     flex: none;
   }
 }
+
+@media (max-width: 760px) {
+  /* 移动端全局 button{width:100%} 会把“已装插件/插件目录”标签拉成两条整行；
+     这里恢复成并排的内容宽度标签。 */
+  .plugin-catalog-merged-page .tab-header {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .plugin-catalog-merged-page .tab-header .tab-btn {
+    flex: 1 1 0;
+    width: auto !important;
+    min-width: 0;
+    min-height: 32px;
+    padding: 6px 8px;
+  }
+}

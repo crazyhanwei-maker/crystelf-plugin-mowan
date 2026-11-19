@@ -46,6 +46,8 @@ Windows 与 Linux 各自在目标平台跑一遍（rg 二进制与 manifest.plat
 ZCode 任务有两种执行模式（Agent 设置 →「ZCode 运行时」）：
 
 - **app-server 会话（默认）**：`zcode app-server` 常驻进程 + `session/create|resume|subscribe|send|events|stop`，支持实时工具审批、AskUserQuestion、轮次中停止与完整事件订阅。app-server 协议没有轮次中 steer 方法（运行中 `session/send` 会被上游拒绝），工作台把运行中发送的补充要求持久化排队，本轮成功结束后自动作为下一轮执行；停止会立即中止当前轮并取消子命令。
+- **原生目标 / 压缩 / 分叉**：`/goal`、`/compact`、`/fork` 优先走 app-server 的 `session/goal`、`session/compact`、`session/fork`，复用权限、问答、事件和停止链路；方法不支持时回退 CLI。`/rewind` 仍走 CLI，因为 app-server 没有 rewind 方法。
+- **事件与标题留档**：每个助手消息保存本轮事件快照，下一轮开始后历史执行记录仍可查看；`session.titleUpdated` 会同步到任务标题，用户手动改过的标题不会被覆盖。含附件的任务仍使用 CLI 兼容模式，并在任务事件中明确提示 app-server 附件协议暂未启用。
 - **CLI 兼容模式**：每次任务启动一次性 `-p` 子进程，行为与旧版一致；附件任务、`/goal`、`/rewind`、`/fork` 等维护命令仍走此模式。
 
 CLI 模式命令形态：
@@ -95,11 +97,12 @@ Agent 工作台的 ZCode 会话支持上游的会话级能力，控制台侧统�
 
 - **MCP 结构化编辑**：Agent 设置里的「MCP 服务器」提供列表式增删改（stdio 的 command/args/env，sse/http 的 url/headers），并保留「高级 JSON」编辑。最终仍序列化为原来的 `zcodeMcpServers` JSON，任务期写入工作区 `.mcp.json`，结束清理；工作区已有 `.mcp.json` 时不覆盖。
 - **MCP 真实握手与生命周期**：运行状态页的「检查」和「刷新 MCP」通过 app-server `mcp/list`（connect 模式）启动服务器，完成 `initialize` / `tools/list`，返回真实状态、工具数、失败类型与 OAuth 授权链接，不再只看命令是否存在或 URL 是否可达。MCP 刷新已从整体运行状态查询中拆出，慢连接或 OAuth 不会阻塞工作流/会话结果。运行状态页提供「刷新 MCP / 重连 / 断开」：重连先关闭检查进程再以 connect 模式重建全部 MCP 连接；断开只释放检查进程，不影响已提交任务。点击 OAuth 授权链接后每 5 秒轮询状态（最长 3 分钟），连接成功后自动刷新。
-- **权限规则管理**：运行状态页读取当前任务状态库里的项目权限规则（allow/deny/ask），展示工具名与规则内容，可逐条撤销。新库读 `local_setting` 的 `permission/ruleset`，旧库回退 `permission` 表；撤销需要二次确认，撤销后对应工具会重新请求审批。规则属于当前任务状态库，新任务不继承。
+- **权限规则管理**：运行状态页读取当前任务状态库里的项目权限规则（allow/deny/ask），展示工具名与规则内容，可逐条撤销。新库读 `local_setting` 的 `permission/ruleset`，旧库回退 `permission` 表；撤销需要二次确认，且只允许在任务空闲时操作（执行中/压缩中返回 409），撤销后对应工具会重新请求审批。规则属于当前任务状态库，新任务不继承。
+- **压缩并发保护**：手动/自动压缩都计入 ZCode 活跃执行数；手动压缩前若其他 ZCode 任务已占满 `zcodeMaxConcurrent`，直接返回并发已满，不再绕过调度器。
 - **动态工作流**：设置项 `zcodeEnableWorkflow` 显式开启后，CLI 子进程追加 `--enable-workflow`，app-server 会话传 `dynamicWorkflowEnabled=true`。输入区 `+ → 动态工作流` 插入 `/workflow `，`runTask` 对 ZCode 会话放行 `/workflow`、`/init` 这类核心内置提示词命令，不再被控制台斜杠分发层拦截。
 - 运行时把 `workflow.run.progress` 事件转成 `workflow` 事件；控制台按 runId 归并状态、节点进度与最近日志（最多 5 个 run、每个 30 条事件），在对话顶部展示工作流卡片。任务取消会杀掉进程树，未收到 `run-settled` 的运行会收口为 canceled/error。
 - **运行状态与工作流管理**：`lib/webConsole/zcodeAppServer.js` 使用短生命周期进程池运行 `zcode app-server`（同一 workspace/会话库 45 秒内复用，空闲回收，最多 4 个），查询 `workflows/list`、`workflows/runs`、`session/subagents`、`session/list` 与 `mcp/list`。运行状态页展示已保存工作流、无效定义、最近运行历史、产物、子 Agent、持久化会话元数据、Todo、最近消息与 MCP 实时状态。工作流支持读取详情（脚本）、按名称查看运行记录、删除与全局→项目移动；删除/移动需二次确认。恢复/取消运行仍受上游无头模式限制，入口会把 `/dwf resume|cancel <runId>` 填入输入框。
-- **工具与事件展示**：ZCode 的 `tool.updated`、`file_edit`、`command_exec`、`permission_request` 会累积成实时工具卡片，展示工具名、目标、输入、输出、耗时和成功/失败状态；任务完成后同一批工具卡进入最终助手消息，并写入「调用工具 / 工具完成」事件记录。工具输入/输出会把嵌套 JSON 还原并缩进，显示行数与字符数，支持复制、下载与大输出展开；下载文件名包含工具名和输入/输出方向。执行记录由后端写入 `kind` 字段，支持按级别筛选、关键词搜索、类型标签与逐条复制（移动端保留复制按钮）。
+- **工具与事件展示**：ZCode 的 `tool.updated`、`file_edit`、`command_exec`、`permission_request` 会累积成实时工具卡片，展示工具名、目标、输入、输出、耗时和成功/失败状态；任务完成后同一批工具卡进入最终助手消息，并写入「调用工具 / 工具完成」事件记录。工具输入/输出会把嵌套 JSON 还原并缩进，显示行数与字符数，支持复制、下载与大输出展开；超大输出默认只渲染预览，复制/下载仍读取完整缓存内容。执行记录由后端写入 `kind` 字段，支持按级别筛选、关键词搜索、类型标签与逐条复制（移动端保留复制按钮）。
 - **检查点 / Diff**：运行状态页汇总当前会话检查点，可直接回退或分叉（走原生检查点接口）；分叉优先使用 app-server `session/fork`（续接父会话后直接返回 forkedSessionId，免 CLI 维护命令），方法不支持时回退 CLI。app-server 没有原生 Diff API，Diff 视图用任务 Git 差异展示，并明确区分「检查点元数据」与「Git 工作区差异」。
 - **大工具输出**：超过 2 万字符的输入/输出只渲染预览，点击「展开全部」按需加载完整文本；支持「原始 / 格式化」切换，避免嵌套 JSON 与超长日志撑爆 DOM。
 - **兼容降级**：app-server 返回 `Method not found`（-32601）时，对应模块标记为不支持并只隐藏该模块，不再让整页运行状态失败；会话详情可回退到 SQLite 只读查询，任务执行会自动回退到 CLI 兼容模式。

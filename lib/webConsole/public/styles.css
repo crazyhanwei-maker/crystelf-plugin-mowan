@@ -6122,6 +6122,29 @@ body:not(.console-sidebar-collapsed) .console-nav-group-links .console-nav-link 
   outline-offset: 2px;
 }
 
+@media (max-width: 760px) {
+  /* 主题色圆点必须保持小圆点，不能吃移动端全局 button{width:100%} */
+  .console-settings-accent-grid .console-settings-accent {
+    flex: 0 0 32px;
+    width: 32px !important;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px !important;
+    padding: 0 !important;
+  }
+
+  /* 主题设置抽屉的关闭按钮不能被拉成整条蓝条 */
+  .console-settings-head .console-settings-close {
+    flex: 0 0 30px;
+    width: 30px !important;
+    min-width: 30px;
+    height: 30px;
+    min-height: 30px !important;
+    max-height: 30px;
+    padding: 0 !important;
+  }
+}
+
 .console-settings-boxseg {
   display: grid;
   grid-template-columns: 1fr 1fr;

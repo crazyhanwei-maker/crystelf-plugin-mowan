@@ -1214,3 +1214,18 @@
     display: none;
   }
 }
+
+@media (max-width: 760px) {
+  /* 目标接口测试按钮：移动端改为两列紧凑按钮，避免 11 个按钮各占一整行 */
+  .api-target-test-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .api-target-test-grid .mini-btn {
+    width: 100% !important;
+    min-height: 34px !important;
+    padding: 5px 8px !important;
+    font-size: 11px !important;
+    line-height: 1.35;
+  }
+}

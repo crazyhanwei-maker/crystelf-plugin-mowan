@@ -6107,6 +6107,12 @@ mark.agent-search-hit.is-active { background: var(--agent-accent); color: #fffff
 }
 .agent-tool-io.is-expanded pre { max-height: none; }
 
+@media (max-width: 520px) {
+  .agent-tool-io-head { flex-wrap: wrap; }
+  .agent-tool-io-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+  .agent-tool-io-actions button { flex: 0 0 auto; width: auto !important; min-width: 52px; white-space: nowrap; }
+}
+
 /* 管理模型（手机端）：左栏改为横向滑动的供应商标签，编辑区独占整宽。
    必须放在文件末尾：与双栏基础规则同优先级，靠后写才能覆盖。 */
 @media (max-width: 760px) {
@@ -7399,8 +7405,13 @@ mark.agent-search-hit.is-active { background: var(--agent-accent); color: #fffff
 .agent-zcode-runtime-note.is-error { color: #b91c1c; }
 .agent-zcode-workflow-divider { padding-top: 3px; border-top: 1px dashed var(--agent-line); color: var(--agent-muted); font-size: 9px; font-weight: 700; letter-spacing: 0.04em; }
 .agent-zcode-runtime-actions { display: inline-flex; flex: 0 0 auto; flex-wrap: wrap; gap: 4px; }
+.agent-zcode-runtime-row.is-workflow-run { flex-wrap: wrap; align-items: flex-start; }
+.agent-zcode-runtime-row.is-workflow-run .agent-zcode-runtime-main { flex: 1 1 100%; }
+.agent-zcode-runtime-row.is-workflow-run .agent-zcode-runtime-status { flex: 1 1 auto; text-align: left; white-space: normal; }
+.agent-zcode-runtime-row.is-workflow-run .agent-zcode-runtime-actions { margin-left: auto; }
 .agent-zcode-workflow-detail { margin: 4px 0; padding: 7px 9px; border: 1px solid var(--agent-line); border-radius: 8px; background: var(--agent-surface-soft); }
 .agent-zcode-runtime-row > .agent-zcode-workflow-detail { flex: 1 1 100%; }
+.agent-zcode-runtime-row a.agent-mini-btn { border-color: var(--agent-line); background: var(--agent-surface); }
 .agent-zcode-workflow-artifacts { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
 .agent-zcode-workflow-detail summary { cursor: pointer; color: var(--agent-ink); font-size: 10px; font-weight: 700; }
 .agent-zcode-workflow-detail summary small { margin-left: 6px; color: var(--agent-muted); font-size: 9px; font-weight: 400; }
@@ -7508,11 +7519,32 @@ mark.agent-search-hit.is-active { background: var(--agent-accent); color: #fffff
 
   .agent-capability-toolbar {
     flex-wrap: wrap;
+    gap: 6px;
   }
 
   .agent-capability-toolbar #agent-capability-search {
     order: 3;
     width: 100%;
+  }
+
+  /* 手机端全局 button 规则会把标签/刷新/行内操作撑成 42px 高、整行宽。
+     运行状态弹窗空间宝贵，这里统一压回紧凑尺寸。 */
+  .agent-zcode-capabilities-dialog .agent-capability-tab {
+    min-height: 28px !important;
+    padding: 3px 7px !important;
+    font-size: 10px !important;
+  }
+
+  .agent-zcode-capabilities-dialog #agent-capability-refresh,
+  .agent-zcode-capabilities-dialog .agent-zcode-runtime-head .agent-mini-btn,
+  .agent-zcode-capabilities-dialog .agent-native-section-head .agent-mini-btn,
+  .agent-zcode-capabilities-dialog .agent-zcode-runtime-row .agent-mini-btn,
+  .agent-zcode-capabilities-dialog .agent-zcode-runtime-row a.agent-mini-btn {
+    width: auto !important;
+    min-height: 30px !important;
+    padding: 4px 8px !important;
+    font-size: 10px !important;
+    white-space: nowrap;
   }
 
   .agent-capability-main small {

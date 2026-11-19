@@ -1502,11 +1502,15 @@ async function runLiveSegmentRenderInteraction(page) {
   const probe = await page.evaluate(() => {
     const bubbles = [...document.querySelectorAll('.agent-message-live-bubbles .agent-message-bubble')];
     const tops = bubbles.map(item => Math.round(item.getBoundingClientRect().top));
+    const withSegments = renderLiveStepBubbles([], 'Agent 正在准备输出...', true, ['已完成的第一段']);
+    const noSegments = renderLiveStepBubbles([], 'Agent 正在准备输出...', true, []);
     return {
       count: bubbles.length,
       // 每段必须纵向递进，不能重叠
       stacked: tops.every((top, index) => index === 0 || top > tops[index - 1]),
       separators: bubbles.slice(1).filter(item => parseFloat(getComputedStyle(item).borderTopWidth) > 0).length,
+      placeholderSuppressed: !withSegments.includes('Agent 正在准备输出...') && withSegments.includes('已完成的第一段'),
+      emptyStillShowsPlaceholder: noSegments.includes('Agent 正在准备输出...'),
     };
   });
   if (probe.count < 3) {
@@ -1517,6 +1521,9 @@ async function runLiveSegmentRenderInteraction(page) {
   }
   if (probe.separators < 2) {
     throw new Error(`段落之间缺少分隔线：${probe.separators}`);
+  }
+  if (!probe.placeholderSuppressed || !probe.emptyStillShowsPlaceholder) {
+    throw new Error(`段间占位闪烁保护异常：${JSON.stringify(probe)}`);
   }
   await page.evaluate(() => {
     document.querySelector('#agent-output').innerHTML = '';
@@ -1722,6 +1729,15 @@ async function runToolSummaryRowInteraction(page) {
     const input = item.querySelector('.agent-tool-io:not(.is-output)');
     const outputPre = output?.querySelector('pre');
     const previewLength = outputPre?.textContent.length || 0;
+    let copiedLength = 0;
+    try {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async value => { copiedLength = String(value || '').length; } },
+      });
+    } catch { /* ignore */ }
+    output?.querySelector('[data-tool-copy]')?.click();
+    await new Promise(resolve => setTimeout(resolve, 50));
     output?.querySelector('[data-tool-expand]')?.click();
     const expandedLength = outputPre?.textContent.length || 0;
     const expandLabel = output?.querySelector('[data-tool-expand]')?.textContent || '';
@@ -1730,6 +1746,7 @@ async function runToolSummaryRowInteraction(page) {
     const inputText = input?.querySelector('pre')?.textContent || '';
     return {
       previewLength,
+      copiedLength,
       expandedLength,
       expandLabel,
       inputText,
@@ -1739,6 +1756,9 @@ async function runToolSummaryRowInteraction(page) {
   });
   if (largeProbe.previewLength > 20000 || largeProbe.expandedLength <= 26000) {
     throw new Error(`大输出折叠/展开异常：${JSON.stringify(largeProbe)}`);
+  }
+  if (largeProbe.copiedLength <= 26000) {
+    throw new Error(`折叠状态下复制没有拿到完整内容：${JSON.stringify(largeProbe)}`);
   }
   if (largeProbe.expandLabel !== '收起' || !/已折叠|内容较大/.test(largeProbe.truncatedHint)) {
     throw new Error(`大输出提示异常：${JSON.stringify(largeProbe)}`);

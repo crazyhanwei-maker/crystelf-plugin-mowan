@@ -646,3 +646,44 @@
 }
 .sandbox-right-view { display: grid; gap: 16px; min-width: 0; }
 .sandbox-right-view.hidden { display: none; }
+
+@media (max-width: 760px) {
+  /* 移动端全局 button{width:100%} 会把右栏标签拉成整行大按钮 */
+  .sandbox-right-tabs button {
+    flex: 0 0 auto;
+    width: auto !important;
+    min-height: 30px;
+    padding: 4px 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  .sandbox-chat-page .sandbox-core-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sandbox-chat-page .sandbox-core-actions #sandbox-send-btn {
+    grid-column: 1 / -1;
+  }
+
+  .sandbox-chat-page .sandbox-core-actions button {
+    width: 100% !important;
+    min-height: 34px;
+    padding: 5px 4px;
+    font-size: 11.5px;
+  }
+
+  .sandbox-chat-page .hero .actions {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .sandbox-chat-page .hero .actions #sandbox-clear-btn {
+    flex: 0 0 auto;
+    justify-self: start;
+    width: auto !important;
+    min-height: 30px;
+    padding: 5px 12px;
+  }
+}
