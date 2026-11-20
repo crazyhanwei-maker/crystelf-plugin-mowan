@@ -45,10 +45,10 @@ Windows 与 Linux 各自在目标平台跑一遍（rg 二进制与 manifest.plat
 
 ZCode 任务有两种执行模式（Agent 设置 →「ZCode 运行时」）：
 
-- **app-server 会话（默认）**：`zcode app-server` 常驻进程 + `session/create|resume|subscribe|send|events|stop`，支持实时工具审批、AskUserQuestion、轮次中停止与完整事件订阅。app-server 协议没有轮次中 steer 方法（运行中 `session/send` 会被上游拒绝），工作台把运行中发送的补充要求持久化排队，本轮成功结束后自动作为下一轮执行；停止会立即中止当前轮并取消子命令。
+- **app-server 会话（默认）**：`zcode app-server` 常驻进程 + `session/create|resume|subscribe|send|events|stop`，支持实时工具审批、AskUserQuestion、轮次中停止与完整事件订阅。`session/event` 推送负责低延迟，`session/events` 补拉负责兜底与丢行恢复；推送和补拉按 seq 去重，补拉水位只随补拉结果前进。app-server 协议没有轮次中 steer 方法（运行中 `session/send` 会被上游拒绝），工作台把运行中发送的补充要求持久化排队，本轮成功结束后自动作为下一轮执行；停止会立即中止当前轮并取消子命令。
 - **原生目标 / 压缩 / 分叉**：`/goal`、`/compact`、`/fork` 优先走 app-server 的 `session/goal`、`session/compact`、`session/fork`，复用权限、问答、事件和停止链路；方法不支持时回退 CLI。`/rewind` 仍走 CLI，因为 app-server 没有 rewind 方法。
-- **事件与标题留档**：每个助手消息保存本轮事件快照，下一轮开始后历史执行记录仍可查看；`session.titleUpdated` 会同步到任务标题，用户手动改过的标题不会被覆盖。含附件的任务仍使用 CLI 兼容模式，并在任务事件中明确提示 app-server 附件协议暂未启用。
-- **CLI 兼容模式**：每次任务启动一次性 `-p` 子进程，行为与旧版一致；附件任务和 `/rewind` 仍走此模式，`/goal`、`/fork` 优先 app-server、方法不支持时回退 CLI。
+- **事件与标题留档**：每个助手消息保存本轮事件快照，下一轮开始后历史执行记录仍可查看；`session.titleUpdated` 会同步到任务标题，用户手动改过的标题不会被覆盖。ZCode 附件仅支持 PNG/JPEG/WEBP/GIF 图片（单文件 ≤5MB、合计 ≤5MB），图片优先走 app-server 原生 `session/send.attachments`；其他文件类型在创建任务/追加跟进时直接拒绝，避免静默丢弃。
+- **CLI 兼容模式**：每次任务启动一次性 `-p` 子进程，行为与旧版一致；`/rewind` 仍走此模式，`/goal`、`/fork` 优先 app-server、方法不支持时回退 CLI。
 
 CLI 模式命令形态：
 
@@ -73,10 +73,10 @@ node zcode.cjs -p "<prompt>" --mode plan|edit|yolo --output-format stream-json -
 - 运行中发送的补充要求会持久化排队，本轮成功后自动作为下一轮执行；失败、超时、取消或控制台重启中断时，未发送的排队消息会明确标记为 error/canceled，不会静默丢失。
 - `session/events` 瞬时失败会短重试（200/600/1200ms）；最终 `session/read` 只回填本轮已出现过的 toolCallId，避免历史轮次工具污染当前消息。`turn.completed` 缺 usage 时用 `tokenCount`/`cacheStats` 兜底。
 
-- 沙箱 env（每任务独立目录，成功后自动清理）：`ZCODE_DATA_BASE_DIR` / `ZCODE_STORAGE_DIR` / `ZCODE_SESSION_DB_PATH` / `ZCODE_LOG_DIR` / `HOME` / `USERPROFILE` 全部指向任务目录；`ZCODE_BUILTIN_PROVIDER_CONFIG_FILE` + `ZCODE_PERSONAL_PROVIDER_CONFIG_FILE` 成对指向产物基线与每任务配置。需要会话续接的任务成功后保留状态目录（keepStateOnSuccess），供 app-server `session/resume` 或 CLI `--resume` 复用。
+- 沙箱 env（会话状态按任务隔离）：`ZCODE_DATA_BASE_DIR` 指向共享的 `zcode-state/shared`，用于承载 ZCode 的 `credentials.json`（MCP OAuth / 登录凭证）及上游公共缓存；`ZCODE_STORAGE_DIR` / `ZCODE_SESSION_DB_PATH` / `ZCODE_LOG_DIR` / `HOME` / `USERPROFILE` 全部指向任务目录；`ZCODE_BUILTIN_PROVIDER_CONFIG_FILE` + `ZCODE_PERSONAL_PROVIDER_CONFIG_FILE` 成对指向产物基线与每任务配置。需要会话续接的任务成功后保留状态目录（keepStateOnSuccess），供 app-server `session/resume` 或 CLI `--resume` 复用。
 - 能力配置（控制台可选）：`zcodeInstructions` 写入运行时 `HOME/.zcode/AGENTS.md`（不碰真实用户 HOME）；`zcodeMcpServers` 通过 app-server `session/create` 的 `mcpServers` 参数注入，CLI 模式生成工作区 `.mcp.json`，任务期存在、结束清理，工作区已有 `.mcp.json` 时不覆盖也不删除。
 - 并发池：CLI `activeZcodeTasks` 与 app-server `activeAppServerTasks` 上限均由工作台配置 `zcodeMaxConcurrent`（1-3，默认 1）控制，满员新任务抛 `AGENT_ZCODE_TASK_BUSY`。工作台调度器另有总闸门，按同一上限限制「CLI + app-server」合计运行中的 ZCode 任务，避免两套运行时各自放行导致超限。
-- API key：不进环境变量、不进日志。每任务生成 `provider_config.json`（写明灵晶 baseApi/apiKey/model），任务成功即删除；失败保留在任务目录供排查。
+- API key：不进环境变量、不进日志。每任务生成 `provider_config.json`（写明灵晶 baseApi/apiKey/model），成功、失败、超时、取消后都删除；进程崩溃残留会在下次工作台启动时同步清扫。失败任务保留会话库/日志/附件供排查；成功任务按 `keepStateOnSuccess` 保留会话库。
 - 工作区预置空 `.env` 阻断上游 CLI 向上查找（任务成功后删除；工作区已有 `.env` 则不动）。
 - 超时/中止：app-server 发 `session/stop` 并关闭连接；CLI 在 Windows 用 `taskkill /T /F`，Linux 用进程组 `SIGKILL`。上游文件写入原子化、SQLite WAL，强杀不留半写文件。
 
@@ -97,8 +97,9 @@ Agent 工作台的 ZCode 会话支持上游的会话级能力，控制台侧统�
 
 - **MCP 结构化编辑**：Agent 设置里的「MCP 服务器」提供列表式增删改（stdio 的 command/args/env，sse/http 的 url/headers），并保留「高级 JSON」编辑。最终仍序列化为原来的 `zcodeMcpServers` JSON，任务期写入工作区 `.mcp.json`，结束清理；工作区已有 `.mcp.json` 时不覆盖。
 - **MCP 真实握手与生命周期**：运行状态页的「检查」和「刷新 MCP」通过 app-server `mcp/list`（connect 模式）启动服务器，完成 `initialize` / `tools/list`，返回真实状态、工具数、失败类型与 OAuth 授权链接，不再只看命令是否存在或 URL 是否可达。MCP 刷新已从整体运行状态查询中拆出，慢连接或 OAuth 不会阻塞工作流/会话结果。运行状态页提供「刷新 MCP / 重连 / 断开」：重连先关闭检查进程再以 connect 模式重建全部 MCP 连接；断开只释放检查进程，不影响已提交任务。点击 OAuth 授权链接后每 5 秒轮询状态（最长 3 分钟），连接成功后自动刷新。
+- **MCP OAuth 凭证共享**：状态检查进程与任务 app-server 都把 `ZCODE_DATA_BASE_DIR` 指向 `zcode-state/shared`，ZCode 的 `credentials.json`（MCP OAuth、登录凭证）只存一份；在运行状态页完成的授权可被后续任务直接复用。会话库、日志、附件和 personal provider 配置仍按任务目录隔离。
 - **权限规则管理**：运行状态页读取当前任务状态库里的项目权限规则（allow/deny/ask），展示工具名与规则内容，可逐条撤销。新库读 `local_setting` 的 `permission/ruleset`，旧库回退 `permission` 表；撤销需要二次确认，且只允许在任务空闲时操作（执行中/压缩中返回 409），撤销后对应工具会重新请求审批。规则属于当前任务状态库，新任务不继承。
-- **压缩并发保护**：手动/自动压缩都计入 ZCode 活跃执行数；手动压缩前若其他 ZCode 任务已占满 `zcodeMaxConcurrent`，直接返回并发已满，不再绕过调度器。
+- **压缩并发保护**：手动/自动压缩都计入 ZCode 活跃执行数；手动压缩前若其他 ZCode 任务已占满 `zcodeMaxConcurrent`，或存在共享同一 `zcodeTaskId`（SQLite 状态目录）的活跃任务，直接返回并发/状态目录占用错误，不再绕过调度器。
 - **动态工作流**：设置项 `zcodeEnableWorkflow` 显式开启后，CLI 子进程追加 `--enable-workflow`，app-server 会话传 `dynamicWorkflowEnabled=true`。输入区 `+ → 动态工作流` 插入 `/workflow `，`runTask` 对 ZCode 会话放行 `/workflow`、`/init` 这类核心内置提示词命令，不再被控制台斜杠分发层拦截。
 - 运行时把 `workflow.run.progress` 事件转成 `workflow` 事件；控制台按 runId 归并状态、节点进度与最近日志（最多 5 个 run、每个 30 条事件），在对话顶部展示工作流卡片。任务取消会杀掉进程树，未收到 `run-settled` 的运行会收口为 canceled/error。
 - **运行状态与工作流管理**：`lib/webConsole/zcodeAppServer.js` 使用短生命周期进程池运行 `zcode app-server`（同一 workspace/会话库 45 秒内复用，空闲回收，最多 4 个），查询 `workflows/list`、`workflows/runs`、`session/subagents`、`session/list` 与 `mcp/list`。运行状态页展示已保存工作流、无效定义、最近运行历史、产物、子 Agent、持久化会话元数据、Todo、最近消息与 MCP 实时状态。工作流支持读取详情（脚本）、按名称查看运行记录、删除与全局→项目移动；删除/移动需二次确认。恢复/取消运行仍受上游无头模式限制，入口会把 `/dwf resume|cancel <runId>` 填入输入框。
@@ -127,7 +128,7 @@ Agent 工作台的 ZCode 会话支持上游的会话级能力，控制台侧统�
 node --experimental-vm-modules scripts/check-zcode-runtime.mjs
 ```
 
-39 项检查：配置生成（协议映射/错误码/自定义供应商/manual 白名单）、沙箱 env、产物定位、假 CLI 全管道（成功事件序列、plan/build 档参数与 AskUserQuestion 禁用、相对路径解析、turn.failed、深层 cause 错误透出、非零退出、.env 保护）、能力配置（AGENTS.md 注入、.mcp.json 不覆盖原则、contextWindow 回传）、续接（--resume 注入与父状态目录复用、选型同步失败降级）、思考强度真实映射（Responses / chat-completions / Anthropic / 自定义档位）、会话控制事件（goal / checkpoint / rewind / forked / 命令中心整段 JSON）、动态工作流（--enable-workflow / workflow.run.progress）、能力探测（skills / commands JSON 解析、单个子命令失败返回部分结果）、并发池（上限 1 拒绝、可配 2 并存、中止、超时强杀）、状态目录清理（orphans/all 两种模式）。不读写真实配置。也可经 `npm run check:zcode` 运行。
+41 项检查：配置生成（协议映射/错误码/自定义供应商/manual 白名单）、沙箱 env（含共享凭证目录隔离边界）、产物定位、假 CLI 全管道（成功事件序列、plan/build 档参数与 AskUserQuestion 禁用、相对路径解析、turn.failed、深层 cause 错误透出、非零退出、.env 保护）、能力配置（AGENTS.md 注入、.mcp.json 不覆盖原则、contextWindow 回传）、续接（--resume 注入与父状态目录复用、选型同步失败降级）、思考强度真实映射（Responses / chat-completions / Anthropic / 自定义档位）、会话控制事件（goal / checkpoint / rewind / forked / 命令中心整段 JSON）、动态工作流（--enable-workflow / workflow.run.progress）、能力探测（skills / commands JSON 解析、单个子命令失败返回部分结果）、并发池（上限 1 拒绝、可配 2 并存、中止、超时强杀）、状态目录清理（orphans/all 两种模式）、崩溃残留 provider_config 启动清扫。不读写真实配置。也可经 `npm run check:zcode` 运行。
 
 ### 真实冒烟（需要测试 key 与真实产物）
 

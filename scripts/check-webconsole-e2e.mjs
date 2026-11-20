@@ -1525,6 +1525,7 @@ async function runLiveSegmentRenderInteraction(page) {
           outputSegments: ['第一段'],
           liveTools: [],
           liveSteps: [],
+          messages: [{ id: 'merge-message-1', role: 'user', content: '保留消息', createdAt: new Date().toISOString() }],
           updatedAt: new Date().toISOString(),
         }],
         summary: {},
@@ -1540,7 +1541,8 @@ async function runLiveSegmentRenderInteraction(page) {
         updatedAt: new Date().toISOString(),
       });
       const merged = agentWorkbenchState.payload.tasks.find(item => item.id === 'merge-probe');
-      mergeGuardOk = merged?.outputText === '' && merged?.outputSegments?.length === 2;
+      mergeGuardOk = merged?.outputText === '' && merged?.outputSegments?.length === 2
+        && merged?.messages?.length === 1 && merged.messages[0].content === '保留消息';
     } finally {
       agentWorkbenchState.payload = originalPayload;
     }

@@ -246,6 +246,7 @@ async function checkAgentWorkbenchAppServerWiring() {
   const backendSource = await fs.readFile(path.join(root, 'lib/webConsole/agentWorkbenchConsole.js'), 'utf8');
   const appServerSource = await fs.readFile(path.join(root, 'lib/webConsole/zcodeAppServer.js'), 'utf8');
   const appServerSessionSource = await fs.readFile(path.join(root, 'lib/webConsole/zcodeAppServerSession.js'), 'utf8');
+  const zcodeRuntimeSource = await fs.readFile(path.join(root, 'lib/webConsole/bundledZcodeRuntime.js'), 'utf8');
   assert(workbenchSource.includes('data-zcode-runtime-refresh'), 'ZCode 运行状态缺少 app-server 刷新入口');
   assert(workbenchSource.includes('data-zcode-mcp-refresh'), 'ZCode 运行状态缺少独立 MCP 刷新入口');
   assert(workbenchSource.includes('data-zcode-mcp-reconnect') && workbenchSource.includes('reconnectZcodeMcpState'), 'ZCode MCP 缺少重连流程');
@@ -265,7 +266,7 @@ async function checkAgentWorkbenchAppServerWiring() {
   assert(appServerSessionSource.includes("session/goal") && appServerSessionSource.includes("session/compact"), 'app-server 原生目标/压缩缺失');
   assert(appServerSessionSource.includes('session.titleUpdated') && backendSource.includes('titleCustom'), '会话标题同步缺失');
   assert(backendSource.includes("nativeControl: { type: 'compact'") && backendSource.includes('useNativeGoal'), '原生目标/压缩没有接入任务层');
-  assert(backendSource.includes('app-server 附件协议暂未启用') && workbenchSource.includes('message.events'), '附件回退提示或消息事件留档缺失');
+  assert(backendSource.includes('非图片附件') && workbenchSource.includes('message.events'), '附件回退提示或消息事件留档缺失');
   assert(appServerSessionSource.includes("toolCalls.has(toolCallId)") && appServerSessionSource.includes("AGENT_ZCODE_TASK_CANCELED"), 'app-server 缺少本轮工具过滤或启动取消保护');
   assert(backendSource.includes('failQueuedFollowUps') && backendSource.includes('followUpCleanupNeeded'), '失败/中断后的排队跟进没有收口');
   assert(backendSource.includes('runningZcodeCount') && backendSource.includes('zcodeLimit'), 'ZCode 总并发闸门缺失');
@@ -278,6 +279,16 @@ async function checkAgentWorkbenchAppServerWiring() {
   assert(backendSource.includes('sameStateActive') && backendSource.includes('AGENT_ZCODE_STATE_BUSY'), '手动压缩缺少同状态目录互斥');
   assert(workbenchSource.includes('getLiveOutputPreview') && workbenchSource.includes('suppressDuplicateTail'), '分段输出重复/状态气泡保护缺失');
   assert(appServerSessionSource.includes('expectCompact') && appServerSessionSource.includes('discardPendingRequest'), '轮次中自动压缩保护或 resolved 请求清理缺失');
+  assert(backendSource.includes("apiKey: options.includeSecrets === true ? ''") && backendSource.includes('stripStoredSecrets'), '任务元数据仍可能明文落盘 API Key');
+  assert(zcodeRuntimeSource.includes('scrubZcodeTaskProviderConfigs') && backendSource.includes('scrubZcodeTaskProviderConfigs'), '崩溃残留的明文 provider 配置缺少启动清扫');
+  assert(zcodeRuntimeSource.includes('getBundledZcodeSharedDataRoot') && zcodeRuntimeSource.includes('env.ZCODE_DATA_BASE_DIR = sharedDataRoot') && appServerSource.includes('sharedDataRoot: getBundledZcodeSharedDataRoot'), 'MCP OAuth 凭证没有在状态检查与任务间共享');
+  assert(appServerSource.includes('onNotification') && appServerSessionSource.includes('processedEventSeqs') && appServerSessionSource.includes('lastPushSeq'), 'app-server session/event 推送去重或丢行补拉缺失');
+  assert(backendSource.includes('buildTaskMessagesSignature') && backendSource.includes('_streamMessagesSignature'), '消息签名仍可能漏掉中间消息更新');
+  assert(workbenchSource.includes('hasOwnProperty.call(task, \'messages\')') && workbenchSource.includes('AGENT_ATTACHMENT_MAX_TOTAL_BYTES'), '任务更新消息合并或附件总大小限制缺失');
+  assert(backendSource.includes('AGENT_ATTACHMENT_TOTAL_BYTES_LIMIT') && backendSource.includes('AGENT_ATTACHMENTS_TOTAL_TOO_LARGE'), '后端缺少附件总大小限制');
+  assert(backendSource.includes('assertZcodeAttachmentSupport') && backendSource.includes('AGENT_ZCODE_ATTACHMENT_UNSUPPORTED'), 'ZCode 非图片附件仍可能被静默丢弃');
+  assert(backendSource.includes('canUseAppServerAttachments') && appServerSessionSource.includes('attachmentRecords'), 'app-server 原生附件未接入');
+  assert(appServerSessionSource.includes('会话模式同步失败') && appServerSessionSource.includes('syncWarnings'), '模型/模式同步失败仍被静默忽略');
   assert(appServerSessionSource.includes('Unsupported app-server request') && appServerSessionSource.includes('onSessionClosed?.()'), '未知反向请求或分叉取消清理缺失');
   assert(appServerSessionSource.includes('interaction/requestUserInput') && appServerSessionSource.includes('replyQuestion'), 'app-server 运行时缺少 AskUserQuestion 应答');
   assert(appServerSessionSource.includes('session/stop'), 'app-server 运行时缺少停止流程');

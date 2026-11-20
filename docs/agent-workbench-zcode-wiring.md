@@ -1,16 +1,16 @@
 # Agent 工作台接入 ZCode 运行时——接线方案
 
 > 适用仓库：crystelf-plugin（设计快照版本 3.0.1，行号基于只读勘察）。
-> **状态：已落地（3.0.2）**。正文为原始接线方案存档；落地偏差见文末「附：落地偏差与后续扩展」。
+> **状态：已落地（3.0.2）**。正文为原始接线方案存档；当前默认使用 app-server 会话运行时，CLI 仅作兼容回退，以 `docs/zcode-runtime-guide.md` 为准。落地偏差见文末「附：落地偏差与后续扩展」。
 > 前置阅读：`zcode-upstream-research.md`（§5 权限映射、§8 偏差清单）。
 > 本文件只描述"怎么接"，运行时模块本身见 `lib/webConsole/bundledZcodeRuntime.js`（接口契约与规格一致）。
 
 ## 0. 接线总览
 
 OpenCode 路径：`runTask` → `spawnAttachedOpenCodeServer`（常驻 HTTP）→ REST 调用 → 池化管理（`workspaceRuntimes`）。
-ZCode 路径：`runTask` → `runZcodeTask`（一次性 `-p --output-format stream-json` 子进程）→ 事件回调直通工作台 → 进程自动退出。
+ZCode 路径（当前默认）：`runTask` → `runZcodeWorkbenchTask` → `runZcodeAppServerTask`（`zcode app-server` + `session/create|resume|subscribe|send|events|stop`）→ 事件回调直通工作台 → 关闭会话。图片附件走 app-server 原生 `session/send.attachments`；非图片附件在任务创建/跟进时拒绝。`/rewind` 以及 app-server 方法不支持时回退 `runZcodeTask`（一次性 `-p --output-format stream-json` 子进程）。
 
-ZCode 不进入 OpenCode 的运行时池（`AGENT_SHARED_RUNTIME_KEY` / `getAgentRuntimeProfile` 是 OpenCode 进程复用的池键，ZCode 每任务一个新进程，无需池化），并发由运行时模块的 `activeZcodeTasks` 池兜底（上限 `zcodeMaxConcurrent` 1-3，默认 1，满员抛 `AGENT_ZCODE_TASK_BUSY`），工作台侧再叠一层任务队列/拒绝提示。
+ZCode 不进入 OpenCode 的运行时池（`AGENT_SHARED_RUNTIME_KEY` / `getAgentRuntimeProfile` 是 OpenCode 进程复用的池键）。CLI 由 `activeZcodeTasks`、app-server 由 `activeAppServerTasks` 限流；工作台调度器再按「CLI + app-server」合计运行数执行 `zcodeMaxConcurrent` 总闸门（1-3，默认 1，满员抛 `AGENT_ZCODE_TASK_BUSY`）。共享同一状态目录的分叉父子任务按目录互斥。
 
 ## 1. 引入运行时模块
 
@@ -40,7 +40,7 @@ const PROVIDER_DEFINITIONS = Object.freeze({
     binary: 'opencode',
   },
   // ZCode 默认关闭（沿用"默认关、显式启用"模式）：
-  // enabled 由 featureConfig 控制（见 §6），关闭时前端不展示该选项、创建任务直接拒绝
+  // enabled 由 coreConfig.tools.agentWorkbench.providers.zcode 控制（见 §6），关闭时前端标记停用、创建任务直接拒绝
   zcode: {
     id: 'zcode',
     label: 'ZCode',
@@ -124,10 +124,10 @@ if (task.providerId === 'zcode' && task.taskId) {
 
 ## 4. 权限档与二次确认
 
-- 默认 `plan`（只读分析；上游在权限层硬拒写入/终端，不经任何应答通道）。
-- `build`（受控写入，映射 `--mode edit`）：要求控制台开关 + 每次任务发起时二次确认，确认流复用 OpenCode `crystelf-write` 档的现有 UI 流程。
-- `full`（`--mode yolo`）：仅主人白名单 + 显式开启 + 二次确认；运行时侧还有 `allowFullAccess` 双保险（未开启时抛 `AGENT_ZCODE_FULL_ACCESS_DISABLED`）。
-- 事件流中出现 `permission_request` 属异常信号（headless 下权限 ask 均被拒），照常进审计即可。
+- 默认 `plan`（只读分析；写入/终端在权限层直接拒绝，CLI 模式没有应答通道；app-server 模式仍可使用 AskUserQuestion 问答）。
+- `build`（受控写入）：CLI 映射 `--mode edit`，app-server 对应 `mode=edit`；要求控制台开关 + 每次任务发起时二次确认。app-server 模式下终端命令逐次审批，CLI 模式按 headless 权限规则处理（无交互审批）。
+- `full`（`--mode yolo` / app-server `mode=yolo`）：仅主人白名单 + 显式开启 + 二次确认；运行时侧还有 `allowFullAccess` 双保险（未开启时抛 `AGENT_ZCODE_FULL_ACCESS_DISABLED`）。
+- `permission_request` 在 CLI 模式属异常信号（headless 无 permission client，ask 会被拒），只进审计；app-server 模式下权限请求是正常链路：工作台展示审批卡（拒绝/允许一次/本任务始终允许），120 秒未处理自动拒绝。
 
 ## 5. 群聊侧输出约束
 
@@ -140,9 +140,9 @@ if (task.providerId === 'zcode' && task.taskId) {
 
 ## 6. 功能开关（默认关闭）
 
-沿用插件 featureConfig 体系新增 `agent.zcode.enabled`（默认 false）。关闭时：
-- `PROVIDER_DEFINITIONS` 过滤掉 zcode，前端选择器不可见；
-- `runTask` 的 zcode 分支直接拒绝（409）。
+功能开关为 `coreConfig.tools.agentWorkbench.providers.zcode`（默认 false，可在控制台 Agent 设置中勾选）。关闭时：
+- 前端供应商列表把 ZCode 标记为已停用，不参与默认选择；
+- 任务创建/运行直接拒绝（403 `AGENT_PROVIDER_DISABLED`）。
 开启时仍要求 `resolveBundledZcodeCommand({})` 非空（运行时已构建）。
 
 ## 7. 隔离与产物路径
@@ -153,19 +153,19 @@ if (task.providerId === 'zcode' && task.taskId) {
 
 ## 8. 验收清单（对照规格）
 
-1. `npm run check:zcode`（等价 `node --experimental-vm-modules scripts/check-zcode-runtime.mjs`）全绿（28 项，含中止/超时/并发池/能力配置/续接/清理）。
-2. `npm run check:agent-refresh` 全绿（25 项，会话列表刷新竞态：并发合并、过期响应守卫、失效会话回退）。
+1. `npm run check:zcode`（等价 `node --experimental-vm-modules scripts/check-zcode-runtime.mjs`）全绿（41 项，含中止/超时/并发池/能力配置/续接/清理/共享凭证/崩溃残留清扫）。
+2. `npm run check:agent-refresh` 全绿（26 项，会话列表刷新竞态：并发合并、过期响应守卫、失效会话回退）。
 3. 真实冒烟：测试 key + 真实产物，plan 任务出事件流、build 任务真实改文件，全程审计可查。
 4. OpenCode 回归：`PROVIDER_DEFINITIONS` 增加条目与 runTask 早分支不影响 opencode 路径；跑 `npm run check:webconsole`。
 5. `npm run check:js` 通过。
 
 ## 附：落地偏差与后续扩展（相对原始方案）
 
-- **权限档**：落地为 `plan`（只读）/ `build`（映射 edit，受控写入）/ `full`（映射 yolo，完全访问）三档，另在聊天侧暴露 `#zcode只读` 安全档；三个档统一追加禁用 `AskUserQuestion`（无头无 permission client）。
-- **会话续接**：`runZcodeTask` 支持 `resumeSessionId` → 注入 `--resume` 并复用父任务状态目录；首回合写下的 `zcodeTaskId`/`zcodeSessionId` 续接轮次不覆盖（修复 Session not found）。成功任务按 `keepStateOnSuccess` 保留会话库。
+- **权限档**：落地为 `plan`（只读）/ `build`（映射 edit，受控写入）/ `full`（映射 yolo，完全访问）三档，另在聊天侧暴露 `#zcode只读` 安全档；CLI 模式三档统一禁用 `AskUserQuestion`（headless 无 permission client），app-server 模式保留该工具并通过 `interaction/requestUserInput` 回到工作台问答卡。
+- **会话续接**：CLI 的 `runZcodeTask` 与 app-server 的 `runZcodeAppServerTask` 都支持 `resumeSessionId`，复用父任务状态目录；首回合写下的 `zcodeTaskId`/`zcodeSessionId` 续接轮次不覆盖（修复 Session not found）。成功任务按 `keepStateOnSuccess` 保留会话库。
 - **Git 安全网**：写模式执行前对插件工作区做 plumbing 快照（临时 index，不碰工作树），支持按任务基线一键回滚；运行中禁止回滚。
 - **能力配置**：任务级 `zcodeInstructions`（写运行时 HOME/.zcode/AGENTS.md）、`zcodeMcpServers`（工作区 .mcp.json 不覆盖原则）、自定义工作区（≤5 个）、上下文 usage/contextWindow 回传与 80% 提醒。
 - **定时巡检**：`lib/agent/agentInspection.js` 模板巡检（node-schedule + 防重叠），Bot 群/私聊推送。
 - **用量**：`reportAgentTaskUsage` 按 provider 拆分场景（`agent_task:opencode` / `agent_task:zcode`）。
-- **app-server 运行状态**：新增 `lib/webConsole/zcodeAppServer.js`，一次性启动 `zcode app-server` 查询 `mcp/list`、`workflows/list`、`workflows/runs`、`session/subagents`、`session/list`；运行状态页据此展示真实 MCP 握手、工作流运行历史、子 Agent 与会话元数据。任务执行仍走 `-p` 子进程。
+- **app-server 运行状态**：新增 `lib/webConsole/zcodeAppServer.js`，一次性启动 `zcode app-server` 查询 `mcp/list`、`workflows/list`、`workflows/runs`、`session/subagents`、`session/list`；运行状态页据此展示真实 MCP 握手、工作流运行历史、子 Agent 与会话元数据。任务执行当前默认走 app-server 会话运行时；CLI 兼容模式（`-p` 子进程）可由用户在设置中切换，也用于 `/rewind` 和方法不支持时的回退。
 - **聊天侧锚点**：`#zcode` 会话锚点（内存态）带预检与删除兜底——锚定任务被删除/不可续接时自动开新会话，不再报 404/409 卡死。

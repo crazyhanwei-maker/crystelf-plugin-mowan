@@ -447,6 +447,20 @@ async function main() {
     assert.equal(personal.config.defaultModelSelection.options.reasoningLevel, 'disabled',
       '任务选择 disabled 时没有传入 ZCode 配置，思考档位被固定为 enabled');
   });
+  check('共享凭证目录：任务与状态检查共用 ZCODE_DATA_BASE_DIR，personal 配置仍隔离', () => {
+    const first = zcode.buildBundledZcodeEnvironment({ aiConfig, model: 'm', taskId: 'zcode-shared-a' });
+    const second = zcode.buildBundledZcodeEnvironment({ aiConfig, model: 'm', taskId: 'zcode-shared-b' });
+    assert.equal(first.env.ZCODE_DATA_BASE_DIR, second.env.ZCODE_DATA_BASE_DIR, '不同任务应共用凭证目录');
+    assert.equal(first.env.ZCODE_DATA_BASE_DIR, path.join(PathStub.data, 'agent-cli-runtime', 'zcode-state', 'shared'));
+    assert.notEqual(first.env.ZCODE_PERSONAL_PROVIDER_CONFIG_FILE, second.env.ZCODE_PERSONAL_PROVIDER_CONFIG_FILE, 'personal 配置仍按任务隔离');
+    const capability = zcode.buildBundledZcodeCapabilityEnvironment({
+      runtimeRoot,
+      stateRoot: path.join(PathStub.data, 'cap-shared-check'),
+      sharedDataRoot: first.env.ZCODE_DATA_BASE_DIR,
+    });
+    assert.equal(capability.env.ZCODE_DATA_BASE_DIR, first.env.ZCODE_DATA_BASE_DIR, '状态检查应复用同一凭证目录');
+    capability.cleanup();
+  });
   check('rg 二进制存在时注入 ZCODE_RG_BINARY', () => {
     const toolsDir = path.join(runtimeRoot, 'tools');
     fs.mkdirSync(toolsDir, { recursive: true });
@@ -588,6 +602,16 @@ async function main() {
   check('keepStateOnSuccess：成功任务保留状态目录供会话续接', () => {
     assert.equal(keepRun.ok, true, keepRun.error);
     assert.ok(fs.existsSync(path.join(PathStub.data, 'agent-cli-runtime', 'zcode-state', 'tasks', keepRun.taskId)), 'keepStateOnSuccess 保留状态目录');
+    assert.equal(
+      fs.existsSync(path.join(PathStub.data, 'agent-cli-runtime', 'zcode-state', 'tasks', keepRun.taskId, 'config', 'provider_config.json')),
+      false,
+      '成功任务不应保留明文 provider_config.json',
+    );
+    assert.equal(
+      fs.existsSync(path.join(PathStub.data, 'agent-cli-runtime', 'zcode-state', 'tasks', keepRun.taskId, 'runtime-owner.json')),
+      false,
+      '成功任务应清理 runtime-owner.json',
+    );
   });
 
   const resumeRun = await zcode.runZcodeTask({ ...baseOptions, prompt: 'resume turn', resumeSessionId: 'sess-resume-1', taskId: keepRun.taskId, keepStateOnSuccess: true });
@@ -675,6 +699,11 @@ async function main() {
     assert.match(failed.error, /上游鉴权失败/);
     assert.equal(failed.sessionId, 'sess-fail');
     assert.ok(fs.existsSync(path.join(PathStub.data, 'agent-cli-runtime', 'zcode-state', 'tasks', failed.taskId)), '失败任务保留现场');
+    assert.equal(
+      fs.existsSync(path.join(PathStub.data, 'agent-cli-runtime', 'zcode-state', 'tasks', failed.taskId, 'config', 'provider_config.json')),
+      false,
+      '失败任务也不应保留明文 provider_config.json',
+    );
     assert.ok(failed.events.some(event => event.type === 'error'));
   });
 
@@ -763,6 +792,32 @@ async function main() {
     assert.equal(timedOut.ok, false);
     assert.match(timedOut.error, /超时/);
     assert.ok(Date.now() - timeoutStart < 15000, '超时强杀应在数秒内完成');
+  });
+
+  // ---- scrubZcodeTaskProviderConfigs：崩溃残留明文配置 ----
+  check('启动清扫：删除崩溃残留的 provider_config.json，跳过存活进程并保留会话库', () => {
+    const stateRoot = path.join(scratch, 'state-scrub');
+    const tasksDir = path.join(stateRoot, 'tasks');
+    const crashDir = path.join(tasksDir, 'zcode-crash', 'config');
+    fs.mkdirSync(crashDir, { recursive: true });
+    fs.writeFileSync(path.join(crashDir, 'provider_config.json'), '{"apiKey":"sk-crash"}');
+    fs.mkdirSync(path.join(tasksDir, 'zcode-ok'), { recursive: true });
+    fs.writeFileSync(path.join(tasksDir, 'zcode-crash', 'zcode-sessions.sqlite'), 'db');
+    fs.writeFileSync(path.join(tasksDir, 'zcode-crash', 'runtime-owner.json'), JSON.stringify({ pid: 999999 }));
+    // 存活进程（另一个控制台实例）仍持有任务目录：其配置不能被启动清扫误删
+    const liveDir = path.join(tasksDir, 'zcode-live', 'config');
+    fs.mkdirSync(liveDir, { recursive: true });
+    fs.writeFileSync(path.join(liveDir, 'provider_config.json'), '{"apiKey":"sk-live"}');
+    fs.writeFileSync(path.join(tasksDir, 'zcode-live', 'runtime-owner.json'), JSON.stringify({ pid: process.pid }));
+    const scrubbed = zcode.scrubZcodeTaskProviderConfigs({ stateRoot });
+    assert.deepEqual(plain(scrubbed.removed), ['zcode-crash']);
+    assert.equal(plain(scrubbed.failed).length, 0);
+    assert.equal(fs.existsSync(path.join(crashDir, 'provider_config.json')), false, '明文配置应删除');
+    assert.equal(fs.existsSync(path.join(crashDir, '..', 'runtime-owner.json')), false, '崩溃任务 owner 标记应清理');
+    assert.equal(fs.existsSync(path.join(liveDir, 'provider_config.json')), true, '存活进程的配置应保留');
+    assert.equal(fs.existsSync(path.join(tasksDir, 'zcode-crash', 'zcode-sessions.sqlite')), true, '会话库应保留');
+    const empty = zcode.scrubZcodeTaskProviderConfigs({ stateRoot: path.join(scratch, 'no-such-scrub') });
+    assert.deepEqual(plain(empty), { removed: [], failed: [] });
   });
 
   // ---- cleanupZcodeStateDirs：孤儿/全量清理 ----
