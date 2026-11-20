@@ -1504,6 +1504,46 @@ async function runLiveSegmentRenderInteraction(page) {
     const tops = bubbles.map(item => Math.round(item.getBoundingClientRect().top));
     const withSegments = renderLiveStepBubbles([], 'Agent 正在准备输出...', true, ['已完成的第一段']);
     const noSegments = renderLiveStepBubbles([], 'Agent 正在准备输出...', true, []);
+    const duplicateTail = renderLiveStepBubbles([], '已完成的第一段', true, ['已完成的第一段']);
+    const statusTask = {
+      outputText: '',
+      outputSegments: ['已完成的第一段'],
+      liveStatus: '已完成：Read · 12ms',
+      liveOutputSnapshot: '已完成的第一段',
+    };
+    const statusPlaceholder = getLiveOutputPreview(statusTask)
+      || (normalizeLiveOutputSegments(statusTask).length ? '' : (statusTask.liveStatus || 'Agent 正在准备输出...'));
+    const statusTail = renderLiveStepBubbles([], statusPlaceholder, true, statusTask.outputSegments);
+    let mergeGuardOk = false;
+    const originalPayload = agentWorkbenchState.payload;
+    try {
+      agentWorkbenchState.payload = {
+        tasks: [{
+          id: 'merge-probe',
+          status: 'running',
+          outputText: '第二段',
+          outputSegments: ['第一段'],
+          liveTools: [],
+          liveSteps: [],
+          updatedAt: new Date().toISOString(),
+        }],
+        summary: {},
+        config: originalPayload?.config || {},
+      };
+      mergeStreamTask({
+        id: 'merge-probe',
+        status: 'running',
+        outputText: '',
+        outputSegments: ['第一段', '第二段'],
+        liveTools: [],
+        liveSteps: [],
+        updatedAt: new Date().toISOString(),
+      });
+      const merged = agentWorkbenchState.payload.tasks.find(item => item.id === 'merge-probe');
+      mergeGuardOk = merged?.outputText === '' && merged?.outputSegments?.length === 2;
+    } finally {
+      agentWorkbenchState.payload = originalPayload;
+    }
     return {
       count: bubbles.length,
       // 每段必须纵向递进，不能重叠
@@ -1511,6 +1551,9 @@ async function runLiveSegmentRenderInteraction(page) {
       separators: bubbles.slice(1).filter(item => parseFloat(getComputedStyle(item).borderTopWidth) > 0).length,
       placeholderSuppressed: !withSegments.includes('Agent 正在准备输出...') && withSegments.includes('已完成的第一段'),
       emptyStillShowsPlaceholder: noSegments.includes('Agent 正在准备输出...'),
+      duplicateTailSuppressed: (duplicateTail.match(/已完成的第一段/g) || []).length === 1,
+      statusTailSuppressed: !statusTail.includes('已完成：Read'),
+      mergeGuardOk,
     };
   });
   if (probe.count < 3) {
@@ -1524,6 +1567,12 @@ async function runLiveSegmentRenderInteraction(page) {
   }
   if (!probe.placeholderSuppressed || !probe.emptyStillShowsPlaceholder) {
     throw new Error(`段间占位闪烁保护异常：${JSON.stringify(probe)}`);
+  }
+  if (!probe.duplicateTailSuppressed || !probe.statusTailSuppressed) {
+    throw new Error(`分段重复/状态气泡保护异常：${JSON.stringify(probe)}`);
+  }
+  if (!probe.mergeGuardOk) {
+    throw new Error(`完整任务更新仍会把已定稿段落补回正文：${JSON.stringify(probe)}`);
   }
   await page.evaluate(() => {
     document.querySelector('#agent-output').innerHTML = '';

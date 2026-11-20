@@ -273,8 +273,11 @@ async function checkAgentWorkbenchAppServerWiring() {
   assert(workbenchSource.includes('data-tool-file-name') && workbenchSource.includes('agent-event-kind'), '工具下载文件名或事件类型渲染缺失');
   assert(backendSource.includes("action === 'permissions'") && workbenchSource.includes('data-zcode-permission-revoke'), 'ZCode 权限规则管理入口缺失');
   assert(workbenchSource.includes('pollZcodeMcpAuthorization') && workbenchSource.includes('data-zcode-mcp-auth'), 'ZCode MCP OAuth 授权轮询缺失');
-  assert(workbenchSource.includes("entry ? entry[view]") && appServerSessionSource.includes("'permission.resolved'"), '完整工具复制/下载或权限事件回放缺失');
+  assert(workbenchSource.includes('getCachedToolPayloadText') && appServerSessionSource.includes("'permission.resolved'"), '完整工具复制/下载或权限事件回放缺失');
   assert(backendSource.includes('会话正在执行或压缩') && backendSource.includes('otherActive >= zcodeLimit'), '权限规则空闲保护或压缩并发闸门缺失');
+  assert(backendSource.includes('sameStateActive') && backendSource.includes('AGENT_ZCODE_STATE_BUSY'), '手动压缩缺少同状态目录互斥');
+  assert(workbenchSource.includes('getLiveOutputPreview') && workbenchSource.includes('suppressDuplicateTail'), '分段输出重复/状态气泡保护缺失');
+  assert(appServerSessionSource.includes('expectCompact') && appServerSessionSource.includes('discardPendingRequest'), '轮次中自动压缩保护或 resolved 请求清理缺失');
   assert(appServerSessionSource.includes('Unsupported app-server request') && appServerSessionSource.includes('onSessionClosed?.()'), '未知反向请求或分叉取消清理缺失');
   assert(appServerSessionSource.includes('interaction/requestUserInput') && appServerSessionSource.includes('replyQuestion'), 'app-server 运行时缺少 AskUserQuestion 应答');
   assert(appServerSessionSource.includes('session/stop'), 'app-server 运行时缺少停止流程');

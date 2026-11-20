@@ -48,7 +48,7 @@ ZCode 任务有两种执行模式（Agent 设置 →「ZCode 运行时」）：
 - **app-server 会话（默认）**：`zcode app-server` 常驻进程 + `session/create|resume|subscribe|send|events|stop`，支持实时工具审批、AskUserQuestion、轮次中停止与完整事件订阅。app-server 协议没有轮次中 steer 方法（运行中 `session/send` 会被上游拒绝），工作台把运行中发送的补充要求持久化排队，本轮成功结束后自动作为下一轮执行；停止会立即中止当前轮并取消子命令。
 - **原生目标 / 压缩 / 分叉**：`/goal`、`/compact`、`/fork` 优先走 app-server 的 `session/goal`、`session/compact`、`session/fork`，复用权限、问答、事件和停止链路；方法不支持时回退 CLI。`/rewind` 仍走 CLI，因为 app-server 没有 rewind 方法。
 - **事件与标题留档**：每个助手消息保存本轮事件快照，下一轮开始后历史执行记录仍可查看；`session.titleUpdated` 会同步到任务标题，用户手动改过的标题不会被覆盖。含附件的任务仍使用 CLI 兼容模式，并在任务事件中明确提示 app-server 附件协议暂未启用。
-- **CLI 兼容模式**：每次任务启动一次性 `-p` 子进程，行为与旧版一致；附件任务、`/goal`、`/rewind`、`/fork` 等维护命令仍走此模式。
+- **CLI 兼容模式**：每次任务启动一次性 `-p` 子进程，行为与旧版一致；附件任务和 `/rewind` 仍走此模式，`/goal`、`/fork` 优先 app-server、方法不支持时回退 CLI。
 
 CLI 模式命令形态：
 

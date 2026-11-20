@@ -34,6 +34,7 @@ const frontendFunctions = [
   ['function setStatus(', 'function setButtonBusy('],
   ['function setButtonBusy(', 'function setSlashCommandBusy('],
   ['function getSelectedTask(', 'function normalizeAgentOutput('],
+  ['function normalizeLiveOutputSegments(', 'function renderLiveStepBubbles('],
   ['function renderConversation(', 'function renderNativeMessageActions('],
   ['function renderSelectedTask(', 'function renderTasks('],
   ['function renderPayload(', 'function getNativeWorkspaceId('],
