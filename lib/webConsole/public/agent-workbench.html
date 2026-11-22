@@ -20,13 +20,14 @@
       </div>
       <div class="agent-topbar-meta">
         <span id="agent-master-state" class="agent-state-badge tone-warn">读取中</span>
+        <span id="agent-stream-state" class="agent-state-badge tone-neutral hidden" title="工作台实时事件流">实时</span>
         <span id="agent-workbench-meta">正在探测本地 Agent CLI...</span>
         <div id="agent-active-strip" class="agent-active-strip hidden" aria-label="活跃任务"></div>
       </div>
       <div class="agent-topbar-actions">
         <button id="agent-native-toggle" type="button" class="agent-quiet-btn" title="OpenCode 能力中心（终端 / Diff / 运行时）" aria-label="OpenCode 能力中心">能力中心</button>
         <button id="agent-close-opencode-btn" type="button" class="agent-quiet-btn agent-close-opencode-btn" title="关闭本插件启动的 OpenCode 后台服务并取消 OpenCode 任务（ZCode 任务为一次性子进程，无需常驻服务）">关闭服务</button>
-        <button id="agent-stop-all-btn" type="button" class="agent-quiet-btn agent-stop-all-btn hidden" title="停止所有排队中和运行中的 Agent 会话">停止全部</button>
+        <button id="agent-stop-all-btn" type="button" class="agent-quiet-btn agent-stop-all-btn hidden" title="停止所有排队中和运行中的 Agent 会话" aria-label="停止全部">停止全部</button>
         <button id="agent-mobile-sessions" type="button" class="agent-quiet-btn agent-mobile-panel-btn" data-mobile-panel="sessions" title="会话" aria-label="会话" aria-expanded="false">会话</button>
         <button id="agent-mobile-context" type="button" class="agent-quiet-btn agent-mobile-panel-btn" data-mobile-panel="context" title="任务上下文" aria-label="任务上下文" aria-expanded="false">上下文</button>
         <button id="agent-settings-toggle" type="button" class="agent-quiet-btn" title="Agent 设置" aria-label="Agent 设置" aria-haspopup="dialog" aria-controls="agent-settings-mask" aria-expanded="false">设置</button>
@@ -35,6 +36,7 @@
         <button id="theme-toggle-btn" type="button" class="agent-quiet-btn" data-theme-toggle title="切换亮色或暗色主题" aria-label="切换亮色或暗色主题">主题</button>
       </div>
     </header>
+    <div id="agent-global-status" class="agent-global-status hidden" role="status" aria-live="polite"></div>
 
     <section class="agent-workbench-shell">
       <aside class="agent-session-sidebar" aria-label="Agent 会话列表">
@@ -71,6 +73,7 @@
         <div id="agent-history-meta" class="agent-sidebar-meta">暂无任务。</div>
         <div id="agent-task-list" class="agent-task-list">加载中...</div>
         <button id="agent-session-more" type="button" class="agent-session-more hidden">加载更多会话</button>
+        <button id="agent-session-deep-search" type="button" class="agent-session-more hidden">继续搜索更早会话</button>
 
         <div class="agent-sidebar-section">
           <div class="agent-sidebar-section-head">

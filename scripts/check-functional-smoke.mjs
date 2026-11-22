@@ -247,6 +247,7 @@ async function checkAgentWorkbenchAppServerWiring() {
   const appServerSource = await fs.readFile(path.join(root, 'lib/webConsole/zcodeAppServer.js'), 'utf8');
   const appServerSessionSource = await fs.readFile(path.join(root, 'lib/webConsole/zcodeAppServerSession.js'), 'utf8');
   const zcodeRuntimeSource = await fs.readFile(path.join(root, 'lib/webConsole/bundledZcodeRuntime.js'), 'utf8');
+  const routesSource = await fs.readFile(path.join(root, 'lib/webConsole/agentWorkbenchRoutes.js'), 'utf8');
   assert(workbenchSource.includes('data-zcode-runtime-refresh'), 'ZCode 运行状态缺少 app-server 刷新入口');
   assert(workbenchSource.includes('data-zcode-mcp-refresh'), 'ZCode 运行状态缺少独立 MCP 刷新入口');
   assert(workbenchSource.includes('data-zcode-mcp-reconnect') && workbenchSource.includes('reconnectZcodeMcpState'), 'ZCode MCP 缺少重连流程');
@@ -275,8 +276,8 @@ async function checkAgentWorkbenchAppServerWiring() {
   assert(backendSource.includes("action === 'permissions'") && workbenchSource.includes('data-zcode-permission-revoke'), 'ZCode 权限规则管理入口缺失');
   assert(workbenchSource.includes('pollZcodeMcpAuthorization') && workbenchSource.includes('data-zcode-mcp-auth'), 'ZCode MCP OAuth 授权轮询缺失');
   assert(workbenchSource.includes('getCachedToolPayloadText') && appServerSessionSource.includes("'permission.resolved'"), '完整工具复制/下载或权限事件回放缺失');
-  assert(backendSource.includes('会话正在执行或压缩') && backendSource.includes('otherActive >= zcodeLimit'), '权限规则空闲保护或压缩并发闸门缺失');
-  assert(backendSource.includes('sameStateActive') && backendSource.includes('AGENT_ZCODE_STATE_BUSY'), '手动压缩缺少同状态目录互斥');
+  assert(backendSource.includes('hasBusyZcodeStateTask(selectedTask)') && backendSource.includes('AGENT_SESSION_COMPACTING') && backendSource.includes('otherActive >= zcodeLimit'), '权限规则空闲保护或压缩并发闸门缺失');
+  assert(backendSource.includes('hasBusyZcodeStateTask(task, task.id)') && backendSource.includes('AGENT_ZCODE_STATE_BUSY'), '手动压缩缺少同状态目录互斥');
   assert(workbenchSource.includes('getLiveOutputPreview') && workbenchSource.includes('suppressDuplicateTail'), '分段输出重复/状态气泡保护缺失');
   assert(appServerSessionSource.includes('expectCompact') && appServerSessionSource.includes('discardPendingRequest'), '轮次中自动压缩保护或 resolved 请求清理缺失');
   assert(backendSource.includes("apiKey: options.includeSecrets === true ? ''") && backendSource.includes('stripStoredSecrets'), '任务元数据仍可能明文落盘 API Key');
@@ -288,6 +289,27 @@ async function checkAgentWorkbenchAppServerWiring() {
   assert(backendSource.includes('AGENT_ATTACHMENT_TOTAL_BYTES_LIMIT') && backendSource.includes('AGENT_ATTACHMENTS_TOTAL_TOO_LARGE'), '后端缺少附件总大小限制');
   assert(backendSource.includes('assertZcodeAttachmentSupport') && backendSource.includes('AGENT_ZCODE_ATTACHMENT_UNSUPPORTED'), 'ZCode 非图片附件仍可能被静默丢弃');
   assert(backendSource.includes('canUseAppServerAttachments') && appServerSessionSource.includes('attachmentRecords'), 'app-server 原生附件未接入');
+  assert(backendSource.includes('AGENT_FOLLOW_UP_LIMIT_REACHED') && backendSource.includes('currentFollowUps.length >= AGENT_FOLLOW_UP_LIMIT'), '排队跟进超限仍可能被静默截断');
+  assert(backendSource.includes('AGENT_STREAM_MAX_BUFFER_BYTES') && backendSource.includes('__crystelfSseOverflowTimer'), 'SSE 背压/慢客户端保护缺失');
+  assert(backendSource.includes('materializeTaskAttachments') && backendSource.includes('agent-workbench-attachments'), '附件没有独立分片落盘');
+  assert(backendSource.includes('resolveProviderApiKey') && backendSource.includes('AGENT_PROVIDER_KEY_BASE_MISMATCH'), '供应商测试仍可能把旧密钥发往新地址');
+  assert(/provider-models'[\s\S]{0,160}rejectReadOnly/.test(routesSource) && /provider-test'[\s\S]{0,160}rejectReadOnly/.test(routesSource), '供应商测试路由缺少只读保护');
+  assert(routesSource.includes('isAgentWorkbenchInspectMutation') && /zcodeStateMatch[\s\S]{0,180}rejectReadOnly/.test(routesSource), '只读模式仍可经 zcode/inspect 或 zcode-state 修改状态');
+  assert(backendSource.includes('quarantineCorruptFile') && backendSource.includes('.corrupt-'), '任务存储损坏没有隔离备份');
+  assert(backendSource.includes('workspaceMissing') && backendSource.includes('AGENT_WORKSPACE_NOT_FOUND'), '未知工作区仍可能静默改绑');
+  assert(backendSource.includes('inheritCustomApiKey') && backendSource.includes('nextBase === currentBase'), '自定义 API 密钥没有绑定 Base URL');
+  assert(backendSource.includes('findPreviousModelProvider') && backendSource.includes('pickUniqueModelProvider'), '供应商改名后无法按唯一 Base URL 继承密钥');
+  assert(backendSource.includes('reuseApiKey') && backendSource.includes('AGENT_PROVIDER_KEY_BASE_MISMATCH'), '改 Base URL 仍可能静默清空密钥');
+  assert(modelManagerSource.includes('collectProviderKeyConflicts') && modelManagerSource.includes('reuseApiKey') && modelManagerSource.includes('AGENT_PROVIDER_KEY_BASE_MISMATCH'), '供应商弹窗未对 Base URL 变更做显式确认');
+  assert(/settings'[\s\S]{0,320}includeDetails/.test(routesSource), '供应商 Base URL 变更错误没有返回冲突详情');
+  assert(backendSource.includes('getTaskRunDirectoryKey') && backendSource.includes('AGENT_WORKSPACE_BUSY'), '同工作区并发或 Git/Worktree 保护缺失');
+  assert(workbenchSource.includes('updateAttentionCountdowns') && workbenchSource.includes('data-attention-expires') && !workbenchSource.includes("optionIndex === 0 && !question.multiple ? 'checked'"), '问答卡片仍默认选中或缺少倒计时');
+  assert(workbenchSource.includes('持续授权') && workbenchSource.includes('replyAgentPermission'), '始终允许缺少二次确认');
+  assert(workbenchSource.includes('restoreConversationViewState') && workbenchSource.includes('listScrollTop'), '会话重建未保留滚动/选区/列表位置');
+  assert(workbenchSource.includes('agent-global-status') && workbenchSource.includes('setStreamConnectionState'), '全局错误提示或 SSE 连接状态缺失');
+  assert(workbenchSource.includes('deepSearchSessions') && backendSource.includes('searchLimited'), '搜索覆盖提示或继续搜索缺失');
+  assert(backendSource.includes('AGENT_ZCODE_STATE_BUSY') && backendSource.includes('ZCode 会话状态已清理'), 'ZCode 状态清理缺少运行保护或会话重置');
+  assert(workbenchSource.includes('会话不在当前筛选结果中') && workbenchSource.includes('streamReadyCount'), '筛选占位或 SSE 重连补拉缺失');
   assert(appServerSessionSource.includes('会话模式同步失败') && appServerSessionSource.includes('syncWarnings'), '模型/模式同步失败仍被静默忽略');
   assert(appServerSessionSource.includes('Unsupported app-server request') && appServerSessionSource.includes('onSessionClosed?.()'), '未知反向请求或分叉取消清理缺失');
   assert(appServerSessionSource.includes('interaction/requestUserInput') && appServerSessionSource.includes('replyQuestion'), 'app-server 运行时缺少 AskUserQuestion 应答');
@@ -558,7 +580,7 @@ async function checkAgentWorkbenchSlashCommands() {
   ]);
   const runTaskStart = script.indexOf('async function runTask');
   const slashDispatch = script.indexOf('let slashCommand = parseSlashCommand(prompt);', runTaskStart);
-  const normalTaskRequest = script.indexOf("postJson('/api/agent-workbench/tasks'", runTaskStart);
+  const normalTaskRequest = script.indexOf("agentPostJson('/api/agent-workbench/tasks'", runTaskStart);
   // 桥侧斜杠指令不能拦群聊：群里的 #重置会话 属于 AI 群聊（清群历史），
   // 规则若声明 permission:master，内核会对普通群员回“暂无权限”并中断分发
   const bridgeSlashRule = weixinSource.split(/\r?\n/).find(line => line.includes("fnc: 'qqSlashCommand'")) || '';
@@ -642,7 +664,7 @@ async function checkAgentWorkbenchSlashCommands() {
   assert(consoleSource.includes('readZcodeLastTurnUsage') && consoleSource.includes('reportZcodeTurnUsageWithFallback'), 'ZCode 失败/取消轮次的用量没有会话库兜底');
   assert(consoleSource.includes('reportAgentTaskUsage(task, {') && consoleSource.includes('reportZcodeTurnUsage(task, {'), 'Agent 用量上报没有覆盖成功/失败收尾');
   assert(consoleSource.includes('result.usageReported') && consoleSource.includes('item.usageReported') && consoleSource.includes('_usageReported'), 'Agent 用量上报基线没有持久化');
-  assert(routesSource.includes("req.method === 'POST'") && script.includes('postJson(`/api/agent-workbench/tasks/${encodeURIComponent(taskId)}/zcode-state`'), '会话库刷新没有改成 POST');
+  assert(routesSource.includes("req.method === 'POST'") && script.includes('agentPostJson(`/api/agent-workbench/tasks/${encodeURIComponent(taskId)}/zcode-state`'), '会话库刷新没有改成 POST');
   assert(!consoleSource.includes('task.updatedAt = task.zcodeStateRefreshedAt'), '会话库刷新不应修改任务 updatedAt');
   assert(runtimeSource.includes('partial') && runtimeSource.includes('commands_list_failed') && script.includes('state.partial'), '能力探测没有返回/展示部分失败结果');
   assert(script.includes('buildZcodeCapabilityPrompt') && script.includes('输入框已有斜杠命令'), '能力面板插入没有保留已有输入');

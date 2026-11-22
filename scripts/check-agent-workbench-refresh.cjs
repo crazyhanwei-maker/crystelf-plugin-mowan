@@ -35,7 +35,7 @@ const frontendFunctions = [
   ['function setButtonBusy(', 'function setSlashCommandBusy('],
   ['function getSelectedTask(', 'function normalizeAgentOutput('],
   ['function normalizeLiveOutputSegments(', 'function renderLiveStepBubbles('],
-  ['function renderConversation(', 'function renderNativeMessageActions('],
+  ['function getConversationNodePath(', 'function renderNativeMessageActions('],
   ['function renderSelectedTask(', 'function renderTasks('],
   ['function renderPayload(', 'function getNativeWorkspaceId('],
   ['async function refreshAgentWorkbench(', 'function readSettingsDraft('],
@@ -81,7 +81,7 @@ const backendSupport = {
   },
 };
 const constants = {};
-for (const name of ['AGENT_TASK_STORE_DEFAULT', 'AGENT_ARCHIVED_STORE_DEFAULT', 'AGENT_TASK_STORE_MIN', 'AGENT_TASK_STORE_MAX', 'AGENT_TASK_LIST_DEFAULT', 'AGENT_MESSAGE_LIMIT', 'AGENT_MESSAGE_TOOL_LIMIT', 'AGENT_EVENT_LIMIT', 'AGENT_PERMISSION_LIMIT', 'AGENT_QUESTION_LIMIT', 'AGENT_ATTACHMENT_LIMIT', 'AGENT_FOLLOW_UP_LIMIT']) {
+for (const name of ['AGENT_TASK_STORE_DEFAULT', 'AGENT_ARCHIVED_STORE_DEFAULT', 'AGENT_TASK_STORE_MIN', 'AGENT_TASK_STORE_MAX', 'AGENT_TASK_LIST_DEFAULT', 'AGENT_MESSAGE_LIMIT', 'AGENT_MESSAGE_TOOL_LIMIT', 'AGENT_EVENT_LIMIT', 'AGENT_PERMISSION_LIMIT', 'AGENT_QUESTION_LIMIT', 'AGENT_ATTACHMENT_LIMIT', 'AGENT_FOLLOW_UP_LIMIT', 'AGENT_SEARCH_MESSAGE_SCAN_LIMIT']) {
   const match = backend.match(new RegExp(`^const ${name} = (\\d+);`, 'm'));
   assert(match, `Missing numeric constant: ${name}`);
   constants[name] = Number(match[1]);
@@ -154,6 +154,12 @@ function harness({ search = '?task=A', taskItems = null, synchronousFetchError =
   const context = vm.createContext({
     ...backendSupport, ...constants, tasks, URLSearchParams, Date: FixtureDate,
     location: { search }, getElement, escapeHtml,
+    sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    window: { getSelection: () => null, setTimeout, clearTimeout },
+    document: { activeElement: null, querySelectorAll: () => [], addEventListener: () => {} },
+    CSS: { escape: value => String(value) },
+    agentFetchJson: (url, init) => context.fetchJson(url, init),
+    agentPostJson: (url, payload, init) => context.postJson(url, payload, init),
     // Presentation and unrelated settings panels are inert; no browser exists.
     applySettings() {}, renderSummary() {}, renderProviders() {},
     renderZcodeSettingHint() {}, renderWorkspaces() {}, renderTasks() {},
@@ -353,7 +359,7 @@ scenario('快速 A-B-C：只请求 A、C，B 不发出，旧 A 不渲染', async
   h.assertConversation('C');
 });
 
-scenario('筛选变化：丢弃未筛选响应，补拉最新 q，首项回退包含消息', async () => {
+scenario('筛选变化：丢弃未筛选响应，补拉最新 q，保留选中 A 并补回消息', async () => {
   const h = harness();
   h.prime(); h.refresh();
   h.state.sessionQuery = 'searchable-B';
@@ -364,7 +370,7 @@ scenario('筛选变化：丢弃未筛选响应，补拉最新 q，首项回退�
   assert.equal(h.requests[1].query.get('q'), 'searchable-B');
   h.requests[1].resolve();
   await h.assertFulfilled(h.requests[1].packet);
-  h.assertConversation('B');
+  h.assertConversation('A');
 });
 
 for (const [initial, final] of [[false, true], [true, false]]) {
@@ -560,67 +566,60 @@ scenario('新建会话切换：移除 task 后补刷，不把旧任务响应画�
   assert.doesNotMatch(h.getElement('agent-output').innerHTML, /A ANSWER/);
 });
 
-for (const kind of ['missing', 'filtered', 'archived', 'outside-limit']) {
-  scenario(`selected 失效 ${kind}：首项附完整消息/详情，实际渲染不再显示加载占位`, async () => {
-    const h = harness({ search: `?task=${kind === 'missing' ? 'gone' : kind === 'archived' ? 'D' : 'A'}` });
-    let expected = 'A';
-    if (kind === 'filtered') {
-      h.state.sessionQuery = 'searchable-B';
-      expected = 'B';
-    }
+for (const kind of ['filtered', 'archived', 'outside-limit']) {
+  scenario(`selected 在 ${kind} 之外：保留选中会话并补回完整消息/详情`, async () => {
+    const h = harness({ search: `?task=${kind === 'archived' ? 'D' : 'A'}` });
+    if (kind === 'filtered') h.state.sessionQuery = 'searchable-B';
     if (kind === 'outside-limit') {
       // Keep requested A in storage but move it beyond the actual 30-row API limit.
       for (let index = 0; index < 31; index++) {
         const id = `new-${String(index).padStart(2, '0')}`;
         h.tasks.set(id, fixtureTask('C', { id, updatedAt: `2026-10-16T00:00:${String(index).padStart(2, '0')}Z` }));
       }
-      expected = 'new-30';
     }
     h.refresh();
     const items = h.requests[0].packet.data.tasks;
     const selectedId = h.state.selectedTaskId;
     const selectedItem = items.find(task => task.id === selectedId);
-    if (kind === 'outside-limit') {
-      // 新版行为：选中会话即使落在 30 条分页之外，也会显式补进结果并携带详情
-      assert.ok(selectedItem, '选中会话没有被补进分页结果');
-      assert.equal(items[0].id, expected);
-      assert.equal(items[0].messageCount, 2);
-      assert.equal(Object.hasOwn(items[0], 'messages'), false);
-      assert.equal(items[0].outputText, '');
-      assert.equal(items[0].diffText, '');
-      assert.equal(items[0].events.length, 0);
-      assert.equal(selectedItem.messageCount, 2);
-      assert.equal(selectedItem.messages.length, 2);
-      assert(selectedItem.outputText);
-      assert(selectedItem.diffText);
-      assert.equal(selectedItem.events.length, 1);
-    } else {
-      assert.equal(items.some(task => task.id === selectedId), false);
-      assert.equal(items[0].id, expected);
-      assert.equal(items[0].messageCount, 2);
-      assert.equal(items[0].messages.length, 2);
-      assert(items[0].outputText);
-      assert(items[0].diffText);
-      assert.equal(items[0].events.length, 1);
-      for (const item of items.slice(1)) {
-        assert.equal(item.messageCount, 2);
-        assert.equal(Object.hasOwn(item, 'messages'), false);
-        assert.equal(item.outputText, '');
-        assert.equal(item.diffText, '');
-        assert.equal(item.events.length, 0);
-      }
+    assert.ok(selectedItem, '选中会话没有被补进结果');
+    assert.equal(selectedItem.id, kind === 'archived' ? 'D' : 'A');
+    assert.equal(selectedItem.messageCount, 2);
+    assert.equal(selectedItem.messages.length, 2);
+    assert(selectedItem.outputText);
+    assert(selectedItem.diffText);
+    assert.equal(selectedItem.events.length, 1);
+    // 当前筛选之外的其他会话仍按普通元数据返回，不能全部带完整正文。
+    for (const item of items.filter(task => task.id !== selectedId)) {
+      assert.equal(item.messageCount, 2);
+      assert.equal(Object.hasOwn(item, 'messages'), false);
+      assert.equal(item.outputText, '');
+      assert.equal(item.diffText, '');
+      assert.equal(item.events.length, 0);
     }
     h.requests[0].resolve();
     await h.assertFulfilled(h.requests[0].packet);
-    assert.equal(h.state.selectedTaskId, kind === 'outside-limit' ? 'A' : expected);
+    assert.equal(h.state.selectedTaskId, selectedId);
     assert.doesNotMatch(h.getElement('agent-output').innerHTML, /正在加载会话/);
     assert.match(h.getElement('agent-output').innerHTML, /ANSWER/);
     assert.equal(h.requests.length, 1);
   });
 }
 
-scenario('列表为空：失效 selected 不抛错，不生成加载占位，也不无限补刷', async () => {
-  const h = harness({ taskItems: [] });
+scenario('selected 已不存在：保留 selectedTaskId 并显示筛选占位，不切到首项', async () => {
+  const h = harness({ search: '?task=gone' });
+  h.refresh();
+  const items = h.requests[0].packet.data.tasks;
+  assert.equal(items.some(task => task.id === 'gone'), false);
+  h.requests[0].resolve();
+  await h.assertFulfilled(h.requests[0].packet);
+  assert.equal(h.state.selectedTaskId, 'gone');
+  assert.match(h.getElement('agent-output').innerHTML, /会话不在当前筛选结果中/);
+  assert.doesNotMatch(h.getElement('agent-output').innerHTML, /正在加载会话/);
+  assert.equal(h.requests.length, 1);
+});
+
+scenario('列表为空且未选任务：不抛错，不生成加载占位，也不无限补刷', async () => {
+  const h = harness({ search: '', taskItems: [] });
   h.refresh();
   assert.equal(h.requests[0].packet.data.tasks.length, 0);
   h.requests[0].resolve();
