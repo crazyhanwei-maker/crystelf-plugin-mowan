@@ -28,6 +28,15 @@
     "search": {
       "?enabled": "是否启用内置搜索工具",
       "enabled": true,
+      "?apiMode": "搜索接口模式：default=当前主/备 API；deepseek=DeepSeek 独立工具",
+      "apiMode": "default",
+      "?deepseek": "DeepSeek 独立工具接口配置",
+      "deepseek": {
+        "?baseUrl": "DeepSeek 工具接口 Base URL，例如 https://chat.crystelf.top/freechatapi/v1",
+        "baseUrl": "",
+        "?apiKey": "DeepSeek 工具接口 API Key",
+        "apiKey": ""
+      },
       "?apiUrl": "搜索API地址",
       "apiUrl": "https://uapis.cn/api/v1/search/aggregate",
       "?markdownApiUrl": "网页转Markdown任务提交地址",

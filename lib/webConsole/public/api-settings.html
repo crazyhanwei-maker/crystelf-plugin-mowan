@@ -898,10 +898,10 @@
         <section id="section-search" class="api-settings-section hidden">
           <div class="section-header">
             <h2>搜索工具 API</h2>
-            <p class="section-desc">这里决定机器人能否联网搜索和读取网页内容。</p>
+            <p class="section-desc">这里决定机器人能否联网搜索和读取网页内容，支持默认主/备 API 与 DeepSeek 独立工具两种模式。</p>
           </div>
-          <div class="api-settings-group-grid">
-            <section class="api-settings-subgroup">
+          <div class="api-settings-group-grid is-search">
+            <section class="api-settings-subgroup is-wide">
               <div class="api-settings-subgroup-head">
                 <div>
                   <h3>基础接入</h3>
@@ -913,6 +913,14 @@
                   <div class="kv-label">启用联网搜索</div>
                   <button class="plugin-settings-switch off" id="search-enabled">已关闭</button>
                   <div class="setting-help">开启后，机器人可在需要时调用搜索工具。</div>
+                </div>
+                <div class="setting-item">
+                  <div class="kv-label">搜索接口模式</div>
+                  <select id="search-apiMode">
+                    <option value="default">当前主/备 API</option>
+                    <option value="deepseek">DeepSeek 独立工具</option>
+                  </select>
+                  <div class="setting-help">DeepSeek 模式使用 /tools/search 与 /tools/fetch；原有主/备 API 配置会保留但暂不使用。</div>
                 </div>
                 <div class="setting-item">
                   <div class="kv-label">搜索 API 密钥</div>
@@ -940,8 +948,29 @@
             <section class="api-settings-subgroup">
               <div class="api-settings-subgroup-head">
                 <div>
-                  <h3>超时</h3>
-                  <p>搜索和网页读取共用这里的客户端等待超时。先调稳定性，再决定是否调结果长度等细项。</p>
+                  <h3>DeepSeek 独立工具</h3>
+                  <p>仅在选择 DeepSeek 模式时生效；搜索和网页读取共用这个 Base URL 与 Key。</p>
+                </div>
+              </div>
+              <div class="settings-grid">
+                <div class="setting-item">
+                  <div class="kv-label">DeepSeek 工具 Base URL</div>
+                  <input type="text" id="search-deepseek-baseUrl" placeholder="https://chat.crystelf.top/freechatapi/v1" />
+                  <div class="setting-help">填写到 /v1 为止，系统会拼接 /tools/search 和 /tools/fetch。</div>
+                </div>
+                <div class="setting-item">
+                  <div class="kv-label">DeepSeek 工具 API Key</div>
+                  <input type="password" id="search-deepseek-apiKey" placeholder="普通 API Key" autocomplete="new-password" />
+                  <div class="setting-help">使用 Bearer 鉴权；与默认搜索渠道密钥分开保存。测试按钮会真实调用一次搜索接口。</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="api-settings-subgroup">
+              <div class="api-settings-subgroup-head">
+                <div>
+                  <h3>执行参数</h3>
+                  <p>搜索和网页读取共用这里的超时与结果参数；默认模式与 DeepSeek 模式都会生效。</p>
                 </div>
               </div>
               <div class="settings-grid">
@@ -950,10 +979,20 @@
                   <input type="number" id="search-timeoutMs" min="1000" step="1000" placeholder="60000" />
                   <div class="setting-help">等待搜索或网页读取完成的最长时间，默认 60 秒。</div>
                 </div>
+                <div class="setting-item">
+                  <div class="kv-label">默认返回条数</div>
+                  <input type="number" id="search-maxResults" min="1" max="50" step="1" placeholder="5" />
+                  <div class="setting-help">默认 5 条；默认模式最多取 10 条，DeepSeek 模式作为 count 参数，最多 50 条。</div>
+                </div>
+                <div class="setting-item">
+                  <div class="kv-label">默认读取正文</div>
+                  <button class="plugin-settings-switch off" id="search-fetchFull">已关闭</button>
+                  <div class="setting-help">DeepSeek 模式映射为 need_content；默认模式映射为 fetch_full。开启后搜索会返回正文，响应体更大。</div>
+                </div>
               </div>
             </section>
 
-            <section class="api-settings-subgroup">
+            <section class="api-settings-subgroup is-wide">
               <div class="api-settings-subgroup-head">
                 <div>
                   <h3>备用 API</h3>
@@ -1004,7 +1043,7 @@
               </div>
             </section>
 
-            <section class="api-settings-subgroup">
+            <section class="api-settings-subgroup is-wide">
               <div class="api-settings-subgroup-head">
                 <div>
                   <h3>OpenReach 公共服务</h3>

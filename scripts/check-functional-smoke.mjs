@@ -1677,6 +1677,110 @@ function checkSdWebUiPrecheck() {
   logPass('SD WebUI 控制台预检正常');
 }
 
+async function checkDeepSeekSearchMode() {
+  const registrySource = await fs.readFile(path.join(root, 'lib', 'ai', 'toolRegistry.js'), 'utf8');
+  assert(registrySource.includes('searchWebDeepSeek') && registrySource.includes('fetchWebMarkdownDeepSeek'), 'DeepSeek 搜索/网页读取分支缺失');
+  assert(registrySource.includes('/tools/search') && registrySource.includes('/tools/fetch') && registrySource.includes('need_content'), 'DeepSeek 工具端点或参数映射缺失');
+  const apiSettingsHtml = await fs.readFile(path.join(root, 'lib/webConsole/public/api-settings.html'), 'utf8');
+  assert(apiSettingsHtml.includes('id="search-apiMode"') && apiSettingsHtml.includes('id="search-deepseek-baseUrl"') && apiSettingsHtml.includes('id="search-deepseek-apiKey"') && apiSettingsHtml.includes('id="search-maxResults"') && apiSettingsHtml.includes('id="search-fetchFull"'), 'DeepSeek 搜索设置 UI 缺失');
+  const apiSettingsForm = await fs.readFile(path.join(root, 'lib/webConsole/public/api-settings-form.js'), 'utf8');
+  assert(apiSettingsForm.includes("'search.apiMode'") && apiSettingsForm.includes("'search.deepseek.baseUrl'") && apiSettingsForm.includes("'search.deepseek.apiKey'") && apiSettingsForm.includes("'search.maxResults'") && apiSettingsForm.includes("'search.fetchFull'"), 'DeepSeek 设置表单没有加载/保存');
+  const apiSettingsPage = await fs.readFile(path.join(root, 'lib/webConsole/public/api-settings.js'), 'utf8');
+  assert(apiSettingsPage.includes("'search-fetchFull': 'search.fetchFull'") && apiSettingsPage.includes("maxResults: d['search.maxResults']") && apiSettingsPage.includes("fetchFull: d['search.fetchFull']"), '搜索参数开关或保存载荷没有接入');
+  const apiSettingsSource = await fs.readFile(path.join(root, 'lib/webConsole/apiSettingsConsole.js'), 'utf8');
+  assert(apiSettingsSource.includes("searchConfig.apiMode === 'deepseek'") && apiSettingsSource.includes('DeepSeek /tools/search'), 'DeepSeek 设置预检或连接测试未接入');
+
+  const configs = {
+    ai: { baseApi: 'https://ai.example.com/v1', apiKey: 'main-key', modelType: 'test-model', imageConfig: {}, memeConfig: {} },
+    imageMonitor: { enabled: false },
+    coreConfig: {
+      tools: {
+        search: {
+          enabled: true,
+          apiMode: 'default',
+          apiUrl: 'https://old.example.com/search',
+          markdownApiUrl: 'https://old.example.com/markdown',
+          markdownStatusUrl: 'https://old.example.com/markdown',
+          deepseek: { baseUrl: '', apiKey: '' },
+          fallbackApi: { enabled: false },
+          openReach: { enabled: false },
+        },
+      },
+    },
+  };
+  const fetchCalls = [];
+  const apiSettingsConsole = createApiSettingsConsole({
+    getAllConfigs: () => configs,
+    setConfig: async (name, value) => { configs[name] = value; },
+    fetch: async (url, options) => {
+      fetchCalls.push({ url: String(url), options });
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ results: [{ title: 'test', url: 'https://example.com' }] }),
+      };
+    },
+  });
+  const payload = {
+    ai: configs.ai,
+    imageMonitor: configs.imageMonitor,
+    coreConfig: {
+      tools: {
+        search: {
+          enabled: true,
+          apiMode: 'deepseek',
+          deepseek: { baseUrl: 'https://chat.example.com/freechatapi/v1', apiKey: 'deepseek-key' },
+          apiUrl: 'https://old.example.com/search',
+          markdownApiUrl: 'https://old.example.com/markdown',
+          markdownStatusUrl: 'https://old.example.com/markdown',
+          timeoutMs: 60000,
+          maxResults: 3,
+          fetchFull: true,
+          fallbackApi: { enabled: false },
+          openReach: { enabled: false },
+        },
+      },
+    },
+  };
+  const precheck = apiSettingsConsole.precheckApiSettings(payload);
+  assert(!precheck.warnings.some(item => item.includes('搜索 API 地址为空') || item.includes('Markdown API 地址为空')), 'DeepSeek 模式仍要求旧的搜索/Markdown 地址');
+  assert(!precheck.warnings.some(item => item.includes('DeepSeek 工具模式已启用')), `合法 DeepSeek 配置被预检告警：${precheck.warnings.join('；')}`);
+  const invalidMax = apiSettingsConsole.precheckApiSettings({
+    ...payload,
+    coreConfig: {
+      ...payload.coreConfig,
+      tools: {
+        ...payload.coreConfig.tools,
+        search: { ...payload.coreConfig.tools.search, maxResults: 0 },
+      },
+    },
+  });
+  assert(invalidMax.errors.some(item => item.includes('搜索结果条数必须在 1-50 之间')), '非法搜索条数没有被预检拦截');
+  await apiSettingsConsole.saveApiSettings(payload);
+  const savedSearch = configs.coreConfig.tools.search;
+  assert(savedSearch.apiMode === 'deepseek', 'DeepSeek 模式没有保存');
+  assert(savedSearch.deepseek.baseUrl === 'https://chat.example.com/freechatapi/v1', 'DeepSeek Base URL 没有保存');
+  assert(savedSearch.deepseek.apiKey === 'deepseek-key', 'DeepSeek API Key 没有保存');
+  assert(savedSearch.maxResults === 3, '搜索默认条数没有保存');
+  assert(savedSearch.fetchFull === true, '搜索默认读取正文没有保存');
+  assert(savedSearch.apiUrl === 'https://old.example.com/search', 'DeepSeek 模式改动了原有搜索渠道');
+
+  const testConsole = createApiSettingsConsole({
+    getAllConfigs: () => configs,
+    fetch: async (url, options) => {
+      fetchCalls.push({ url: String(url), options });
+      return { ok: true, status: 200, json: async () => ({ results: [{ title: 'test', url: 'https://example.com' }] }) };
+    },
+  });
+  const testResult = await testConsole.testApiTargetConnection('search', 'primary');
+  assert(testResult.success === true, `DeepSeek 连接测试失败：${testResult.error || ''}`);
+  assert(String(fetchCalls.at(-1)?.url || '').endsWith('/tools/search'), 'DeepSeek 连接测试请求了错误端点');
+  assert(fetchCalls.at(-1)?.options?.headers?.Authorization === 'Bearer deepseek-key', 'DeepSeek 连接测试没有携带 API Key');
+  const testBody = JSON.parse(fetchCalls.at(-1)?.options?.body || '{}');
+  assert(testBody.count === 1 && testBody.need_content === false, 'DeepSeek 连接测试参数不正确');
+  logPass('DeepSeek 搜索/网页读取模式与设置接入正常');
+}
+
 async function checkSdWebUiConsoleSecretAndProbe() {
   const configs = {
     ai: {
@@ -2392,6 +2496,7 @@ async function main() {
     checkSdWebUiImageRequest();
     await checkSdWebUiImageRuntime();
     checkSdWebUiPrecheck();
+    await checkDeepSeekSearchMode();
     await checkSdWebUiConsoleSecretAndProbe();
     await checkImageCapabilityRouting();
     checkArkAgentPlanFallbackPrecheck();

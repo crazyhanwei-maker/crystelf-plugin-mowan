@@ -91,6 +91,12 @@
   min-width: 0;
 }
 
+/* 搜索工具分组高度差异大：固定两列并让同一行卡片等高，避免短卡片下方出现错位空洞。 */
+.api-settings-group-grid.is-search {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
 .api-settings-subgroup {
   display: grid;
   gap: 12px;
@@ -946,7 +952,8 @@
     min-width: 140px;
   }
 
-  .api-settings-group-grid {
+  .api-settings-group-grid,
+  .api-settings-group-grid.is-search {
     grid-template-columns: 1fr;
   }
 
@@ -1042,7 +1049,8 @@
 
   .api-settings-subgroup .settings-grid,
   .fallback-api-grid,
-  .api-settings-group-grid {
+  .api-settings-group-grid,
+  .api-settings-group-grid.is-search {
     grid-template-columns: 1fr;
   }
 
