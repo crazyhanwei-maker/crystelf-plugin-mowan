@@ -20,7 +20,7 @@
       </div>
       <div class="agent-topbar-meta">
         <span id="agent-master-state" class="agent-state-badge tone-warn">读取中</span>
-        <span id="agent-stream-state" class="agent-state-badge tone-neutral hidden" title="工作台实时事件流">实时</span>
+        <span id="agent-stream-state" class="agent-state-badge tone-neutral hidden" title="工作台实时事件流" role="status">实时</span>
         <span id="agent-workbench-meta">正在探测本地 Agent CLI...</span>
         <div id="agent-active-strip" class="agent-active-strip hidden" aria-label="活跃任务"></div>
       </div>
@@ -37,6 +37,8 @@
       </div>
     </header>
     <div id="agent-global-status" class="agent-global-status hidden" role="status" aria-live="polite"></div>
+    <section id="agent-storage-warnings" class="agent-storage-warnings hidden" role="alert" aria-live="assertive"></section>
+    <section id="agent-readonly-banner" class="agent-readonly-banner hidden" role="status" aria-live="polite"></section>
 
     <section class="agent-workbench-shell">
       <aside class="agent-session-sidebar" aria-label="Agent 会话列表">
@@ -56,6 +58,8 @@
         <div class="agent-session-tools">
           <input id="agent-session-search" type="search" maxlength="200" placeholder="搜索会话或消息内容" aria-label="搜索会话或消息内容" />
           <label><input id="agent-session-archived" type="checkbox" /> 已归档</label>
+          <label class="agent-session-filter"><select id="agent-session-provider" aria-label="按 Agent 筛选会话"><option value="">全部 Agent</option><option value="opencode">OpenCode</option><option value="zcode">ZCode</option></select></label>
+          <label class="agent-session-filter"><select id="agent-session-workspace-filter" aria-label="按工作目录筛选会话"><option value="">全部目录</option></select></label>
           <button id="agent-session-import" type="button" class="agent-mini-btn">导入</button>
           <input id="agent-session-import-input" type="file" accept="application/json,.json" hidden />
         </div>
@@ -111,7 +115,7 @@
             <div id="agent-output-meta" class="agent-chat-meta">选择工作目录后，输入你希望 Agent 处理的任务。</div>
           </div>
           <div class="agent-chat-actions">
-            <span id="agent-chat-status-badge" class="agent-state-badge tone-neutral">未开始</span>
+            <span id="agent-chat-status-badge" class="agent-state-badge tone-neutral" role="status" aria-live="polite">未开始</span>
             <button id="agent-actions-toggle" type="button" class="agent-quiet-btn agent-actions-toggle" title="更多操作" aria-label="更多操作" aria-controls="agent-task-actions" aria-expanded="false">⋮</button>
             <div id="agent-task-actions" class="agent-task-actions" role="group" aria-label="会话操作">
               <button id="agent-content-search-toggle" type="button" class="agent-quiet-btn" title="搜索会话内容（当前会话消息）" aria-label="搜索会话内容" aria-expanded="false">搜索</button>
@@ -171,6 +175,14 @@
                 <span class="agent-dock-chevron" aria-hidden="true">⌃</span>
               </button>
               <div id="agent-question-list" class="agent-question-list"></div>
+            </section>
+            <section id="agent-followup-section" class="agent-dock-section hidden" aria-live="polite">
+              <button type="button" id="agent-followup-dock-toggle" class="agent-dock-head" aria-expanded="true">
+                <strong>待发送队列</strong>
+                <span id="agent-followup-count">0</span>
+                <span class="agent-dock-chevron" aria-hidden="true">⌃</span>
+              </button>
+              <div id="agent-followup-list" class="agent-followup-list"></div>
             </section>
           </div>
           <section id="agent-slash-menu" class="agent-slash-menu hidden" aria-label="斜杠命令" role="listbox">
@@ -676,6 +688,13 @@
                   <label class="agent-compact-field"><span>压缩模型（OpenCode）</span><input id="agent-compact-model" type="text" maxlength="160" placeholder="留空使用默认模型" title="仅用于 OpenCode 的 summarize；ZCode 的 /compact 使用当前会话模型" /></label>
                   <label class="agent-compact-field"><span>提供方（OpenCode，可选）</span><input id="agent-compact-provider" type="text" maxlength="120" placeholder="例如 openai" title="仅用于 OpenCode 的 summarize；ZCode 跟随会话模型" /></label>
                 </div>
+              </div>
+              <div class="agent-settings-subgroup">
+                <div class="agent-settings-group-head"><strong>外部通知</strong><span>通过主人通知通道推送工作台关键事件；同一事件只提醒一次</span></div>
+                <label class="agent-setting-check"><input id="agent-notify-approval" type="checkbox" /><span><strong>等待审批时通知</strong><small>ZCode/OpenCode 请求权限时推送给主人</small></span></label>
+                <label class="agent-setting-check"><input id="agent-notify-question" type="checkbox" /><span><strong>等待回答时通知</strong><small>Agent 提问后立即提醒，避免任务长时间挂起</small></span></label>
+                <label class="agent-setting-check"><input id="agent-notify-failure" type="checkbox" /><span><strong>任务失败/取消时通知</strong><small>仅推送任务状态和任务 ID</small></span></label>
+                <label class="agent-setting-check"><input id="agent-notify-complete" type="checkbox" /><span><strong>任务成功时通知</strong><small>默认关闭，避免长任务频繁打扰</small></span></label>
               </div>
             </div>
           </section>

@@ -70,7 +70,7 @@ node zcode.cjs -p "<prompt>" --mode plan|edit|yolo --output-format stream-json -
 - app-server 模式在 `build` 档对 Bash 发 `interaction/requestPermission`：工作台展示命令、风险等级与「拒绝 / 允许一次 / 本任务始终允许」；拒绝后工具不会执行，允许后继续本轮回合。权限选项按 `optionId/kind` 精确匹配，未知选项默认拒绝；120 秒未处理会自动拒绝并解除任务等待，避免整轮卡在审批上。
 - 「本任务始终允许」写入当前任务的状态库（ZCode app-server 每个任务独立 SQLite）；不会自动扩散到同工作区的其他新任务。
 - app-server 不可用（`Method not found`）时自动回退到 CLI 兼容模式，并在任务事件里记录回退原因。
-- 运行中发送的补充要求会持久化排队，本轮成功后自动作为下一轮执行；失败、超时、取消或控制台重启中断时，未发送的排队消息会明确标记为 error/canceled，不会静默丢失。
+- 运行中发送的补充要求会持久化排队，本轮成功后自动作为下一轮执行；排队项可在工作台编辑、删除或使用上移／下移按钮调序，只有未发送项允许修改。失败、超时、取消或控制台重启中断时，未发送的排队消息会明确标记为 error/canceled，不会静默丢失。
 - `session/events` 瞬时失败会短重试（200/600/1200ms）；最终 `session/read` 只回填本轮已出现过的 toolCallId，避免历史轮次工具污染当前消息。`turn.completed` 缺 usage 时用 `tokenCount`/`cacheStats` 兜底。
 
 - 沙箱 env（会话状态按任务隔离）：`ZCODE_DATA_BASE_DIR` 指向共享的 `zcode-state/shared`，用于承载 ZCode 的 `credentials.json`（MCP OAuth / 登录凭证）及上游公共缓存；`ZCODE_STORAGE_DIR` / `ZCODE_SESSION_DB_PATH` / `ZCODE_LOG_DIR` / `HOME` / `USERPROFILE` 全部指向任务目录；`ZCODE_BUILTIN_PROVIDER_CONFIG_FILE` + `ZCODE_PERSONAL_PROVIDER_CONFIG_FILE` 成对指向产物基线与每任务配置。需要会话续接的任务成功后保留状态目录（keepStateOnSuccess），供 app-server `session/resume` 或 CLI `--resume` 复用。

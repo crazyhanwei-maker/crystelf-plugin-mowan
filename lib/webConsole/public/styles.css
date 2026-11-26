@@ -1734,6 +1734,16 @@ button.help-diy-generate-btn:disabled {
   overflow: auto;
 }
 
+.system-settings-dialog {
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 32px);
+  color: var(--text);
+}
+
+.system-settings-dialog::backdrop {
+  background: rgba(2, 6, 23, 0.72);
+}
+
 .web-console-dialog-mask {
   z-index: 10020;
 }

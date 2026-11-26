@@ -40,6 +40,23 @@
       <input id="sys-restore-input" class="hidden" type="file" accept="application/json" />
     </section>
 
+    <section class="panel">
+      <div class="section-head">
+        <div>
+          <h2>Agent 会话数据备份</h2>
+          <div class="setting-help">定时备份会同时快照 Agent 任务库、消息与附件。恢复前必须先停止所有运行中/排队任务；恢复前会自动保存一份当前数据安全副本。</div>
+        </div>
+      </div>
+      <div class="actions hero-actions-grid">
+        <select id="agent-backup-select" aria-label="选择 Agent 会话备份">
+          <option value="">加载中...</option>
+        </select>
+        <button id="agent-backup-refresh-btn" type="button">刷新备份列表</button>
+        <button id="agent-backup-restore-btn" type="button">恢复所选会话数据</button>
+      </div>
+      <div id="agent-backup-status" class="setting-status" role="status"></div>
+    </section>
+
     <section class="panel config-history-panel collapsible-panel collapsed">
       <h2 class="collapsible-head">配置变更历史<span class="collapsible-toggle-mark" aria-hidden="true">▾</span></h2>
       <div class="setting-help">这里记录最近的配置保存动作，遇到设置错误时可以回滚到保存前状态；展开时自动加载最新记录。</div>
@@ -85,16 +102,14 @@
     </section>
   </div>
 
-  <div id="modal-mask" class="modal-mask hidden">
-    <div class="modal-card">
-      <h3 id="modal-title">提示</h3>
-      <div id="modal-content" class="modal-content"></div>
-      <div class="actions">
-        <button id="modal-cancel-btn">取消</button>
-        <button id="modal-confirm-btn">确定</button>
-      </div>
+  <dialog id="modal-mask" class="modal-card system-settings-dialog" aria-labelledby="modal-title">
+    <h3 id="modal-title">提示</h3>
+    <div id="modal-content" class="modal-content"></div>
+    <div class="actions">
+      <button id="modal-cancel-btn" type="button">取消</button>
+      <button id="modal-confirm-btn" type="button">确定</button>
     </div>
-  </div>
+  </dialog>
 
   <script src="/auth.js"></script>
   <script src="/config-backup-shared.js"></script>

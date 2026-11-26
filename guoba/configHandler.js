@@ -207,7 +207,7 @@ export async function setConfigData(data, { Result }) {
       const isChanged = !isDeepStrictEqual(updatedConfig, existingConfig);
 
       if (!isChanged) continue;
-      const validationResult = validateConfig(configName, updatedConfig);
+      const validationResult = validateConfig(configName, updatedConfig, existingConfig);
       if (!validationResult.valid) {
         return Result.error({}, `配置验证失败: ${validationResult.errors.join(', ')}`);
       }
@@ -297,7 +297,7 @@ export async function importConfig(data, { Result }) {
   }
 }
 
-function validateConfig(configType, config = null) {
+export function validateConfig(configType, config = null, previousConfig = null) {
   if (config === null) {
     const nestedConfigs = expandFlatConfig(configType);
     const mergedErrors = [];
@@ -696,6 +696,41 @@ function validateConfig(configType, config = null) {
       }
       pushMinError(errors, config.tools?.tts?.maxTextLength, 1, '语音最大文本长度必须大于 0');
       pushMinError(errors, config.tools?.tts?.maxAutoVoiceTextLength, 1, '自动语音最大长度必须大于 0');
+      if (config.tools?.search) {
+        const search = config.tools.search;
+        const previousSearch = previousConfig?.tools?.search;
+        const changed = (field, current = search, previous = previousSearch) => !previousConfig || !isDeepStrictEqual(current?.[field], previous?.[field]);
+        if (changed('apiMode') && search.apiMode !== undefined && !['default', 'deepseek'].includes(search.apiMode)) {
+          errors.push('搜索接口模式只能是 default 或 deepseek');
+        }
+        if (search.deepseek !== undefined && !isPlainObject(search.deepseek)) {
+          errors.push('DeepSeek 搜索工具配置必须是对象');
+        } else {
+          const deepseek = isPlainObject(search.deepseek) ? search.deepseek : {};
+          const baseUrlChanged = changed('baseUrl', search.deepseek, previousSearch?.deepseek);
+          const baseUrl = String(deepseek.baseUrl || '').trim();
+          if (search.apiMode === 'deepseek' && (baseUrlChanged || changed('apiMode')) && !baseUrl) {
+            // 与 USAGE 文档和网页设置一致：DeepSeek 模式下 Base URL 必填。
+            errors.push('DeepSeek 搜索工具 Base URL 在 DeepSeek 模式下不能为空');
+          } else if (baseUrlChanged && deepseek.baseUrl !== undefined && typeof deepseek.baseUrl !== 'string') {
+            errors.push('DeepSeek 搜索工具 Base URL 必须是字符串');
+          } else if (baseUrlChanged && baseUrl) {
+            try {
+              const parsed = new URL(baseUrl);
+              if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
+                errors.push('DeepSeek 搜索工具 Base URL 必须是 http/https 地址，且不能包含账号密码');
+              }
+            } catch {
+              errors.push('DeepSeek 搜索工具 Base URL 格式不正确');
+            }
+          }
+          if (changed('apiKey', search.deepseek, previousSearch?.deepseek) && deepseek.apiKey !== undefined && typeof deepseek.apiKey !== 'string') {
+            errors.push('DeepSeek 搜索工具 API Key 必须是字符串');
+          }
+        }
+        if (changed('maxResults')) pushRangeError(errors, search.maxResults, 1, 50, '搜索结果数量必须在 1-50 之间');
+        if (changed('timeoutMs')) pushRangeError(errors, search.timeoutMs, 1000, 60000, '搜索超时必须在 1000-60000 毫秒之间');
+      }
       if (config.tools?.webAgent) {
         const webAgent = config.tools.webAgent;
         ['enabled', 'allowDownloads'].forEach((field) => {

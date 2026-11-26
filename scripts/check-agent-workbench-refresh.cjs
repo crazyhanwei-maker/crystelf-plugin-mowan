@@ -2,7 +2,7 @@
 
 // Run from any directory with:
 // node <repository>/scripts/check-agent-workbench-refresh.cjs
-// Reads only the two source files below; never imports project modules, opens a
+// Reads only the source files below; never imports project modules, opens a
 // browser, reads runtime configuration, makes network requests, or writes files.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -37,8 +37,13 @@ const frontendFunctions = [
   ['function normalizeLiveOutputSegments(', 'function renderLiveStepBubbles('],
   ['function getConversationNodePath(', 'function renderNativeMessageActions('],
   ['function renderSelectedTask(', 'function renderTasks('],
-  ['function renderPayload(', 'function getNativeWorkspaceId('],
-  ['async function refreshAgentWorkbench(', 'function readSettingsDraft('],
+  ['function renderPayload(', 'function setMobilePanel('],
+  ['function buildAgentRefreshQuery(', 'function readSettingsDraft('],
+  ['function nativeScope(', 'async function loadOpenCodeRuntimes('],
+  ['function setStreamConnectionState(', '// TODO 报告卡锚点'],
+  ['function resolveQuestionAnswers(', 'async function answerPendingQuestionsByText('],
+  ['function agentCanWrite(', 'const agentWorkbenchState = {'],
+  ['function updateRunState(', 'function renderPayload('],
 ].map(([start, end]) => extract(frontend, frontendPath, start, end));
 const backendFunctions = [
   ['function getTaskElapsedMs(', 'function serializeAgentMessage('],
@@ -109,7 +114,8 @@ function element() {
   const classes = new Set();
   return {
     innerHTML: '', textContent: '', title: '', className: '', value: '',
-    disabled: false, checked: false, options: [],
+    disabled: false, checked: false, options: [], dataset: {},
+    setAttribute() {}, querySelector: () => null, contains: () => false,
     classList: {
       add: (...names) => names.forEach(name => classes.add(name)),
       remove: (...names) => names.forEach(name => classes.delete(name)),
@@ -160,10 +166,13 @@ function harness({ search = '?task=A', taskItems = null, synchronousFetchError =
     CSS: { escape: value => String(value) },
     agentFetchJson: (url, init) => context.fetchJson(url, init),
     agentPostJson: (url, payload, init) => context.postJson(url, payload, init),
+    webConsoleAlert: async () => {},
+    webConsoleConfirm: async () => true,
     // Presentation and unrelated settings panels are inert; no browser exists.
-    applySettings() {}, renderSummary() {}, renderProviders() {},
+    applySettings() {}, renderSummary() {}, renderProviders() {}, renderStorageWarnings() {},
     renderZcodeSettingHint() {}, renderWorkspaces() {}, renderTasks() {},
-    updateRunState() {}, renderContext() {}, updateModelVariantOptions() {},
+    renderContext() {}, updateModelVariantOptions() {}, getSelectedWorkspaceTask: () => context.getSelectedTask(context.__state.payload || {}),
+    closeNativeCenter() {}, closeZcodeSessionDialog() {}, setTimeout, clearTimeout,
     getStatusMeta: status => ({ label: status || 'none', tone: 'neutral' }),
     isFullAccessMode: mode => mode === 'full',
     isWriteMode: mode => mode === 'build' || mode === 'full',
@@ -657,6 +666,354 @@ scenario('A-B-A 但 pending 有 force：应保留一次强制补刷', async () =
   await h.assertFulfilled(h.requests[1].packet);
 });
 
+scenario('a synchronous fetch failure also clears the refresh promise and busy state', async () => {
+  const error = new Error('synthetic fetch failure');
+  const h = harness({ synchronousFetchError: error });
+  h.refresh();
+  await h.assertRejected(error);
+});
+
+scenario('filter generation discards a late deep-search response after A-B-A', async () => {
+  const h = harness();
+  h.prime();
+  h.state.sessionQuery = 'A';
+  const searching = h.context.deepSearchSessions();
+  assert.equal(h.requests[0].query.get('deep'), '1');
+  h.state.sessionQuery = 'B';
+  h.state.sessionFilterGeneration += 1;
+  h.state.sessionQuery = 'A';
+  h.state.sessionFilterGeneration += 1;
+  h.requests[0].resolve();
+  await flush();
+  assert.equal(h.rendered.length, 0);
+  assert.equal(h.requests[1].query.get('deep'), null);
+  h.requests[1].resolve();
+  assert.equal(await searching, true);
+  assert.equal(h.rendered.length, 1);
+  assert.equal(h.getElement('agent-session-deep-search').disabled, false);
+});
+
+scenario('earlier-message pages advance by server cursor and stop at hasMore=false', async () => {
+  const h = harness();
+  h.prime();
+  const page = h.context.loadEarlierAgentMessages('A');
+  await h.context.loadEarlierAgentMessages('A');
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.requests[0].query.get('before'), 'A-user');
+  h.requests[0].resolve({ messages: [{ id: 'older' }, { id: 'older' }], hasMore: true });
+  await page;
+  assert.equal(h.state.earlierMessagesByTask.get('A').length, 1);
+  const lastPage = h.context.loadEarlierAgentMessages('A');
+  assert.equal(h.requests[1].query.get('before'), 'older');
+  h.requests[1].resolve({ messages: [{ id: 'oldest' }], hasMore: false });
+  await lastPage;
+  await h.context.loadEarlierAgentMessages('A');
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.state.messagePaginationByTask.get('A').hasMore, false);
+});
+
+scenario('a stale message cursor clears only that conversation and refreshes its latest page', async () => {
+  const h = harness();
+  h.prime();
+  h.state.earlierMessagesByTask.set('A', [{ id: 'expired' }]);
+  h.state.earlierMessagesByTask.set('B', [{ id: 'other' }]);
+  const page = h.context.loadEarlierAgentMessages('A');
+  h.requests[0].reject(Object.assign(new Error('expired'), { code: 'AGENT_MESSAGE_CURSOR_STALE' }));
+  await flush();
+  assert.equal(h.requests[1].query.get('force'), '1');
+  assert.equal(h.requests[1].query.get('task'), 'A');
+  h.requests[1].resolve();
+  await page;
+  assert.equal(h.state.earlierMessagesByTask.has('A'), false);
+  assert.equal(h.state.earlierMessagesByTask.has('B'), true);
+  assert.equal(h.state.messagePaginationByTask.has('A'), false);
+});
+
+scenario('selection generations discard an earlier-message response after A-B-A', async () => {
+  const h = harness();
+  h.prime();
+  const page = h.context.loadEarlierAgentMessages('A');
+  h.context.setAgentSelectedTaskId('B');
+  h.context.setAgentSelectedTaskId('A');
+  h.requests[0].resolve({ messages: [{ id: 'stale' }], hasMore: true });
+  await page;
+  assert.equal(h.state.earlierMessagesByTask.has('A'), false);
+});
+
+scenario('native responses respect workspace generations and newer terminal events', async () => {
+  const h = harness();
+  h.prime();
+  const render = [];
+  h.context.renderNativePayload = data => render.push(data);
+  const workspace = h.getElement('agent-workspace');
+  workspace.value = 'fixture';
+  const stale = h.context.loadNativePayload();
+  workspace.value = 'other';
+  h.state.nativeGeneration += 1;
+  workspace.value = 'fixture';
+  h.state.nativeGeneration += 1;
+  h.requests[0].resolve({ terminals: [{ id: 'stale' }] });
+  assert.equal(await stale, null);
+  const current = h.context.loadNativePayload();
+  h.state.nativeWorkspaceId = 'fixture';
+  h.state.nativePayload = { terminals: [{ id: 'event' }] };
+  h.state.terminalEventGeneration += 1;
+  h.requests[1].resolve({ terminals: [{ id: 'snapshot' }] });
+  await current;
+  assert.equal(render.length, 1);
+  assert.equal(render[0].terminals[0].id, 'event');
+});
+
+scenario('完整历史按 messageCount/status 值比较：成功写缓存、清分页缓存并渲染', async () => {
+  const h = harness();
+  h.prime();
+  const task = h.state.payload.tasks.find(item => item.id === 'A');
+  task.opencodeSessionId = 'opencode-A';
+  h.state.earlierMessagesByTask.set('A', [{ id: 'older' }]);
+  h.state.messagePaginationByTask.set('A', { before: 'older', hasMore: true });
+  let requested = '';
+  h.context.agentFetchJson = async url => {
+    requested = url;
+    // 普通任务事件只更新 updatedAt：不能因此丢弃完整历史
+    task.updatedAt = '2026-10-15T21:30:00Z';
+    return { messages: [{ id: 'history-1', role: 'assistant', content: '完整历史内容' }], loadedCount: 1, hasMore: false };
+  };
+  const ok = await h.context.loadSessionHistory();
+  assert.match(requested, /\/tasks\/A\/history\?limit=500$/);
+  assert.equal(ok, true, '值未变化时 loadSessionHistory 必须返回 true');
+  assert.equal(h.state.nativeHistoryByTask.get('A').length, 1);
+  assert.match(h.getElement('agent-output').innerHTML, /完整历史内容/);
+  // 完整历史刷新后旧的“加载更早”分页缓存必须失效
+  assert.equal(h.state.earlierMessagesByTask.has('A'), false);
+  assert.equal(h.state.messagePaginationByTask.has('A'), false);
+  // stamp 每次都是新对象：源码不能再用对象身份比较
+  assert.doesNotMatch(frontend, /nativeHistoryStamp\(getSelectedWorkspaceTask\(\)\)\s*!==\s*stamp/);
+});
+
+scenario('完整历史请求期间消息数变化时丢弃旧响应且不写缓存', async () => {
+  const h = harness();
+  h.prime();
+  const task = h.state.payload.tasks.find(item => item.id === 'A');
+  task.opencodeSessionId = 'opencode-A';
+  h.context.agentFetchJson = async () => {
+    task.messageCount = 3;
+    return { messages: [{ id: 'history-1', role: 'assistant', content: '过期历史' }], loadedCount: 1, hasMore: false };
+  };
+  const ok = await h.context.loadSessionHistory();
+  assert.equal(ok, false);
+  assert.equal(h.state.nativeHistoryByTask.has('A'), false);
+  assert.doesNotMatch(h.getElement('agent-output').innerHTML, /过期历史/);
+});
+
+scenario('删除消息类操作清空“更早消息”分页缓存', () => {
+  const h = harness();
+  h.prime();
+  h.state.earlierMessagesByTask.set('A', [{ id: 'older' }]);
+  h.state.messagePaginationByTask.set('A', { before: 'older', hasMore: true });
+  h.context.clearEarlierMessageCache('A');
+  assert.equal(h.state.earlierMessagesByTask.has('A'), false);
+  assert.equal(h.state.messagePaginationByTask.has('A'), false);
+});
+
+scenario('存储告警内容未变时不重建 DOM，变更时保留展开状态', () => {
+  const h = harness();
+  const box = h.getElement('agent-storage-warnings');
+  const warnings = [{ time: '2026-10-15T20:00:00Z', message: '磁盘写入失败' }];
+  h.context.renderStorageWarnings(warnings);
+  const firstHtml = box.innerHTML;
+  assert.match(firstHtml, /磁盘写入失败/);
+  assert.doesNotMatch(firstHtml, /<details open/);
+  // 模拟用户展开“查看全部告警”后，周期刷新不应重建 DOM
+  box.querySelector = () => ({ open: true });
+  let writes = 0;
+  let value = firstHtml;
+  Object.defineProperty(box, 'innerHTML', {
+    configurable: true,
+    get: () => value,
+    set: next => { writes += 1; value = next; },
+  });
+  h.context.renderStorageWarnings(warnings);
+  assert.equal(writes, 0, '内容未变化时不能重写 innerHTML');
+  h.context.renderStorageWarnings([...warnings, { time: '2026-10-15T20:01:00Z', message: '第二条告警' }]);
+  assert.equal(writes, 1);
+  assert.match(value, /<details open>/);
+  assert.match(value, /第二条告警/);
+});
+
+scenario('ready reconciles on connect/reconnect and reloaded clears stale caches and selection', async () => {
+  const h = harness();
+  h.prime();
+  h.getElement('agent-native-mask').classList.add('hidden');
+  h.context.EventSource = class {
+    listeners = new Map();
+    addEventListener(name, handler) { this.listeners.set(name, handler); }
+    send(name, data = {}) { this.listeners.get(name)?.({ data: JSON.stringify(data) }); }
+    close() {}
+  };
+  h.context.connectAgentEventStream();
+  const stream = h.state.eventSource;
+  // 首次 ready 也要补一次轻量全量刷新，覆盖初始 GET 到 EventSource 建连之间的事件窗口
+  stream.send('ready', { replayGap: false });
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.requests[0].query.get('force'), '1');
+  h.requests[0].resolve();
+  await flush();
+  h.state.earlierMessagesByTask.set('A', [{ id: 'older' }]);
+  stream.send('ready', { replayGap: false });
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.requests[1].query.get('force'), '1');
+  h.requests[1].resolve();
+  await flush();
+  assert.equal(h.state.earlierMessagesByTask.has('A'), true);
+  stream.send('ready', { replayGap: true });
+  // replayGap 需要立即丢弃可能与缺口重叠的分页/完整历史缓存
+  assert.equal(h.state.earlierMessagesByTask.has('A'), false);
+  assert.equal(h.requests.length, 3);
+  h.requests[2].resolve();
+  await flush();
+  stream.send('reloaded');
+  assert.equal(h.state.selectedTaskId, '');
+  assert.equal(h.requests.length, 4);
+  assert.equal(h.requests[3].query.has('task'), false);
+  h.requests[3].resolve();
+  await flush();
+  assert.equal(h.state.newSession, true);
+});
+
+scenario('read-only run state stays disabled and only read POSTs pass the request guard', async () => {
+  const h = harness();
+  h.prime();
+  h.state.accessMode = 'readonly';
+  h.state.payload.config = { enabled: true };
+  h.state.payload.tasks[0].status = 'running';
+  h.context.updateRunState(h.state.payload);
+  assert.equal(h.getElement('agent-run-btn').disabled, true);
+  assert.equal(h.getElement('agent-run-btn').classList.contains('is-stop'), false);
+  const sent = [];
+  h.context.agentRequestSignal = () => null;
+  h.context.postJson = async (url, payload) => { sent.push({ url, payload }); };
+  await assert.rejects(h.context.agentPostJson('/api/agent-workbench/tasks', {}));
+  await assert.rejects(h.context.agentPostJson('/api/agent-workbench/zcode/inspect', { action: 'permissions', operation: 'revoke' }));
+  await h.context.agentPostJson('/api/agent-workbench/zcode/inspect', { action: 'permissions' });
+  await h.context.agentPostJson('/api/agent-workbench/search', { type: 'file', query: 'name' });
+  assert.equal(sent.length, 2);
+});
+
+scenario('question selections send display labels with positional option IDs', () => {
+  const h = harness();
+  const question = { multiple: true, options: [{ id: 'option-0', label: 'Same' }, { id: 'option-1', label: 'Same' }] };
+  const result = h.context.resolveQuestionAnswers(question, 'B,custom');
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), { answers: ['Same', 'custom'], optionIds: ['option-1', null] });
+});
+
+scenario('single-select custom text overrides the checked option, multi-select appends', () => {
+  const h = harness();
+  const single = h.context.mergeQuestionAnswerSelection(['甲'], ['option-1'], '自定义回答', false);
+  assert.deepEqual(JSON.parse(JSON.stringify(single)), { values: ['自定义回答'], optionIds: [null] });
+  const multiple = h.context.mergeQuestionAnswerSelection(['甲'], ['option-1'], '自定义回答', true);
+  assert.deepEqual(JSON.parse(JSON.stringify(multiple)), { values: ['甲', '自定义回答'], optionIds: ['option-1', null] });
+  const byText = h.context.resolveQuestionAnswers(
+    { multiple: false, custom: true, options: [{ id: 'option-1', label: '甲' }, { id: 'option-2', label: '乙' }] },
+    '甲 补充说明',
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(byText)), { answers: ['甲 补充说明'], optionIds: [null] });
+  // 题目不允许自定义时仍只提交匹配到的选项，避免把讨论文字当成答案
+  const optionOnly = h.context.resolveQuestionAnswers(
+    { multiple: false, custom: false, options: [{ id: 'option-1', label: '甲' }, { id: 'option-2', label: '乙' }] },
+    '甲 补充说明',
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(optionOnly)), { answers: ['甲'], optionIds: ['option-1'] });
+});
+
+scenario('only the submitted composer draft is cleared by a successful response', () => {
+  const h = harness();
+  h.prime();
+  const prompt = h.getElement('agent-prompt');
+  prompt.value = 'submitted';
+  h.context.saveCurrentComposerDraft();
+  h.context.setAgentSelectedTaskId('B');
+  h.context.syncComposerDraftSession();
+  prompt.value = 'new conversation draft';
+  h.context.clearSentComposerDraft('A', 'submitted');
+  assert.equal(prompt.value, 'new conversation draft');
+  assert.equal(h.state.composerDrafts.has('A'), false);
+  h.context.clearSentComposerDraft('B', 'older version');
+  assert.equal(prompt.value, 'new conversation draft');
+  // 附件没有 id，只能按 name/mime/size/url 比较：数量相同但内容不同不能清草稿
+  h.context.syncComposerDraftSession();
+  prompt.value = 'attachment draft';
+  h.state.composerAttachments = [{ name: 'a.png', mime: 'image/png', size: 10, url: 'data:a' }];
+  h.context.saveCurrentComposerDraft();
+  h.context.clearSentComposerDraft('B', 'attachment draft', [{ name: 'b.png', mime: 'image/png', size: 10, url: 'data:b' }]);
+  assert.equal(h.state.composerDrafts.has('B'), true);
+  h.context.clearSentComposerDraft('B', 'attachment draft', [{ name: 'a.png', mime: 'image/png', size: 10, url: 'data:a' }]);
+  assert.equal(h.state.composerDrafts.has('B'), false);
+});
+
+scenario('system restore confirms selected files only and Escape cancels without a request', async () => {
+  const settingsPath = path.join(root, 'lib/webConsole/public/system-settings.js');
+  const settings = fs.readFileSync(settingsPath, 'utf8');
+  const nodes = new Map();
+  const files = [{ checked: true, dataset: { restoreFile: 'one' } }, { checked: true, dataset: { restoreFile: 'two' } }];
+  const getElementById = id => {
+    if (!nodes.has(id)) {
+      const node = element();
+      node.events = new Map();
+      node.addEventListener = (name, fn) => node.events.set(name, fn);
+      node.focus = () => { context.focused = id; };
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; };
+      node.querySelectorAll = selector => selector.endsWith(':checked') ? files.filter(file => file.checked) : files;
+      nodes.set(id, node);
+    }
+    return nodes.get(id);
+  };
+  const posted = [];
+  const context = vm.createContext({
+    document: { getElementById },
+    window: {
+      CrystelfConfigBackup: {
+        previewRestoreConfigBackup: async () => ({ parsed: { source: 'fixture' }, preview: {} }),
+        renderRestorePreviewHtml: () => '',
+        postJson: async (url, body) => { posted.push({ url, body }); return {}; },
+      },
+      CrystelfRequest: {
+        fetchJson: async url => url === '/api/auth/status' ? { authorized: true, canWrite: true } : { items: [] },
+      },
+    },
+  });
+  const block = extract(settings, settingsPath, '(function () {', '  // ===== 本地控制台设置');
+  runBlock(context, block, '})();');
+  await flush();
+  const input = getElementById('sys-restore-input');
+  const modal = getElementById('modal-mask');
+  const confirm = getElementById('modal-confirm-btn');
+  const content = getElementById('modal-content');
+  const start = () => input.events.get('change')({ target: { files: [{}], value: 'chosen' } });
+  const cancelled = start();
+  await flush();
+  assert.equal(context.focused, 'modal-cancel-btn');
+  modal.events.get('cancel')({ preventDefault() {} });
+  await cancelled;
+  assert.equal(posted.length, 0);
+  const selected = start();
+  await flush();
+  files.forEach(file => { file.checked = false; });
+  content.events.get('change')();
+  assert.equal(confirm.disabled, true);
+  confirm.events.get('click')();
+  assert.equal(posted.length, 0);
+  files[1].checked = true;
+  content.events.get('change')();
+  confirm.events.get('click')();
+  await flush();
+  assert.equal(posted.length, 1);
+  assert.deepEqual(Array.from(posted[0].body.selectedFiles), ['two']);
+  confirm.events.get('click')();
+  await selected;
+  assert.equal(context.focused, 'sys-restore-btn');
+});
+
 scenario('用量上报基线只随持久化载荷落盘', () => {
   const h = harness();
   const task = fixtureTask('A', { _usageReported: { input: 10, output: 2, total: 12 } });
@@ -669,5 +1026,5 @@ scenario('用量上报基线只随持久化载荷落盘', () => {
 after(() => {
   assert.equal(fs.readFileSync(frontendPath, 'utf8'), frontend, 'Frontend source changed during test');
   assert.equal(fs.readFileSync(backendPath, 'utf8'), backend, 'Backend source changed during test');
-  process.stdout.write('Source snapshots unchanged; only two source files were read, with no project imports or browser.\n');
+  process.stdout.write('Frontend scenarios used source snapshots and synthetic responses.\n');
 });

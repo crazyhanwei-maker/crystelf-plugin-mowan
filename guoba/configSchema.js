@@ -1251,6 +1251,37 @@ const guobaSchema = [
     },
   },
   {
+    field: 'coreConfig.tools.search.apiMode',
+    label: '搜索接口模式',
+    component: 'Select',
+    bottomHelpMessage: 'default 使用下面的主/备搜索 API；deepseek 使用 DeepSeek 独立工具的 /tools/search 与 /tools/fetch，原有主/备配置保留但暂不使用',
+    componentProps: {
+      options: [
+        { label: '当前主/备 API', value: 'default' },
+        { label: 'DeepSeek 独立工具', value: 'deepseek' },
+      ],
+      placeholder: '请选择搜索接口模式',
+    },
+  },
+  {
+    field: 'coreConfig.tools.search.deepseek.baseUrl',
+    label: 'DeepSeek 工具 Base URL',
+    component: 'Input',
+    bottomHelpMessage: '仅在 DeepSeek 模式生效；DeepSeek 模式下必填，必须是 http/https 地址且不能包含账号密码。填写到 /v1 为止，系统会拼接 /tools/search 和 /tools/fetch',
+    componentProps: {
+      placeholder: '例如 https://chat.crystelf.top/freechatapi/v1',
+    },
+  },
+  {
+    field: 'coreConfig.tools.search.deepseek.apiKey',
+    label: 'DeepSeek 工具 API Key',
+    component: 'InputPassword',
+    bottomHelpMessage: '仅在 DeepSeek 模式生效，使用 Bearer 鉴权；与默认搜索渠道密钥分开保存',
+    componentProps: {
+      placeholder: '请输入 DeepSeek 工具 API Key',
+    },
+  },
+  {
     field: 'coreConfig.tools.search.apiUrl',
     label: '搜索API地址',
     component: 'Input',
@@ -1290,10 +1321,10 @@ const guobaSchema = [
     field: 'coreConfig.tools.search.maxResults',
     label: '默认结果数',
     component: 'InputNumber',
-    bottomHelpMessage: '每次默认返回的搜索结果数量',
+    bottomHelpMessage: '每次默认返回的搜索结果数量；默认模式最多 10 条，DeepSeek 模式作为 count 参数最多 50 条',
     componentProps: {
       min: 1,
-      max: 10,
+      max: 50,
       step: 1,
       placeholder: '请输入默认结果数',
     },
@@ -1324,7 +1355,7 @@ const guobaSchema = [
     field: 'coreConfig.tools.search.timeoutMs',
     label: '搜索超时',
     component: 'InputNumber',
-    bottomHelpMessage: '客户端等待超时时间（毫秒），默认 60000；接口内部 timeout_ms 会自动限制在 1000-30000',
+    bottomHelpMessage: '客户端等待超时时间（毫秒），默认 60000，允许范围 1000-60000；接口内部 timeout_ms 会自动限制在 1000-30000',
     componentProps: {
       min: 1000,
       max: 60000,

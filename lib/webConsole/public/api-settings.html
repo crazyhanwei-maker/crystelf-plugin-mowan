@@ -720,8 +720,8 @@
               <div class="settings-grid">
                 <div class="setting-item">
                   <div class="kv-label">识别超时（毫秒）</div>
-                  <input type="number" id="imageMonitor-analysisTimeoutMs" min="1000" step="1000" placeholder="30000" />
-                  <div class="setting-help">等待图片识别结果的最长时间，默认 30 秒。</div>
+                  <input type="number" id="imageMonitor-analysisTimeoutMs" min="1000" max="300000" step="1000" placeholder="30000" />
+                  <div class="setting-help">等待图片识别结果的最长时间，默认 30 秒；允许范围 1000-300000 毫秒。</div>
                 </div>
                 <div class="setting-item">
                   <div class="kv-label">失败提示文案</div>
@@ -860,8 +860,8 @@
                 </div>
                 <div class="setting-item">
                   <div class="kv-label">单条消息最多审核张数</div>
-                  <input type="number" id="imageMonitor-maxImagesPerMessage" min="1" max="20" step="1" placeholder="3" />
-                  <div class="setting-help">同一条消息含多张图时最多审核前几张；超过的忽略。</div>
+                  <input type="number" id="imageMonitor-maxImagesPerMessage" min="1" max="10" step="1" placeholder="3" />
+                  <div class="setting-help">同一条消息含多张图时最多审核前几张，允许 1-10 张；超过的忽略。</div>
                 </div>
                 <div class="setting-item">
                   <div class="kv-label">去重时间窗（毫秒）</div>
@@ -881,8 +881,8 @@
               <div class="settings-grid">
                 <div class="setting-item">
                   <div class="kv-label">识别 temperature</div>
-                  <input type="number" id="imageMonitor-temperature" min="0" max="2" step="0.1" placeholder="0.2" />
-                  <div class="setting-help">图片识别 LLM 的温度参数，0-2 之间；越低输出越稳定。</div>
+                  <input type="number" id="imageMonitor-temperature" min="0" max="1" step="0.1" placeholder="0.2" />
+                  <div class="setting-help">图片识别 LLM 的温度参数，0-1 之间；越低输出越稳定。</div>
                 </div>
                 <div class="setting-item">
                   <div class="kv-label">识别 system prompt</div>
@@ -956,7 +956,7 @@
                 <div class="setting-item">
                   <div class="kv-label">DeepSeek 工具 Base URL</div>
                   <input type="text" id="search-deepseek-baseUrl" placeholder="https://chat.crystelf.top/freechatapi/v1" />
-                  <div class="setting-help">填写到 /v1 为止，系统会拼接 /tools/search 和 /tools/fetch。</div>
+                  <div class="setting-help">DeepSeek 模式下必填；必须是 http/https 地址且不能包含账号密码。填写到 /v1 为止，系统会拼接 /tools/search 和 /tools/fetch。</div>
                 </div>
                 <div class="setting-item">
                   <div class="kv-label">DeepSeek 工具 API Key</div>
@@ -976,8 +976,8 @@
               <div class="settings-grid">
                 <div class="setting-item">
                   <div class="kv-label">请求超时（毫秒）</div>
-                  <input type="number" id="search-timeoutMs" min="1000" step="1000" placeholder="60000" />
-                  <div class="setting-help">等待搜索或网页读取完成的最长时间，默认 60 秒。</div>
+                  <input type="number" id="search-timeoutMs" min="1000" max="60000" step="1000" placeholder="60000" />
+                  <div class="setting-help">等待搜索或网页读取完成的最长时间，默认 60 秒；允许范围 1000-60000 毫秒。</div>
                 </div>
                 <div class="setting-item">
                   <div class="kv-label">默认返回条数</div>

@@ -664,7 +664,7 @@ async function checkAgentWorkbenchSlashCommands() {
   assert(consoleSource.includes('readZcodeLastTurnUsage') && consoleSource.includes('reportZcodeTurnUsageWithFallback'), 'ZCode 失败/取消轮次的用量没有会话库兜底');
   assert(consoleSource.includes('reportAgentTaskUsage(task, {') && consoleSource.includes('reportZcodeTurnUsage(task, {'), 'Agent 用量上报没有覆盖成功/失败收尾');
   assert(consoleSource.includes('result.usageReported') && consoleSource.includes('item.usageReported') && consoleSource.includes('_usageReported'), 'Agent 用量上报基线没有持久化');
-  assert(routesSource.includes("req.method === 'POST'") && script.includes('agentPostJson(`/api/agent-workbench/tasks/${encodeURIComponent(taskId)}/zcode-state`'), '会话库刷新没有改成 POST');
+  assert(routesSource.includes("req.method === 'POST'") && /const url = `[^`]+\/zcode-state`;\s*const result = await \(agentCanWrite\(\) \? agentPostJson\(url, \{\}\) : agentFetchJson\(url\)\)/.test(script), '会话库刷新没有改成 POST');
   assert(!consoleSource.includes('task.updatedAt = task.zcodeStateRefreshedAt'), '会话库刷新不应修改任务 updatedAt');
   assert(runtimeSource.includes('partial') && runtimeSource.includes('commands_list_failed') && script.includes('state.partial'), '能力探测没有返回/展示部分失败结果');
   assert(script.includes('buildZcodeCapabilityPrompt') && script.includes('输入框已有斜杠命令'), '能力面板插入没有保留已有输入');
@@ -698,8 +698,8 @@ async function checkAgentWorkbenchSlashCommands() {
   ], previousAssistantIds), 'Agent 多轮等待没有识别本轮已完成的助手回复');
   assert(consoleSource.includes('completionCheck: async () =>') && consoleSource.includes('hasCompletedOpenCodeAssistantTurn(messages, previousOpenCodeMessageIds)'), 'Agent 异步等待没有校验本轮新助手消息');
   assert(consoleSource.includes('/api/session/${encodeURIComponent(task.opencodeSessionId)}/prompt') && consoleSource.includes('delivery: normalizeAgentDelivery') && consoleSource.includes('scheduleTaskFollowUpFlush'), 'Agent 运行中跟进没有接入 OpenCode 原生队列与 Steering');
-  // 跟进投递 UI 已简化：默认 steer 立即调整，不再有 queue/steer 切换控件；投递标签仍区分展示
-  assert(script.includes('followUpDelivery') && script.includes("'steer'") && script.includes("'queue'") && script.includes('agent-followup-label'), 'Agent 工作台缺少运行中跟进投递与状态标签');
+  // OpenCode 立即注入，ZCode 排队，消息标签区分两种投递方式。
+  assert(script.includes("delivery: selectedTask.providerId === 'zcode' ? 'queue' : 'steer'") && script.includes('agent-followup-label'), 'Agent 工作台缺少运行中跟进投递与状态标签');
   assert(consoleSource.includes('async function getSessionHistory') && routesSource.includes('/history$/'), 'OpenCode 原生会话历史接口缺失');
   assert(html.includes('id="agent-history-load-btn"') && html.includes('id="agent-native-history-load"') && script.includes('nativeHistoryByTask'), 'OpenCode 完整历史缺少桌面或移动端入口');
   assert(routesSource.includes('delete-message') && script.includes("data-native-message-action=\"delete-message\""), 'OpenCode 原生消息删除没有接入');

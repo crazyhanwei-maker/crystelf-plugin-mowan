@@ -85,6 +85,14 @@
   gap: 14px;
 }
 
+/* 页面切换为纵向 flex（桌面/手机）后，顶栏与横幅只占自然高度，不参与收缩 */
+.agent-workbench-page .agent-topbar,
+.agent-workbench-page .agent-global-status,
+.agent-workbench-page .agent-storage-warnings,
+.agent-workbench-page .agent-readonly-banner {
+  flex: 0 0 auto;
+}
+
 .agent-topbar {
   display: grid;
   grid-template-columns: minmax(230px, auto) minmax(220px, 1fr) auto;
@@ -197,6 +205,148 @@
 .agent-global-status.is-neutral,
 .agent-global-status.is-info {
   color: var(--agent-muted);
+}
+
+.agent-storage-warnings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 12px 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(220, 38, 38, 0.4);
+  border-radius: 9px;
+  background: rgba(220, 38, 38, 0.09);
+  color: var(--agent-text);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.agent-storage-warnings.hidden { display: none; }
+
+.agent-readonly-banner {
+  margin: 0 12px 8px;
+  padding: 9px 12px;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  border-radius: 9px;
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--agent-text);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.agent-readonly-banner.hidden { display: none; }
+
+body.agent-readonly #agent-prompt,
+body.agent-readonly #agent-run-btn {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+body.agent-readonly :is(
+  #agent-close-opencode-btn, #agent-stop-all-btn, #agent-manage-toggle,
+  #agent-new-task-btn, #agent-new-project-btn, #agent-session-import, #agent-batch-bar,
+  #agent-resume-btn, #agent-retry-btn, #agent-undo-btn, #agent-delete-btn,
+  #agent-save-btn, #agent-file-editor-save, #agent-terminal-form,
+  #agent-native-command-form, #agent-worktree-create-form,
+  #agent-native-git-checkout, #agent-native-git-create-branch,
+  #agent-native-git-stage, #agent-native-git-unstage, #agent-native-git-commit,
+  [data-plan-action], [data-session-action], [data-diff-restore],
+  [data-pin-task], [data-archive-task], [data-edit-project], [data-new-project-task],
+  [data-followup-action], [data-question-reply], [data-permission-reply],
+  [data-native-message-action], [data-opencode-runtime-close]
+) {
+  display: none !important;
+}
+
+.agent-storage-warning-copy {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 3px;
+  min-width: 0;
+}
+
+.agent-storage-warning-copy strong {
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+.agent-storage-warning-copy details {
+  margin-top: 3px;
+}
+
+.agent-storage-warning-copy summary {
+  cursor: pointer;
+  color: var(--agent-muted);
+  font-size: 11px;
+}
+
+.agent-storage-warning-copy ul {
+  margin: 5px 0 0;
+  padding-left: 18px;
+  max-height: 140px;
+  overflow: auto;
+}
+
+.agent-storage-warning-copy li {
+  margin: 2px 0;
+  word-break: break-word;
+}
+
+.agent-storage-warning-copy time {
+  color: var(--agent-muted);
+  margin-right: 6px;
+}
+
+.agent-storage-warning-dismiss {
+  flex: 0 0 auto;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  border-radius: 6px;
+  background: transparent;
+  color: #b91c1c;
+  padding: 4px 9px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* 全局手机端 button 规则会把它撑成整行（宽 100%），优先级高于普通类选择器；
+   用 ID 选择器钉回内容宽度，避免“知道了”按钮占满一行并压扁告警正文 */
+#agent-storage-warnings .agent-storage-warning-dismiss {
+  width: auto;
+  min-height: 26px;
+  padding: 4px 9px;
+}
+
+.agent-storage-warning-dismiss:hover {
+  background: rgba(220, 38, 38, 0.1);
+}
+
+/* 深色主题对比度：告警/错误文本在深色底上保持至少 4.5:1，不改变整体配色 */
+:root[data-theme='dark'] .agent-global-status.is-error,
+:root[data-theme='dark'] .agent-storage-warning-copy strong,
+:root[data-theme='dark'] .agent-storage-warning-dismiss {
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .agent-global-status.is-warn,
+:root[data-theme='dark'] .agent-question-timeout,
+:root[data-theme='dark'] .agent-followup-error {
+  color: #fbbf24;
+}
+
+:root[data-theme='dark'] .agent-global-status.is-success {
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .agent-storage-warning-dismiss:hover {
+  background: rgba(248, 113, 113, 0.16);
+}
+
+@media (max-width: 760px) {
+  .agent-storage-warnings {
+    margin: 0 8px 8px;
+  }
 }
 
 .agent-topbar-actions {
@@ -319,15 +469,18 @@
   }
 
   /* auth-ready 的 display:block 特异性更高，把 .page 打回了块流；这里用同权重选择器
-     恢复「顶栏 + 工作区」网格，并让工作区吃满剩余高度，桌面端不再出现底部空白 */
+     恢复「顶栏 + 告警横幅 + 工作区」纵向布局，并让工作区吃满剩余高度。
+     用 flex column 而不是固定行网格：只读横幅/存储告警出现时仍只占 auto 高度，
+     工作区拿剩余空间，不会被挤到隐式行或裁掉底部输入区。 */
   .agent-workbench-page.auth-ready .auth-guarded-content.page {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: 14px;
     width: 100%;
     max-width: 1600px;
     /* console-modern 壳上下 padding 各 12px：页面高度 = 视口 - 24px */
     height: calc(100dvh - 24px);
+    min-height: 0;
     margin: 0 auto;
     padding: 0 20px;
   }
@@ -337,8 +490,9 @@
     padding-bottom: 0;
   }
 
-  /* 高度交给页面网格的 1fr 行分配，不再用魔法常数估 chrome 高度 */
+  /* 高度交给页面 flex 列分配，不再用魔法常数估 chrome 高度 */
   .agent-workbench-shell {
+    flex: 1 1 auto;
     height: auto;
     min-height: 460px;
   }
@@ -544,6 +698,17 @@
 .agent-session-tools input[type='search'] { grid-column: 1 / -1; min-width: 0; min-height: 29px; padding: 5px 8px; border: 1px solid var(--agent-line); border-radius: 7px; background: var(--agent-surface); color: var(--agent-ink); font-size: 11px; }
 .agent-session-tools label { display: inline-flex; grid-column: 1; grid-row: 2; align-items: center; gap: 5px; color: var(--agent-muted); font-size: 10px; }
 .agent-session-tools label input { margin: 0; accent-color: var(--agent-accent); }
+.agent-session-tools label.agent-session-filter { grid-column: 1 / -1; grid-row: auto; display: block; }
+.agent-session-tools label.agent-session-filter select {
+  width: 100%;
+  min-height: 27px;
+  padding: 3px 6px;
+  border: 1px solid var(--agent-line);
+  border-radius: 6px;
+  background: var(--agent-surface);
+  color: var(--agent-ink);
+  font-size: 10.5px;
+}
 /* 导入是低频操作：跟“已归档”同一行，保持小按钮，不被全局手机端 button 规则拉满 */
 .agent-session-tools #agent-session-import {
   grid-column: 2;
@@ -1213,6 +1378,33 @@
   padding-bottom: 42px;
   overflow-anchor: none;
   scroll-behavior: auto;
+}
+
+.agent-message-load-older {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 14px;
+}
+
+.agent-message-load-older button {
+  min-height: 28px;
+  padding: 4px 12px;
+  border: 1px solid var(--agent-line);
+  border-radius: 999px;
+  background: var(--agent-surface);
+  color: var(--agent-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.agent-message-load-older button:hover {
+  color: var(--agent-text);
+  border-color: var(--agent-accent);
+}
+
+.agent-message-load-older button:disabled {
+  opacity: 0.65;
+  cursor: default;
 }
 
 .agent-jump-bottom {
@@ -3212,13 +3404,127 @@
 .agent-dock-head > span { color: var(--agent-muted); font-weight: 500; }
 .agent-dock-head .agent-dock-chevron { margin-left: auto; color: var(--agent-muted); transition: transform 0.16s ease; }
 .agent-dock-section.is-collapsed .agent-question-list,
-.agent-dock-section.is-collapsed .agent-permission-list { display: none; }
+.agent-dock-section.is-collapsed .agent-permission-list,
+.agent-dock-section.is-collapsed .agent-followup-list { display: none; }
 .agent-dock-section.is-collapsed .agent-dock-chevron { transform: rotate(180deg); }
 .agent-dock-section.is-collapsed + .agent-dock-section { padding-top: 0; border-top: 0; }
 
 .agent-question-list {
   display: grid;
   gap: 8px;
+}
+
+.agent-followup-list {
+  display: grid;
+  gap: 7px;
+  max-height: 220px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.agent-followup-card {
+  display: grid;
+  gap: 6px;
+  padding: 8px 9px;
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.agent-followup-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.agent-followup-delivery {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.14);
+  color: #2563eb;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.agent-followup-head time {
+  color: var(--agent-muted);
+  font-size: 10px;
+}
+
+.agent-followup-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.agent-followup-actions button,
+.agent-followup-edit-actions button {
+  min-height: 22px;
+  padding: 1px 7px;
+  border: 1px solid var(--agent-line);
+  border-radius: 5px;
+  background: var(--agent-surface);
+  color: var(--agent-text);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.agent-followup-actions button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.agent-followup-prompt {
+  margin: 0;
+  color: var(--agent-text);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.agent-followup-edit-input {
+  width: 100%;
+  min-height: 58px;
+  padding: 6px 8px;
+  border: 1px solid #60a5fa;
+  border-radius: 6px;
+  background: var(--agent-surface);
+  color: var(--agent-text);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.agent-followup-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.agent-followup-edit-actions .is-primary {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.agent-followup-error {
+  color: #b45309;
+  font-size: 10.5px;
+}
+
+/* 深色主题：排队标签与错误提示保持可读；亮色主题保持原样 */
+:root[data-theme='dark'] .agent-followup-delivery {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.22);
+}
+
+:root[data-theme='dark'] .agent-followup-label {
+  background: rgba(148, 163, 184, 0.16);
+  color: rgba(238, 238, 238, 0.78);
 }
 
 .agent-question-card {
@@ -3822,6 +4128,7 @@
 .agent-task-badge.is-question { border: 1px solid #93c5fd; background: rgba(59, 130, 246, 0.14); color: #1d4ed8; }
 .agent-task-badge.is-permission { border: 1px solid #fbbf24; background: rgba(245, 158, 11, 0.16); color: #b45309; }
 .agent-task-badge.is-budget { border: 1px solid #fca5a5; background: rgba(220, 38, 38, 0.12); color: #b91c1c; }
+.agent-task-badge.is-imported { border: 1px solid rgba(148, 163, 184, 0.5); background: rgba(148, 163, 184, 0.14); color: var(--agent-muted); }
 :root[data-theme='dark'] .agent-task-badge.is-question { color: #93c5fd; }
 :root[data-theme='dark'] .agent-task-badge.is-permission { color: #fcd34d; }
 
@@ -4821,7 +5128,17 @@ body.agent-settings-modal-open { overflow: hidden; }
   body.agent-workbench-page .page { padding-bottom: 0; }
   body.agent-workbench-page .console-auth-floating-btn { display: none; }
   .agent-workbench-page { min-height: 100dvh; background: var(--agent-bg); }
-  .agent-workbench-page .page { min-height: 100dvh; padding: 0; gap: 0; }
+  /* 手机同样改为 flex 列：顶栏/横幅自然高度，工作台占满剩余视口，
+     只读模式或存储告警常驻时不再把底部输入区顶出 100dvh 被裁掉 */
+  .agent-workbench-page.auth-ready .auth-guarded-content.page {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+    gap: 0;
+  }
 
   .agent-topbar {
     grid-template-columns: auto minmax(0, 1fr);
@@ -4884,7 +5201,8 @@ body.agent-settings-modal-open { overflow: hidden; }
   .agent-workbench-shell {
     position: relative;
     display: block;
-    height: calc(100dvh - 46px);
+    flex: 1 1 auto;
+    height: auto;
     min-height: 0;
     border-width: 0;
     border-radius: 0;

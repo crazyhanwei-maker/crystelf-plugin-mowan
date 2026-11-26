@@ -57,8 +57,9 @@ async function loadConfigFiles() {
 }
 
 async function main() {
-  const [{ default: guobaSchema }, configs] = await Promise.all([
+  const [{ default: guobaSchema }, { validateConfig }, configs] = await Promise.all([
     import('../guoba/configSchema.js'),
+    import('../guoba/configHandler.js'),
     loadConfigFiles(),
   ]);
 
@@ -113,11 +114,29 @@ async function main() {
     }
   }
 
+  // 网页设置允许保存的搜索参数必须能被 Guoba 整包导入校验接受。
+  const searchConfig = (search = {}) => ({
+    tools: { search: { enabled: true, apiMode: 'default', maxResults: 5, timeoutMs: 60000, ...search } },
+  });
+  const searchValidationFailures = [];
+  const expectSearchValid = (label, search, expected) => {
+    const valid = validateConfig('coreConfig', searchConfig(search)).valid;
+    if (valid !== expected) searchValidationFailures.push(`${label}: 期望 ${expected ? '通过' : '拒绝'}`);
+  };
+  expectSearchValid('默认模式合法范围', {}, true);
+  expectSearchValid('超时上限 60000', { timeoutMs: 60000 }, true);
+  expectSearchValid('超时超出 60000', { timeoutMs: 90000 }, false);
+  expectSearchValid('超时低于 1000', { timeoutMs: 500 }, false);
+  expectSearchValid('DeepSeek 必填 Base URL', { apiMode: 'deepseek', deepseek: { baseUrl: '' } }, false);
+  expectSearchValid('DeepSeek 非 http(s) Base URL', { apiMode: 'deepseek', deepseek: { baseUrl: 'ftp://search.example.test/v1' } }, false);
+  expectSearchValid('DeepSeek 合法 Base URL', { apiMode: 'deepseek', deepseek: { baseUrl: 'https://search.example.test/v1' } }, true);
+
   const ok = missingRoots.length === 0
     && missingFields.length === 0
     && duplicateFields.length === 0
     && invalidSecretComponents.length === 0
-    && invalidGroups.length === 0;
+    && invalidGroups.length === 0
+    && searchValidationFailures.length === 0;
 
   const result = {
     ok,
@@ -129,6 +148,7 @@ async function main() {
     duplicateFields,
     invalidSecretComponents,
     invalidGroups,
+    searchValidationFailures,
   };
 
   console.log(JSON.stringify(result, null, 2));
