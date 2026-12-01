@@ -26,6 +26,27 @@ const protectedPages = [
   { path: '/data-insight.html', text: '数据洞察中心' },
 ];
 
+function isStructuredVersionCheckPayload(data) {
+  return Boolean(data)
+    && typeof data.success === 'boolean'
+    && typeof data.status === 'string'
+    && typeof data.updateAvailable === 'boolean'
+    && ['localVersion', 'localCommit', 'branch', 'remoteUrl', 'checkedAt'].every(key => typeof data[key] === 'string')
+    && typeof data.dirty === 'boolean'
+    && typeof data.cached === 'boolean'
+    && (data.success !== false || typeof data.error === 'string');
+}
+
+function validateVersionCheckPayload(data, options = {}) {
+  if (!isStructuredVersionCheckPayload(data)) return false;
+  if (options.isolated !== true) return true;
+  return data.success === true
+    && data.status === 'up_to_date'
+    && typeof data.localCommit === 'string'
+    && data.localCommit.length > 0
+    && data.remoteCommit === data.localCommit;
+}
+
 const apiChecks = [
   {
     path: '/api/auth/status',
@@ -36,6 +57,32 @@ const apiChecks = [
     path: '/api/overview',
     label: '首页总览',
     validate: data => data?.plugin && data?.runtime,
+  },
+  {
+    path: '/api/version/check',
+    label: '版本检查',
+    timeoutMs: 45000,
+    validate: data => validateVersionCheckPayload(data),
+    validateIsolated: data => validateVersionCheckPayload(data, { isolated: true }),
+  },
+  {
+    path: '/api/plugin-catalog',
+    label: '插件目录',
+    timeoutMs: 45000,
+    validate: data => data?.success === true
+      && typeof data.generatedAt === 'string'
+      && !Number.isNaN(Date.parse(data.generatedAt))
+      && Array.isArray(data.categories)
+      && Array.isArray(data.items)
+      && data.summary
+      && ['total', 'installed', 'installable', 'categories'].every(key => Number.isInteger(data.summary[key]))
+      && data.summary.total === data.items.length
+      && data.summary.categories === data.categories.length
+      && data.sourceState
+      && typeof data.sourceState.remoteLoaded === 'boolean'
+      && typeof data.sourceState.remoteError === 'string'
+      && data.items.some(item => item.id === 'yunzai-blacklist-plugin')
+      && (data.sourceState.remoteLoaded === true || data.items.length > 0),
   },
   {
     path: '/api/health',
@@ -185,7 +232,9 @@ const apiChecks = [
     validate: data => data?.target === 'ai-main'
       && data?.role === 'fallback'
       && data?.configSource === 'draft'
-      && typeof data?.error === 'string',
+      && data?.success === false
+      && typeof data?.error === 'string'
+      && data.error.trim().length > 0,
   },
 ];
 
@@ -309,7 +358,7 @@ async function request(baseUrl, pathname, options = {}) {
     method,
     headers,
     redirect: 'manual',
-    signal: AbortSignal.timeout(requestTimeoutMs),
+    signal: AbortSignal.timeout(Math.max(requestTimeoutMs, Number(options.timeoutMs) || 0)),
   });
   storeResponseCookies(response);
   return response;
@@ -369,8 +418,8 @@ async function login(baseUrl, token) {
   logPass('控制台登录成功');
 }
 
-async function checkApi(baseUrl, check) {
-  const requestOptions = { accept: 'application/json' };
+async function checkApi(baseUrl, check, options = {}) {
+  const requestOptions = { accept: 'application/json', timeoutMs: check.timeoutMs };
   if (check.method) {
     requestOptions.method = check.method;
   }
@@ -380,7 +429,10 @@ async function checkApi(baseUrl, check) {
   }
   const response = await request(baseUrl, check.path, requestOptions);
   const data = await readJsonResponse(response, check.path);
-  if (!check.validate(data)) {
+  const validate = options.isolated === true && typeof check.validateIsolated === 'function'
+    ? check.validateIsolated
+    : check.validate;
+  if (!validate(data)) {
     fail(`${check.path} 返回结构不符合预期`);
   }
   logPass(`${check.label}接口正常`);
@@ -611,60 +663,98 @@ function getIsolatedSmokeToken() {
   return String(process.env.WEB_CONSOLE_SMOKE_TOKEN || 'crystelf-smoke-token').trim();
 }
 
-async function startIsolatedWebConsole() {
+function createIsolatedRemoteTransports() {
+  return {
+    versionRemote: async ({ localCommit, branch }) => ({
+      commit: localCommit,
+      ref: `refs/heads/${branch}`,
+    }),
+    versionChecker: {
+      isAncestor: async (ancestor, descendant) => ancestor === descendant,
+    },
+    fetch: async () => {
+      throw new Error('隔离 smoke 禁止访问远端 HTTP');
+    },
+    fetchText: async () => {
+      throw new Error('隔离 smoke 模拟远程目录不可用');
+    },
+  };
+}
+
+async function loadIsolatedWebConsoleModules() {
+  const ConfigControl = (await import('../lib/config/configControl.js')).default;
+  const { startWebConsole, stopWebConsole } = await import('../lib/webConsole/server.js');
+  return { ConfigControl, startWebConsole, stopWebConsole };
+}
+
+async function startIsolatedWebConsole(loadModules = loadIsolatedWebConsoleModules) {
   const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'crystelf-webconsole-smoke-'));
   const token = getIsolatedSmokeToken();
   const preferredPort = Math.min(65535, Math.max(1, Number(process.env.WEB_CONSOLE_SMOKE_PORT || 27991) || 27991));
-  await fs.writeFile(path.join(dataDir, 'config.json'), `${JSON.stringify({
-    webConsole: true,
-    webConsoleToken: token,
-    webConsoleReadOnly: false,
-    webConsoleHost: '127.0.0.1',
-    webConsolePort: preferredPort,
-    webConsolePortAutoIncrement: true,
-  }, null, 2)}\n`, 'utf8');
+  const runtime = { dataDir, previousDataDir: process.env.CRYSTELF_DATA_DIR, token };
 
-  process.env.CRYSTELF_DATA_DIR = dataDir;
-  globalThis.logger = {
-    info: (...args) => console.log('[info]', ...args),
-    warn: (...args) => console.log('[warn]', ...args),
-    error: (...args) => console.error('[error]', ...args),
-    mark: (...args) => console.log('[mark]', ...args),
-  };
+  try {
+    await fs.writeFile(path.join(dataDir, 'config.json'), `${JSON.stringify({
+      webConsole: true,
+      webConsoleToken: token,
+      webConsoleReadOnly: false,
+      webConsoleHost: '127.0.0.1',
+      webConsolePort: preferredPort,
+      webConsolePortAutoIncrement: true,
+    }, null, 2)}\n`, 'utf8');
 
-  const ConfigControl = (await import('../lib/config/configControl.js')).default;
-  const { startWebConsole, stopWebConsole } = await import('../lib/webConsole/server.js');
-  await ConfigControl.init();
-  const info = await startWebConsole();
-  if (!info?.url) {
-    throw new Error('隔离控制台启动失败，没有返回访问地址');
+    process.env.CRYSTELF_DATA_DIR = dataDir;
+    globalThis.logger = {
+      info: (...args) => console.log('[info]', ...args),
+      warn: (...args) => console.log('[warn]', ...args),
+      error: (...args) => console.error('[error]', ...args),
+      mark: (...args) => console.log('[mark]', ...args),
+    };
+
+    const { ConfigControl, startWebConsole, stopWebConsole } = await loadModules();
+    runtime.ConfigControl = ConfigControl;
+    runtime.stopWebConsole = stopWebConsole;
+    await ConfigControl.init();
+    const info = await startWebConsole({ remoteTransports: createIsolatedRemoteTransports() });
+    if (!info?.url) {
+      throw new Error('隔离控制台启动失败，没有返回访问地址');
+    }
+    runtime.baseUrl = normalizeBaseUrl(info.url);
+    return runtime;
+  } catch (error) {
+    try {
+      await cleanupIsolatedWebConsole(runtime);
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], `隔离控制台启动失败，且启动回滚失败：${cleanupError.message}`);
+    }
+    throw error;
   }
-  return {
-    baseUrl: normalizeBaseUrl(info.url),
-    token,
-    dataDir,
-    ConfigControl,
-    stopWebConsole,
-  };
 }
 
 async function cleanupIsolatedWebConsole(isolated) {
   if (!isolated) return;
+  const errors = [];
   try {
     await isolated.stopWebConsole?.();
   } catch (error) {
-    logSkip(`隔离控制台关闭失败：${error.message}`);
+    errors.push(`隔离控制台关闭失败：${error.message}`);
   }
   try {
-    isolated.ConfigControl?.closeWatchers?.();
+    await isolated.ConfigControl?.closeWatchers?.();
   } catch (error) {
-    logSkip(`配置 watcher 关闭失败：${error.message}`);
+    errors.push(`配置 watcher 关闭失败：${error.message}`);
+  }
+  if (isolated.previousDataDir === undefined) {
+    delete process.env.CRYSTELF_DATA_DIR;
+  } else {
+    process.env.CRYSTELF_DATA_DIR = isolated.previousDataDir;
   }
   try {
-    await fs.rm(isolated.dataDir, { recursive: true, force: true });
+    await fs.rm(isolated.dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   } catch (error) {
-    logSkip(`临时目录清理失败：${error.message}`);
+    errors.push(`临时目录清理失败：${error.message}`);
   }
+  if (errors.length > 0) throw new Error(errors.join('；'));
 }
 
 async function checkProtectedPages(baseUrl) {
@@ -687,7 +777,7 @@ async function checkProtectedPages(baseUrl) {
   logPass(`静态资源可访问：${resources.size} 个`);
 }
 
-async function runSmokeChecks(baseUrl, token) {
+async function runSmokeChecks(baseUrl, token, options = {}) {
 
   console.log(`控制台 smoke test：${baseUrl.origin}`);
 
@@ -723,7 +813,7 @@ async function runSmokeChecks(baseUrl, token) {
     logSkip('当前处于首次初始化模式，暂不检查需要完整登录会话的页面');
   } else {
     for (const check of apiChecks) {
-      await checkApi(baseUrl, check);
+      await checkApi(baseUrl, check, options);
     }
     await checkProviderModels(baseUrl);
     await checkAgentTaskMaintenance(baseUrl);
@@ -740,12 +830,12 @@ async function main() {
     if (externalUrl) {
       const config = await readLocalConfig();
       const baseUrl = normalizeBaseUrl(externalUrl);
-      await runSmokeChecks(baseUrl, getSmokeToken(config));
+      await runSmokeChecks(baseUrl, getSmokeToken(config), { isolated: false });
       return;
     }
 
     isolated = await startIsolatedWebConsole();
-    await runSmokeChecks(isolated.baseUrl, isolated.token);
+    await runSmokeChecks(isolated.baseUrl, isolated.token, { isolated: true });
   } finally {
     await cleanupIsolatedWebConsole(isolated);
   }

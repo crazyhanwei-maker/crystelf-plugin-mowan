@@ -21,6 +21,12 @@ import { resolveModelProviderId } from '../lib/webConsole/modelProviderIdentity.
 const projectDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'crystelf-zcode-runtime-'));
 const results = [];
+// child_process.spawnSync 桩：仅记录宿主退出钩子的同步终止调用，不真的杀进程。
+const spawnSyncCalls = [];
+const spawnSyncStub = (command, args, options) => {
+  spawnSyncCalls.push([command, args, options]);
+  return { status: 0 };
+};
 
 async function loadModule(relativePath, dependencies, globals = {}) {
   const context = vm.createContext({ console, process, Buffer, setTimeout, clearTimeout, ...globals });
@@ -227,12 +233,13 @@ async function main() {
       crypto: { default: crypto },
       fs: { default: fs },
       path: { default: path },
-      child_process: { spawn },
+      child_process: { spawn, spawnSync: spawnSyncStub },
       '../../constants/path.js': { default: PathStub },
       '../../modules/openai/protocolAdapter.js': { normalizeAiProtocol },
       // 上下文窗口查表（models.dev 缓存）：沙箱里没有缓存文件，返回 0 走默认兜底
       '../ai/modelCatalog.js': { lookupModelContextLimit: () => 0 },
       './modelProviderIdentity.js': { resolveModelProviderId },
+      './runtimeOwnership.js': { buildRuntimeOwnerEnv: () => ({}) },
       '../ai/zcodeSession.js': {
         ZCODE_DEFAULT_MAX_OUTPUT_TOKENS,
         ZCODE_REASONING_LEVELS,
@@ -254,6 +261,40 @@ async function main() {
     console.error('模块加载失败（需 node --experimental-vm-modules）:', error.message);
     process.exit(1);
   }
+
+  // ---- 宿主退出钩子：同步终止 CLI 任务进程树 ----
+  check('宿主退出同步终止 CLI 任务：Windows taskkill /T /F，已退出进程不再发信号', () => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+    Object.defineProperty(process, 'platform', { ...platform, value: 'win32' });
+    try {
+      spawnSyncCalls.length = 0;
+      const childKills = [];
+      zcode.terminateZcodeCliTaskSync({
+        pid: 4321,
+        exitCode: null,
+        signalCode: null,
+        kill: signal => childKills.push(signal),
+      });
+      assert.deepEqual(plain(spawnSyncCalls), [['taskkill', ['/PID', '4321', '/T', '/F'], {
+        windowsHide: true,
+        stdio: 'ignore',
+        timeout: 5000,
+      }]]);
+      assert.deepEqual(childKills, ['SIGKILL'], '同步终止后仍对 child 句柄兜底 SIGKILL');
+      spawnSyncCalls.length = 0;
+      childKills.length = 0;
+      zcode.terminateZcodeCliTaskSync({
+        pid: 4322,
+        exitCode: 0,
+        signalCode: null,
+        kill: signal => childKills.push(signal),
+      });
+      assert.deepEqual(spawnSyncCalls, [], '已退出的子进程不再触发 taskkill');
+      assert.deepEqual(childKills, [], '已退出的子进程不再发信号');
+    } finally {
+      Object.defineProperty(process, 'platform', platform);
+    }
+  });
 
   // ---- buildZcodeConfig：纯函数行为 ----
   check('自定义渠道选择：defaultModelSelection 指向所选渠道而非主供应商', () => {

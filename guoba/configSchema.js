@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 
+// Guoba 适配入口已移除；此 schema 仅由 Web 控制台“插件设置”复用。
+
 function loadMemeCharacterOptions() {
   const defaultOptions = [{ label: '真寻', value: 'zhenxun' }];
   const candidatePaths = [
@@ -18,7 +20,7 @@ function loadMemeCharacterOptions() {
       }
     }
   } catch (error) {
-    logger.error(`[guoba] 读取表情包角色列表失败: ${error.message}`);
+    logger.error(`[crystelf-plugin] 读取表情包角色列表失败: ${error.message}`);
   }
 
   return defaultOptions;
@@ -45,7 +47,7 @@ function loadTtsModelOptions() {
       .slice(0, 1000)
       .map(model => ({ label: model, value: model }));
   } catch (error) {
-    logger.error(`[guoba] 读取语音模型列表失败: ${error.message}`);
+    logger.error(`[crystelf-plugin] 读取语音模型列表失败: ${error.message}`);
     return [];
   }
 }
@@ -3315,12 +3317,14 @@ const guobaSchema = [
     field: 'imageMonitor.violationAction',
     label: '违规图处理方式',
     component: 'Select',
-    bottomHelpMessage: '仅记录会只写日志；告警会发短暂提示；自动撤回会直接尝试撤回原图消息',
+    bottomHelpMessage: '仅记录会只写日志；告警会发短暂提示；自动撤回会直接尝试撤回原图消息。兼容值 warn 等同告警，ignore 等同仅记录。',
     componentProps: {
       options: [
         { label: '仅记录', value: 'record' },
         { label: '告警提示', value: 'alert' },
         { label: '自动撤回', value: 'recall' },
+        { label: '仅警告（按告警提示处理）', value: 'warn' },
+        { label: '不处置（按仅记录处理）', value: 'ignore' },
       ],
       placeholder: '请选择违规图片处理方式',
     },
@@ -3409,7 +3413,7 @@ const guobaSchema = [
     field: 'imageMonitor.duplicateWindowMs',
     label: '去重窗口',
     component: 'InputNumber',
-    bottomHelpMessage: '同一张图在这段时间内不重复分析，单位毫秒',
+    bottomHelpMessage: '同一张图在这段时间内不重复分析，单位毫秒；0 表示不去重，最大 3600000。',
     componentProps: {
       min: 0,
       max: 3600000,
@@ -3451,9 +3455,9 @@ const guobaSchema = [
   },
   {
     field: 'imageMonitor.riskThreshold',
-    label: '违规撤回阈值',
+    label: '违规处置阈值',
     component: 'Select',
-    bottomHelpMessage: '达到哪个风险等级后才视为违规并执行撤回',
+    bottomHelpMessage: '图片风险达到该等级后，按“违规图处理方式”执行记录、告警或撤回',
     componentProps: {
       options: [
         { label: '低风险', value: 'low' },

@@ -7,38 +7,89 @@ const root = process.cwd();
 const outputDir = path.join(root, 'temp', 'html', 'crystelf-plugin', 'api-image-runtime-visual');
 const token = 'crystelf-image-visual-token';
 
-async function startIsolatedConsole() {
-  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'crystelf-image-visual-'));
-  await fs.writeFile(path.join(dataDir, 'config.json'), `${JSON.stringify({
-    webConsole: true,
-    webConsoleToken: token,
-    webConsoleReadOnly: false,
-    webConsoleHost: '127.0.0.1',
-    webConsolePort: 27993,
-    webConsolePortAutoIncrement: true,
-  }, null, 2)}\n`, 'utf8');
-  const previousDataDir = process.env.CRYSTELF_DATA_DIR;
-  process.env.CRYSTELF_DATA_DIR = dataDir;
-  globalThis.logger = {
-    info: () => {},
-    warn: () => {},
-    error: (...args) => console.error(...args),
-    mark: () => {},
-  };
+async function loadIsolatedConsoleModules() {
   const ConfigControl = (await import('../lib/config/configControl.js')).default;
   const { startWebConsole, stopWebConsole } = await import('../lib/webConsole/server.js');
-  await ConfigControl.init();
-  const info = await startWebConsole();
-  return { dataDir, previousDataDir, ConfigControl, stopWebConsole, baseUrl: new URL(info.url) };
+  return { ConfigControl, startWebConsole, stopWebConsole };
+}
+
+async function startIsolatedConsole(loadModules = loadIsolatedConsoleModules) {
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'crystelf-image-visual-'));
+  const runtime = { dataDir, previousDataDir: process.env.CRYSTELF_DATA_DIR };
+  try {
+    await fs.writeFile(path.join(dataDir, 'config.json'), `${JSON.stringify({
+      webConsole: true,
+      webConsoleToken: token,
+      webConsoleReadOnly: false,
+      webConsoleHost: '127.0.0.1',
+      webConsolePort: 27993,
+      webConsolePortAutoIncrement: true,
+    }, null, 2)}\n`, 'utf8');
+    process.env.CRYSTELF_DATA_DIR = dataDir;
+    globalThis.logger = {
+      info: () => {},
+      warn: () => {},
+      error: (...args) => console.error(...args),
+      mark: () => {},
+    };
+    const { ConfigControl, startWebConsole, stopWebConsole } = await loadModules();
+    runtime.ConfigControl = ConfigControl;
+    runtime.stopWebConsole = stopWebConsole;
+    await ConfigControl.init();
+    const info = await startWebConsole();
+    if (!info?.url) throw new Error('隔离控制台启动失败，没有返回访问地址');
+    runtime.baseUrl = new URL(info.url);
+    return runtime;
+  } catch (error) {
+    try {
+      await stopIsolatedConsole(runtime);
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], `隔离控制台启动失败，且启动回滚失败：${cleanupError.message}`);
+    }
+    throw error;
+  }
 }
 
 async function stopIsolatedConsole(runtime) {
   if (!runtime) return;
-  await runtime.stopWebConsole().catch(() => {});
-  runtime.ConfigControl?.closeWatchers?.();
+  const errors = [];
+  try {
+    await runtime.stopWebConsole?.();
+  } catch (error) {
+    errors.push(`停止控制台失败：${error?.message || error}`);
+  }
+  try {
+    await runtime.ConfigControl?.closeWatchers?.();
+  } catch (error) {
+    errors.push(`关闭配置 watcher 失败：${error?.message || error}`);
+  }
   if (runtime.previousDataDir === undefined) delete process.env.CRYSTELF_DATA_DIR;
   else process.env.CRYSTELF_DATA_DIR = runtime.previousDataDir;
-  await fs.rm(runtime.dataDir, { recursive: true, force: true }).catch(() => {});
+  try {
+    await fs.rm(runtime.dataDir, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 200,
+    });
+  } catch (error) {
+    errors.push(`删除临时目录失败：${error?.message || error}`);
+  }
+  if (errors.length > 0) throw new Error(errors.join('；'));
+}
+
+async function withCleanupTimeout(task, timeoutMs, label) {
+  let timeoutTimer = null;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(task),
+      new Promise((_, reject) => {
+        timeoutTimer = setTimeout(() => reject(new Error(`${label}超时（${timeoutMs}ms）`)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timeoutTimer !== null) clearTimeout(timeoutTimer);
+  }
 }
 
 async function login(page, baseUrl) {
@@ -121,9 +172,10 @@ async function capture(page, baseUrl, profile) {
 
 async function main() {
   let runtime = null;
+  let results;
   try {
     runtime = await startIsolatedConsole();
-    const results = await withPuppeteerPage(async page => {
+    results = await withPuppeteerPage(async page => {
       await login(page, runtime.baseUrl);
       const profiles = [
         { label: '桌面', slug: 'desktop', viewport: { width: 1440, height: 960, deviceScaleFactor: 1 } },
@@ -132,15 +184,31 @@ async function main() {
       const output = [];
       for (const profile of profiles) output.push(await capture(page, runtime.baseUrl, profile));
       return output;
-    }, { idleCloseMs: 1000, maxConcurrentPages: 1 });
-    console.log(JSON.stringify({ ok: true, outputDir, results }, null, 2));
+    }, {
+      idleCloseMs: 1000,
+      maxConcurrentPages: 1,
+      launchOptions: { userDataDir: path.join(runtime.dataDir, 'chrome-profile') },
+    });
   } finally {
-    await closeSharedPuppeteerBrowser().catch(() => {});
-    await stopIsolatedConsole(runtime);
+    const cleanupErrors = [];
+    try {
+      await withCleanupTimeout(() => closeSharedPuppeteerBrowser(), 8000, '关闭共享浏览器');
+    } catch (error) {
+      cleanupErrors.push(error?.message || String(error));
+    }
+    try {
+      await withCleanupTimeout(() => stopIsolatedConsole(runtime), 10000, '停止隔离控制台');
+    } catch (error) {
+      cleanupErrors.push(error?.message || String(error));
+    }
+    if (cleanupErrors.length > 0) throw new Error(cleanupErrors.join('；'));
   }
+  console.log(JSON.stringify({ ok: true, outputDir, results }, null, 2));
 }
 
-main().catch(error => {
+main().then(() => {
+  process.exit(0);
+}).catch(error => {
   console.error(error?.message || error);
   process.exit(1);
 });

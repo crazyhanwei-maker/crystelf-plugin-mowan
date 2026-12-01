@@ -16,6 +16,8 @@ const logger = globalThis.logger || {
 logger.info(
   chalk.rgb(134, 142, 204)('灵晶初始化开始')
 );
+// 锅巴适配入口已移除：仅保留弃用备注，锅巴侧任何问题不再修复或提示。
+logger.warn('[crystelf-plugin] 不再支持锅巴，任何问题不做修复');
 
 await crystelfInit.CSH().then(() => logger.mark('[crystelf-plugin] crystelf-plugin 完成初始化'));
 

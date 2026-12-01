@@ -169,6 +169,18 @@
   max-width: 100%;
 }
 
+.api-settings-page .setting-help:has([data-clear-credential]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.api-settings-page input[data-clear-credential] {
+  width: 18px;
+  min-width: 18px;
+}
+
 .api-settings-page .preview-box,
 .api-settings-page .detail-box,
 .api-settings-page .setting-help,

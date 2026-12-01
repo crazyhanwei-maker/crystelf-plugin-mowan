@@ -792,16 +792,31 @@ async function main() {
     await readText('lib/webConsole/public/collection-center.js'),
     await readText('lib/webConsole/public/dependency-check.js'),
     await readText('lib/webConsole/public/help-diy.js'),
-    await readText('lib/webConsole/public/api-settings-utils.js'),
   ].join('\n');
+  const apiSettingsUtilsJs = await readText('lib/webConsole/public/api-settings-utils.js');
+  const apiSettingsFetchWrapperStart = apiSettingsUtilsJs.indexOf('async function fetchJson(');
+  const apiSettingsPostWrapperStart = apiSettingsUtilsJs.indexOf('async function postJson(');
+  const apiSettingsUtilsEnd = apiSettingsUtilsJs.indexOf('function $(');
+  const apiSettingsFetchWrapper = apiSettingsFetchWrapperStart >= 0 && apiSettingsPostWrapperStart > apiSettingsFetchWrapperStart
+    ? apiSettingsUtilsJs.slice(apiSettingsFetchWrapperStart, apiSettingsPostWrapperStart)
+    : '';
+  const apiSettingsPostWrapper = apiSettingsPostWrapperStart >= 0 && apiSettingsUtilsEnd > apiSettingsPostWrapperStart
+    ? apiSettingsUtilsJs.slice(apiSettingsPostWrapperStart, apiSettingsUtilsEnd)
+    : '';
   addCheck('web console shared request helper', includesAll(publicAuthJs, [
     'window.CrystelfRequest',
     'requestJson',
     'fetchJsonSafe',
     'downloadExport',
-  ]) && includesAll(sharedRequestConsumerScripts, [
+  ]) && includesAll(`${sharedRequestConsumerScripts}\n${apiSettingsUtilsJs}`, [
     'window.CrystelfRequest',
-  ]) && !/(?:async\s+function|function)\s+(?:fetchJson|postJson|fetchJsonSafe)\s*\(/.test(sharedRequestConsumerScripts));
+  ]) && !/(?:async\s+function|function)\s+(?:fetchJson|postJson|fetchJsonSafe)\s*\(/.test(sharedRequestConsumerScripts)
+    && includesAll(apiSettingsUtilsJs, [
+      'fetchJson: fetchJsonRequest',
+      'postJson: postJsonRequest',
+    ])
+    && includesAll(apiSettingsFetchWrapper, ['return await fetchJsonRequest(url, init);'])
+    && includesAll(apiSettingsPostWrapper, ['return await postJsonRequest(url, payload, init);']));
   addCheck('config save precheck UI', includesAll(settingsRoutes, [
     '/api/api-settings/precheck',
     '/api/plugin-settings/precheck',
@@ -907,7 +922,7 @@ async function main() {
   ]));
   addCheck('image monitor storage master switch', includesAll(apiSettingsHtml, [
     'imageMonitor-storageEnabled',
-    '只持久记录 MD5',
+    '识别成功后才记录 MD5',
   ]) && includesAll(apiSettingsFormJs, [
     'imageMonitor.storageEnabled',
     'syncImageMonitorStorageControls',
@@ -940,7 +955,7 @@ async function main() {
   ]) && includesAll(apiSettingsImageRuntimeTestJs, [
     'runImageRuntimeTest',
     '/api/api-settings/test-image-runtime',
-    'buildApiSettingsPayloadFromDraft',
+    'buildApiSettingsPatch',
   ]));
   addCheck('external api quality logger', includesAll(apiQualityLogger, [
     'logExternalApiUsage',
@@ -1704,7 +1719,10 @@ async function main() {
     'testApiTargetConnection',
   ]) && includesAll(apiSettingsConsole, [
     'createApiSettingsConsole',
-    'resolveSecretSaveValue',
+    'secretIntent',
+    'getValidatedApiSettingsSnapshot',
+    'updateMultipleConfigs',
+    'resolveImageRuntimeConfig',
     'precheckApiSettings',
     'testApiTargetConnection',
     'testImageMonitorApiConnection',

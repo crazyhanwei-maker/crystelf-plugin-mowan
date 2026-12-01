@@ -8,6 +8,7 @@ const root = process.cwd();
 const outputDir = path.join(root, 'temp', 'html', 'crystelf-plugin', 'webconsole-e2e');
 const pageTimeoutMs = Math.max(5000, Number(process.env.WEB_CONSOLE_E2E_TIMEOUT_MS || 18000) || 18000);
 const interactionTimeoutMs = Math.max(5000, Number(process.env.WEB_CONSOLE_E2E_INTERACTION_TIMEOUT_MS || 25000) || 25000);
+const remoteRouteTimeoutMs = Math.max(45000, pageTimeoutMs, Number(process.env.WEB_CONSOLE_E2E_REMOTE_TIMEOUT_MS || 45000) || 45000);
 const cliArgs = new Set(process.argv.slice(2));
 const shouldRunDesktop = !cliArgs.has('--mobile-only');
 const shouldRunMobile = !cliArgs.has('--desktop-only');
@@ -96,59 +97,90 @@ function shouldIgnoreFrontendErrorItem(error = {}) {
   return /Host key verification failed|Could not read from remote repository|known_hosts.*Permission denied|unable to access ['"]?https:\/\/gitee\.com\/.*(?:schannel|AcquireCredentialsHandle|SEC_E_NO_CREDENTIALS|SSL|TLS|credential)/i.test(message);
 }
 
-async function startIsolatedWebConsole() {
+function createIsolatedRemoteTransports() {
+  return {
+    versionRemote: async ({ localCommit, branch }) => ({
+      commit: localCommit,
+      ref: `refs/heads/${branch}`,
+    }),
+    versionChecker: {
+      isAncestor: async (ancestor, descendant) => ancestor === descendant,
+    },
+    fetch: async () => {
+      throw new Error('隔离 E2E 禁止访问远端 HTTP');
+    },
+    fetchText: async () => [
+      '# 群聊分析',
+      '- [group-insight](https://gitee.com/huifeidemangguo/group-insight.git) 隔离 E2E 同仓库去重条目',
+      '# 测试工具',
+      '- [e2e-plugin](https://gitee.com/crystelf-e2e/example-plugin.git) 隔离 E2E 目录条目',
+    ].join('\n'),
+  };
+}
+
+async function loadIsolatedWebConsoleModules() {
+  const ConfigControl = (await import('../lib/config/configControl.js')).default;
+  const { startWebConsole, stopWebConsole } = await import('../lib/webConsole/server.js');
+  return { ConfigControl, startWebConsole, stopWebConsole };
+}
+
+async function startIsolatedWebConsole(loadModules = loadIsolatedWebConsoleModules) {
   const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'crystelf-webconsole-e2e-'));
   const token = getIsolatedToken();
   const preferredPort = Math.min(65535, Math.max(1, Number(process.env.WEB_CONSOLE_E2E_PORT || 27992) || 27992));
-  const previousDataDir = process.env.CRYSTELF_DATA_DIR;
+  const runtime = { dataDir, previousDataDir: process.env.CRYSTELF_DATA_DIR, token };
 
-  await fs.writeFile(path.join(dataDir, 'config.json'), `${JSON.stringify({
-    webConsole: true,
-    webConsoleToken: token,
-    webConsoleReadOnly: false,
-    webConsoleExposeLogs: true,
-    webConsoleHost: '127.0.0.1',
-    webConsolePort: preferredPort,
-    webConsolePortAutoIncrement: true,
-  }, null, 2)}\n`, 'utf8');
+  try {
+    await fs.writeFile(path.join(dataDir, 'config.json'), `${JSON.stringify({
+      webConsole: true,
+      webConsoleToken: token,
+      webConsoleReadOnly: false,
+      webConsoleExposeLogs: true,
+      webConsoleHost: '127.0.0.1',
+      webConsolePort: preferredPort,
+      webConsolePortAutoIncrement: true,
+    }, null, 2)}\n`, 'utf8');
 
-  process.env.CRYSTELF_DATA_DIR = dataDir;
-  globalThis.logger = {
-    info: (...args) => console.log('[info]', ...args),
-    warn: (...args) => console.log('[warn]', ...args),
-    error: (...args) => console.error('[error]', ...args),
-    mark: (...args) => console.log('[mark]', ...args),
-  };
+    process.env.CRYSTELF_DATA_DIR = dataDir;
+    globalThis.logger = {
+      info: (...args) => console.log('[info]', ...args),
+      warn: (...args) => console.log('[warn]', ...args),
+      error: (...args) => console.error('[error]', ...args),
+      mark: (...args) => console.log('[mark]', ...args),
+    };
 
-  const ConfigControl = (await import('../lib/config/configControl.js')).default;
-  const { startWebConsole, stopWebConsole } = await import('../lib/webConsole/server.js');
-  await ConfigControl.init();
-  const info = await startWebConsole();
-  if (!info?.url) {
-    throw new Error('隔离控制台启动失败，没有返回访问地址');
+    const { ConfigControl, startWebConsole, stopWebConsole } = await loadModules();
+    runtime.ConfigControl = ConfigControl;
+    runtime.stopWebConsole = stopWebConsole;
+    await ConfigControl.init();
+    const info = await startWebConsole({ remoteTransports: createIsolatedRemoteTransports() });
+    if (!info?.url) {
+      throw new Error('隔离控制台启动失败，没有返回访问地址');
+    }
+    runtime.baseUrl = normalizeBaseUrl(info.url);
+    return runtime;
+  } catch (error) {
+    try {
+      await cleanupIsolatedWebConsole(runtime);
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], `隔离控制台启动失败，且启动回滚失败：${cleanupError.message}`);
+    }
+    throw error;
   }
-
-  return {
-    baseUrl: normalizeBaseUrl(info.url),
-    token,
-    dataDir,
-    previousDataDir,
-    ConfigControl,
-    stopWebConsole,
-  };
 }
 
 async function cleanupIsolatedWebConsole(isolated) {
   if (!isolated) return;
+  const errors = [];
   try {
     await isolated.stopWebConsole?.();
   } catch (error) {
-    logSkip(`隔离控制台关闭失败：${error.message}`);
+    errors.push(`隔离控制台关闭失败：${error.message}`);
   }
   try {
-    isolated.ConfigControl?.closeWatchers?.();
+    await isolated.ConfigControl?.closeWatchers?.();
   } catch (error) {
-    logSkip(`配置 watcher 关闭失败：${error.message}`);
+    errors.push(`配置 watcher 关闭失败：${error.message}`);
   }
   if (isolated.previousDataDir === undefined) {
     delete process.env.CRYSTELF_DATA_DIR;
@@ -156,10 +188,11 @@ async function cleanupIsolatedWebConsole(isolated) {
     process.env.CRYSTELF_DATA_DIR = isolated.previousDataDir;
   }
   try {
-    await fs.rm(isolated.dataDir, { recursive: true, force: true });
+    await fs.rm(isolated.dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   } catch (error) {
-    logSkip(`临时目录清理失败：${error.message}`);
+    errors.push(`临时目录清理失败：${error.message}`);
   }
+  if (errors.length > 0) throw new Error(errors.join('；'));
 }
 
 async function ensureLoggedIn(page, baseUrl, token) {
@@ -315,8 +348,35 @@ async function resetFrontendErrorCollector(page) {
   }).catch(() => {});
 }
 
+function isExpectedProviderModelsNotFoundError(error = {}) {
+  const expectedPath = '/api/agent-workbench/provider-models';
+  if (typeof error === 'string') {
+    const match = error.match(/^HTTP 404:\s+(\S+)$/);
+    if (!match) return false;
+    try {
+      const url = new URL(match[1]);
+      return url.pathname === expectedPath && !url.search;
+    } catch {
+      return false;
+    }
+  }
+  if (error?.kind !== 'request' || Number(error?.status) !== 404) return false;
+  try {
+    const url = new URL(String(error?.url || ''), 'https://fixture.invalid');
+    return url.pathname === expectedPath && !url.search;
+  } catch {
+    return false;
+  }
+}
+
+function removeExpectedProviderModelsNotFoundErrors(errors = [], startIndex = 0) {
+  for (let index = errors.length - 1; index >= Math.max(0, startIndex); index -= 1) {
+    if (isExpectedProviderModelsNotFoundError(errors[index])) errors.splice(index, 1);
+  }
+}
+
 async function readFrontendErrors(page) {
-  return await Promise.race([
+  const result = await Promise.race([
     page.evaluate(() => {
       const summary = window.CrystelfFrontendErrors?.getSummary?.() || { recentCount: 0, recentItems: [] };
       const recentItems = (summary.recentItems || []).slice(0, 8).map(error => ({
@@ -338,6 +398,8 @@ async function readFrontendErrors(page) {
     recentCount: 1,
     recentItems: [{ kind: 'e2e', message: error.message || String(error) }],
   }));
+  const recentItems = (result.recentItems || []).filter(error => !isExpectedProviderModelsNotFoundError(error));
+  return { ...result, recentItems, recentCount: recentItems.length };
 }
 
 // 本轮移动端修复的针对性断言：仅在窄屏（<=760px）生效，避免横屏误报。
@@ -2244,9 +2306,8 @@ async function runProviderModelsInteraction(page, runtimeErrors = []) {
   }
   await clickAndWait(page, '#agent-provider-models-close', 300);
   await setInputValue(page, '[data-manager-field="baseApi"]', '');
-  // 这条 404 是测试主动注入的，不该算作真实前端异常：清掉收集器与本次追加记录
-  await resetFrontendErrorCollector(page);
-  runtimeErrors.splice(injectedErrorIndex);
+  // 这条 404 是测试主动注入的：只移除精确预期项，保留同一时间窗口内的真实错误。
+  removeExpectedProviderModelsNotFoundErrors(runtimeErrors, injectedErrorIndex);
 
   // 全链路：指向本地假供应商 → 拉取 → 勾选 → 添加进草稿
   await withFakeModelProvider(async providerBase => {
@@ -3521,6 +3582,74 @@ async function inspectMobileFileChangeRows(page, baseUrl, runtimeErrors, profile
   return result;
 }
 
+function getRemoteRoutePath(pagePath = '') {
+  if (pagePath === '/index.html') return '/api/version/check';
+  if (pagePath === '/bot-plugins.html') return '/api/plugin-catalog';
+  return '';
+}
+
+async function waitForPageLoadingEnd(page, pagePath) {
+  await page.waitForFunction(targetPath => {
+    const hasVisibleLoadingState = () => Array.from(document.querySelectorAll('.web-console-state-loading'))
+      .some(element => element.getClientRects().length > 0);
+    if (targetPath === '/index.html') {
+      const refreshStatus = document.querySelector('#refresh-status')?.textContent?.trim() || '';
+      return /最近刷新：|刷新失败：/.test(refreshStatus) && !hasVisibleLoadingState();
+    }
+    if (targetPath === '/bot-plugins.html') {
+      const catalogStatus = document.querySelector('#plugin-catalog-status')?.textContent?.trim() || '';
+      const refreshButton = document.querySelector('#plugin-catalog-refresh-btn');
+      const catalogLoading = Array.from(document.querySelectorAll(
+        '#plugin-catalog-list .web-console-state-loading, #plugin-catalog-detail .web-console-state-loading',
+      )).some(element => element.getClientRects().length > 0);
+      return !catalogLoading
+        && !catalogStatus.includes('正在读取插件目录')
+        && refreshButton?.disabled === false;
+    }
+    return true;
+  }, { timeout: remoteRouteTimeoutMs }, pagePath);
+}
+
+function observeRemoteResponse(promise) {
+  // waitForResponse 会在导航失败或超时后拒绝；创建后立即观察，避免晚绑定产生 unhandled rejection。
+  return promise.then(
+    response => ({ response }),
+    error => ({ error }),
+  );
+}
+
+function assertRemotePayload(routePath, data) {
+  if (routePath === '/api/version/check') {
+    if (data?.success !== true || data?.status !== 'up_to_date') {
+      fail(`隔离版本检查应成功且 up_to_date：${JSON.stringify(data || {})}`);
+    }
+    if (typeof data.localCommit !== 'string' || !data.localCommit || data.remoteCommit !== data.localCommit) {
+      fail(`隔离版本检查 localCommit/remoteCommit 应一致：${JSON.stringify({
+        localCommit: data?.localCommit,
+        remoteCommit: data?.remoteCommit,
+      })}`);
+    }
+    return;
+  }
+  if (routePath !== '/api/plugin-catalog') return;
+  if (data?.success !== true || data?.sourceState?.remoteLoaded !== true || !Array.isArray(data.items)) {
+    fail(`隔离插件目录应成功加载远程源：${JSON.stringify(data?.sourceState || {})}`);
+  }
+  const seenRepos = new Set();
+  for (const item of data.items) {
+    const repo = String(item?.repo || '').trim().toLowerCase().replace(/\/+$/, '').replace(/\.git$/, '');
+    if (!repo) continue;
+    if (seenRepos.has(repo)) fail(`隔离插件目录仓库未去重：${repo}`);
+    seenRepos.add(repo);
+  }
+  if (!data.items.some(item => item?.id === 'group-insight')) {
+    fail('隔离插件目录缺少远程与内置合并后的 group-insight 条目');
+  }
+  if (!data.items.some(item => item?.id === 'e2e-plugin')) {
+    fail('隔离插件目录缺少远程目录条目 e2e-plugin');
+  }
+}
+
 async function inspectPage(page, baseUrl, item, runtimeErrors, options = {}) {
   const result = {
     label: item.label,
@@ -3534,10 +3663,38 @@ async function inspectPage(page, baseUrl, item, runtimeErrors, options = {}) {
   };
   const startedErrorIndex = runtimeErrors.length;
   const url = new URL(item.path, baseUrl).href;
+  const remoteRoutePath = getRemoteRoutePath(item.path);
+  const remoteResponsePromise = remoteRoutePath
+    ? observeRemoteResponse(page.waitForResponse(response => {
+      try {
+        const responseUrl = new URL(response.url());
+        return responseUrl.origin === baseUrl.origin
+          && responseUrl.pathname === remoteRoutePath
+          && response.request().method() === 'GET';
+      } catch {
+        return false;
+      }
+    }, { timeout: remoteRouteTimeoutMs }))
+    : null;
 
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: pageTimeoutMs });
   await page.waitForSelector('body', { timeout: pageTimeoutMs });
   await resetFrontendErrorCollector(page);
+  if (remoteResponsePromise) {
+    try {
+      const outcome = await remoteResponsePromise;
+      if (outcome.error) throw outcome.error;
+      const response = outcome.response;
+      if (!response.ok()) {
+        throw new Error(`HTTP ${response.status()}`);
+      }
+      const payload = await response.json().catch(() => null);
+      assertRemotePayload(remoteRoutePath, payload);
+      await waitForPageLoadingEnd(page, item.path);
+    } catch (error) {
+      result.errors.push(`${remoteRoutePath} 响应或加载状态等待失败：${error.message || String(error)}`);
+    }
+  }
   await new Promise(resolve => setTimeout(resolve, 1200));
 
   const expectedText = options.checkMobileLayout ? item.mobileText || item.text : item.text;
@@ -3703,8 +3860,38 @@ async function runBrowserE2e(baseUrl, token) {
   };
 }
 
+async function withCleanupTimeout(task, timeoutMs, label) {
+  let timeoutTimer = null;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(task),
+      new Promise((_, reject) => {
+        timeoutTimer = setTimeout(() => reject(new Error(`${label}超时（${timeoutMs}ms）`)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timeoutTimer !== null) clearTimeout(timeoutTimer);
+  }
+}
+
+async function cleanupE2eResources(isolated) {
+  const errors = [];
+  try {
+    await withCleanupTimeout(() => closeSharedPuppeteerBrowser(), 8000, '关闭共享浏览器');
+  } catch (error) {
+    errors.push(error?.message || String(error));
+  }
+  try {
+    await withCleanupTimeout(() => cleanupIsolatedWebConsole(isolated), 10000, '清理隔离控制台');
+  } catch (error) {
+    errors.push(error?.message || String(error));
+  }
+  if (errors.length > 0) throw new Error(errors.join('；'));
+}
+
 async function main() {
   let isolated = null;
+  let failure = null;
   const externalUrl = process.env.WEB_CONSOLE_E2E_URL || '';
   try {
     if (!shouldRunDesktop && !shouldRunMobile) {
@@ -3733,14 +3920,20 @@ async function main() {
     if (failed.length > 0) {
       process.exitCode = 1;
     }
+  } catch (error) {
+    failure = error;
+    process.exitCode = 1;
   } finally {
-    // Windows 上偶发 Chromium close 不返回，限制等待时间后继续清理，避免 CI/手动执行永久挂起
-    await Promise.race([
-      closeSharedPuppeteerBrowser().catch(() => {}),
-      new Promise(resolve => setTimeout(resolve, 8000)),
-    ]);
-    await cleanupIsolatedWebConsole(isolated).catch(() => {});
+    try {
+      await cleanupE2eResources(isolated);
+    } catch (cleanupError) {
+      if (failure) {
+        throw new AggregateError([failure, cleanupError], `E2E 失败，且清理失败：${cleanupError.message}`);
+      }
+      throw cleanupError;
+    }
   }
+  if (failure) throw failure;
   // 浏览器句柄可能残留导致事件循环不退出；报告已输出，显式结束进程
   process.exit(process.exitCode || 0);
 }

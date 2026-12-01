@@ -4,8 +4,16 @@ import crypto from 'crypto';
 import axios from 'axios';
 import OpenAI from 'openai';
 import ConfigControl from '../lib/config/configControl.js';
+import {
+  IMAGE_MONITOR_FIELD_DEFAULTS,
+  IMAGE_MONITOR_FIELD_LIMITS,
+  normalizeDuplicateWindowMs,
+  normalizeImageMonitorAnalysisTimeoutMs,
+  normalizeImageMonitorRiskThreshold,
+} from '../lib/config/configFieldRules.js';
 import { logAiUsage } from '../lib/ai/usageLogger.js';
-import { buildImageMonitorFallbackConfig, hasImageMonitorApiConfig } from '../lib/ai/apiFallback.js';
+import { buildImageMonitorFallbackConfig } from '../lib/ai/apiFallback.js';
+import { getImageMonitorReadiness } from '../lib/webConsole/groupManagementHealth.js';
 import {
   buildVirtualApiCircuitConfig,
   recordFallbackApiFailure,
@@ -15,14 +23,23 @@ import {
   shouldPreferFallbackApi,
 } from '../lib/ai/apiCircuitBreaker.js';
 import { buildAiUserAgentHeaders } from '../lib/ai/userAgent.js';
-import Message from '../lib/yunzai/message.js';
-import YunzaiUtils from '../lib/yunzai/utils.js';
+import Message, { isDeleteMsgSuccess } from '../lib/yunzai/message.js';
 import Path from '../constants/path.js';
 import { createPersistentMd5Store } from '../lib/imageMonitor/persistentMd5Store.js';
+import { appendJsonLineFile } from '../lib/imageMonitor/jsonlStore.js';
+import {
+  assertSafeRedirectProtocol,
+  createPinnedLookup,
+  downloadSafeRemoteImage,
+  resolveSafeRemoteUrl,
+} from '../lib/net/safeRemoteUrl.js';
 
-const imageMonitorRuntime = {
-  recentHashes: new Map(),
-};
+const MAX_IMAGE_DOWNLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_RECENT_HASHES = 2048;
+const HASH_PRUNE_INTERVAL_MS = 30000;
+const recentHashes = new Map();
+const inFlightHashes = new Set();
+let nextHashPruneAt = 0;
 
 const IMAGE_MONITOR_DIR = path.join(Path.config, 'image-monitor');
 const IMAGE_MONITOR_MEME_DIR = path.join(IMAGE_MONITOR_DIR, 'memes');
@@ -106,47 +123,163 @@ function ensureDir(dir) {
 }
 
 function appendJsonLine(filePath, payload) {
-  ensureDir(path.dirname(filePath));
-  fs.appendFileSync(filePath, `${JSON.stringify(payload, null, 0)}\n`, 'utf8');
+  // entryId 是跨日志重写/截断保持稳定的记录 ID；旧日志没有该字段时
+  // 控制台仍会回退到行号。
+  const entry = payload?.entryId ? payload : { ...payload, entryId: crypto.randomUUID() };
+  appendJsonLineFile(filePath, entry);
 }
 
 function normalizeRiskLevel(level = '') {
-  const normalized = String(level || '').trim().toLowerCase();
-  return ['none', 'low', 'medium', 'high'].includes(normalized) ? normalized : 'none';
+  const value = typeof level === 'string' ? level.trim().toLowerCase() : '';
+  return ['low', 'medium', 'high'].includes(value) ? value : 'none';
 }
 
 function riskReached(level = 'none', threshold = 'high') {
   const order = { none: 0, low: 1, medium: 2, high: 3 };
-  return (order[normalizeRiskLevel(level)] || 0) >= (order[normalizeRiskLevel(threshold)] || 3);
+  return order[normalizeRiskLevel(level)] >= order[normalizeImageMonitorRiskThreshold(threshold)];
 }
 
 function normalizeViolationAction(cfg = {}) {
   const action = String(cfg.violationAction || '').trim().toLowerCase();
+  // Web 控制台额外提供 warn/ignore，运行时分别按提示和静默记录处理。
+  if (action === 'warn') return 'alert';
+  if (action === 'ignore') return 'record';
   if (['record', 'alert', 'recall'].includes(action)) {
     return action;
   }
   return cfg.autoRecallViolation ? 'recall' : 'record';
 }
 
-async function extractImageUrls(e, maxImages = 3, monitorQuotedImages = true) {
-  const urls = [];
-  if (monitorQuotedImages && (e.source || e.reply_id) && typeof e.getReply === 'function') {
-    try {
-      const reply = await e.getReply();
-      const msgArr = Array.isArray(reply) ? reply : reply?.message || [];
-      msgArr.filter(item => item.type === 'image' && item.url).forEach(item => urls.push(item.url));
-    } catch {}
-  }
-  const directImages = await YunzaiUtils.getImages(e, maxImages, true);
-  if (Array.isArray(directImages)) {
-    directImages.forEach(url => urls.push(url));
-  }
-  return [...new Set(urls.filter(Boolean))].slice(0, maxImages);
+function hasSourceMessageId(value) {
+  return value !== undefined && value !== null && String(value).trim() !== '';
 }
 
-async function downloadImageBuffer(url, timeout = 30000) {
-  const response = await axios.get(url, { responseType: 'arraybuffer', timeout });
-  return Buffer.from(response.data);
+function firstSourceMessageId(...values) {
+  return values.find(hasSourceMessageId);
+}
+
+function resolveQuotedUserId(reply) {
+  return reply?.user_id ?? reply?.sender?.user_id ?? '';
+}
+
+async function extractImageSources(e, maxImages, monitorQuotedImages) {
+  const sources = new Map();
+  const collect = (message, source) => {
+    if (!Array.isArray(message)) return;
+    for (const segment of message) {
+      if (sources.size >= maxImages) break;
+      if (segment?.type !== 'image') continue;
+      const url = segment.url || segment.data?.url;
+      if (typeof url === 'string' && url.trim() && !sources.has(url.trim())) {
+        sources.set(url.trim(), { url: url.trim(), ...source });
+      }
+    }
+  };
+
+  // 当前消息先占名额，引用图片只补齐剩余位置；重复 URL 因此不会遮蔽当前来源。
+  collect(e.message, {
+    messageId: e.message_id,
+    source: 'current',
+    userId: e.user_id ?? '',
+  });
+
+  if (monitorQuotedImages && (e.source || e.reply_id)) {
+    try {
+      let reply;
+      if (typeof e.getReply === 'function') {
+        reply = await e.getReply();
+      } else {
+        const target = e.isGroup === false ? e.friend : e.group;
+        const cursor = e.isGroup === false ? e.source?.time : e.source?.seq;
+        if (cursor && typeof target?.getChatHistory === 'function') {
+          const history = await target.getChatHistory(cursor, 1);
+          reply = history?.at(-1);
+        }
+      }
+      const replyRecord = Array.isArray(reply) ? null : reply;
+      collect(Array.isArray(reply) ? reply : reply?.message, {
+        messageId: firstSourceMessageId(replyRecord?.message_id, e.reply_id),
+        source: 'quote',
+        userId: resolveQuotedUserId(replyRecord),
+      });
+    } catch {
+      // A missing quoted message must not prevent review of direct images.
+    }
+  }
+  return [...sources.values()];
+}
+
+export async function extractImageUrls(e, maxImages, monitorQuotedImages) {
+  return (await extractImageSources(e, maxImages, monitorQuotedImages))
+    .map(({ url, messageId, source }) => ({ url, messageId, source }));
+}
+
+async function downloadImageBuffer(url, timeout) {
+  const targetUrl = String(url || '').trim();
+  if (/^data:image\//i.test(targetUrl)) {
+    const result = await downloadSafeRemoteImage(targetUrl, {
+      timeoutMs: timeout,
+      maxBytes: MAX_IMAGE_DOWNLOAD_BYTES,
+    });
+    return result.buffer;
+  }
+  if (!/^https?:\/\//i.test(targetUrl)) {
+    throw new Error('图片下载只支持 HTTP(S) 或图片 data URL');
+  }
+
+  let currentUrl = targetUrl;
+  for (let redirectCount = 0; redirectCount <= 5; redirectCount += 1) {
+    // 每次跳转都重新解析并固定 DNS 结果；axios 的 lookup 使用固定地址，
+    // 避免校验后 axios 再次解析域名造成 DNS rebinding。DNS 与请求共用同一个超时。
+    const signal = AbortSignal.timeout(timeout);
+    const resolved = await resolveSafeRemoteUrl(currentUrl, { protocols: ['http:', 'https:'], signal });
+    let response;
+    try {
+      response = await axios.get(resolved.url, {
+        adapter: 'http',
+        responseType: 'arraybuffer',
+        maxContentLength: MAX_IMAGE_DOWNLOAD_BYTES,
+        timeout,
+        signal,
+        maxRedirects: 0,
+        validateStatus: () => true,
+        // 禁止环境代理，否则代理会重新解析域名，绕过 lookup 固定的地址。
+        proxy: false,
+        lookup: createPinnedLookup(resolved.addresses),
+      });
+    } catch (error) {
+      if (signal.aborted) throw new Error(`图片下载超时（${timeout}ms）`, { cause: error });
+      throw error;
+    }
+
+    const status = Number(response?.status || 0);
+    if ([301, 302, 303, 307, 308].includes(status)) {
+      const location = String(
+        response?.headers?.location || response?.headers?.get?.('location') || '',
+      ).trim();
+      if (!location) throw new Error('图片重定向缺少 Location');
+      if (redirectCount >= 5) throw new Error('图片重定向次数过多');
+      try {
+        const nextUrl = new URL(location, resolved.url).toString();
+        assertSafeRedirectProtocol(currentUrl, nextUrl);
+        currentUrl = nextUrl;
+      } catch (error) {
+        if (error?.code === 'REMOTE_URL_INSECURE_REDIRECT') throw error;
+        throw new Error('图片重定向目标无效');
+      }
+      continue;
+    }
+    if (status && (status < 200 || status >= 300)) {
+      throw new Error(`图片下载失败：HTTP ${status}`);
+    }
+
+    const data = response?.data;
+    if (!data?.byteLength || data.byteLength > MAX_IMAGE_DOWNLOAD_BYTES) {
+      throw new Error('图片下载为空或超过 10 MiB 上限');
+    }
+    return Buffer.isBuffer(data) ? data : Buffer.from(data);
+  }
+  throw new Error('图片重定向次数过多');
 }
 
 function detectImageExtension(buffer, sourceUrl = '') {
@@ -176,11 +309,22 @@ function calcBufferMd5(buffer) {
 }
 
 function sanitizeFolderName(name = '') {
-  return String(name || '')
+  const normalized = String(name || '')
     .trim()
-    .replace(/[\\/:*?"<>|]/g, '_')
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g, '_')
     .replace(/\s+/g, ' ')
-    .slice(0, 40);
+    .trim()
+    // "." / ".." 以及 Windows 会静默去掉的结尾点/空格都不能作为目录名。
+    .replace(/^\.+$/, '')
+    .replace(/[. ]+$/g, '')
+    .trim()
+    .slice(0, 40)
+    .trim();
+  // Windows 设备名即使带扩展名也不能作为目录名；加前缀避免保存失败。
+  if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(normalized)) {
+    return `_${normalized}`.slice(0, 40);
+  }
+  return normalized;
 }
 
 function normalizeMemeEmotion(value = '') {
@@ -265,14 +409,51 @@ function shouldSaveMemeImageByFilter(cfg = {}, analysis = {}, character = '') {
   return { matched: false, reason: 'filter_not_matched' };
 }
 
-function shouldSkipHash(hash, windowMs) {
-  const now = Date.now();
-  const last = imageMonitorRuntime.recentHashes.get(hash) || 0;
-  if (now - last < windowMs) {
-    return true;
+function readNumericSetting(value) {
+  if (typeof value === 'number' || (typeof value === 'string' && value.trim())) return Number(value);
+  return NaN;
+}
+
+function normalizeMaxImages(value) {
+  const { min, max } = IMAGE_MONITOR_FIELD_LIMITS.maxImagesPerMessage;
+  const count = readNumericSetting(value);
+  return Number.isFinite(count) && count > 0 ? Math.min(max, Math.max(min, Math.round(count))) : 3;
+}
+
+function normalizeTemperature(value) {
+  const { min, max } = IMAGE_MONITOR_FIELD_LIMITS.temperature;
+  const temperature = readNumericSetting(value);
+  return Number.isFinite(temperature)
+    ? Math.round(Math.min(max, Math.max(min, temperature)) * 100) / 100
+    : IMAGE_MONITOR_FIELD_DEFAULTS.temperature;
+}
+
+function isRecentHash(hash, windowMs) {
+  const now = performance.now();
+  if (now >= nextHashPruneAt) {
+    for (const [key, entry] of recentHashes) {
+      if (entry.expiresAt <= now) recentHashes.delete(key);
+    }
+    nextHashPruneAt = now + HASH_PRUNE_INTERVAL_MS;
   }
-  imageMonitorRuntime.recentHashes.set(hash, now);
-  return false;
+  if (windowMs <= 0) return false;
+  const entry = recentHashes.get(hash);
+  if (!entry) return false;
+  if (entry.expiresAt <= now) {
+    recentHashes.delete(hash);
+    return false;
+  }
+  return now - entry.completedAt < windowMs;
+}
+
+function rememberSuccessfulHash(hash, windowMs) {
+  if (windowMs <= 0) return;
+  const completedAt = performance.now();
+  recentHashes.delete(hash);
+  recentHashes.set(hash, { completedAt, expiresAt: completedAt + windowMs });
+  if (recentHashes.size > MAX_RECENT_HASHES) {
+    recentHashes.delete(recentHashes.keys().next().value);
+  }
 }
 
 function saveReviewImage(buffer, hash, e, sourceUrl, cfg = {}) {
@@ -284,7 +465,7 @@ function saveReviewImage(buffer, hash, e, sourceUrl, cfg = {}) {
   }
   try {
     const date = new Date().toISOString().slice(0, 10);
-    const groupId = sanitizeFolderName(String(e.group_id || 'unknown'));
+    const groupId = sanitizeFolderName(String(e.group_id || 'unknown')) || 'unknown';
     const ext = detectImageExtension(buffer, sourceUrl);
     const saveDir = path.join(IMAGE_MONITOR_REVIEW_IMAGE_DIR, date, groupId);
     ensureDir(saveDir);
@@ -307,7 +488,7 @@ function saveReviewImage(buffer, hash, e, sourceUrl, cfg = {}) {
 }
 
 async function analyzeImageWithVisionModel(cfg, imageUrl) {
-  const timeout = Number(cfg.analysisTimeoutMs) > 0 ? Number(cfg.analysisTimeoutMs) : 30000;
+  const timeout = normalizeImageMonitorAnalysisTimeoutMs(readNumericSetting(cfg.analysisTimeoutMs));
   const aiConfig = ConfigControl.get('ai') || {};
   const requestConfig = {
     ...aiConfig,
@@ -323,7 +504,7 @@ async function analyzeImageWithVisionModel(cfg, imageUrl) {
   const startedAt = Date.now();
   const completion = await client.chat.completions.create({
     model: cfg.model,
-    temperature: Number(cfg.temperature ?? 0.1),
+    temperature: normalizeTemperature(cfg.temperature),
     messages: [{
       role: 'user',
       content: [
@@ -334,11 +515,15 @@ async function analyzeImageWithVisionModel(cfg, imageUrl) {
     stream: false,
   });
   const usage = completion?.usage;
-  const content = completion?.choices?.[0]?.message?.content || '{}';
-  const jsonText = String(content).match(/\{[\s\S]*\}/)?.[0] || '{}';
+  const content = completion?.choices?.[0]?.message?.content;
+  const jsonText = String(content || '').match(/\{[\s\S]*\}/)?.[0];
+  if (!jsonText) throw new Error('图片识别接口未返回 JSON 结果');
   const parsed = JSON.parse(jsonText);
+  if (typeof parsed.isMeme !== 'boolean' && parsed.riskLevel === undefined) {
+    throw new Error('图片识别结果缺少表情包或风险判定');
+  }
   return {
-    isMeme: Boolean(parsed.isMeme),
+    isMeme: parsed.isMeme === true,
     memeCharacter: String(parsed.memeCharacter || '').trim(),
     memeEmotion: normalizeMemeEmotion(parsed.memeEmotion),
     memeTags: Array.isArray(parsed.memeTags) ? parsed.memeTags.map(item => String(item).trim()).filter(Boolean).slice(0, 12) : [],
@@ -351,9 +536,8 @@ async function analyzeImageWithVisionModel(cfg, imageUrl) {
   };
 }
 
-async function analyzeImageWithVisionFallback(cfg, imageUrl) {
+async function analyzeImageWithVisionFallback(cfg, fallbackConfig, imageUrl) {
   const scene = 'image_monitor_review';
-  const fallbackConfig = buildImageMonitorFallbackConfig(cfg);
   const circuitConfig = buildVirtualApiCircuitConfig(cfg, fallbackConfig, 'image_monitor');
   const preferFallback = shouldPreferFallbackApi(circuitConfig, scene);
 
@@ -405,7 +589,7 @@ async function analyzeImageWithVisionFallback(cfg, imageUrl) {
   }
 }
 
-function saveMemeImage(buffer, hash, analysis, e, sourceUrl, cfg = {}) {
+function saveMemeImage(buffer, hash, analysis, e, source, sourceUrl, cfg = {}) {
   const character = resolveMemeCharacter(analysis);
   const emotion = resolveMemeEmotion(analysis);
   const keywords = resolveMemeKeywords(analysis, character);
@@ -422,41 +606,46 @@ function saveMemeImage(buffer, hash, analysis, e, sourceUrl, cfg = {}) {
     return { saved: false, character, emotion, keywords, reason: filterResult.reason };
   }
   
-  const emotionDir = path.join(IMAGE_MONITOR_MEME_DIR, character, emotion);
-  ensureDir(emotionDir);
-  const ext = detectImageExtension(buffer, sourceUrl);
-  const fileName = `${character}-${emotion}-${hash.slice(0, 12)}.${ext}`;
-  const filePath = path.join(emotionDir, fileName);
-  fs.writeFileSync(filePath, buffer);
-  appendJsonLine(IMAGE_MONITOR_INDEX, {
-    savedAt: new Date().toISOString(),
-    character,
-    emotion,
-    folder: character,
-    relativeDir: path.join(character, emotion).replace(/\\/g, '/'),
-    fileName,
-    filePath,
-    hash,
-    groupId: String(e.group_id || ''),
-    userId: String(e.user_id || ''),
-    messageId: String(e.message_id || ''),
-    sourceUrl,
-    memeTags: [character, ...((analysis.memeTags || []).filter(item => String(item).trim() && String(item).trim() !== character))],
-    keywords,
-    summary: analysis.summary,
-  });
-  return { saved: true, character, emotion, keywords, filePath, fileName, reason: 'saved' };
+  try {
+    const emotionDir = path.join(IMAGE_MONITOR_MEME_DIR, character, emotion);
+    ensureDir(emotionDir);
+    const ext = detectImageExtension(buffer, sourceUrl);
+    const fileName = `${character}-${emotion}-${hash.slice(0, 12)}.${ext}`;
+    const filePath = path.join(emotionDir, fileName);
+    fs.writeFileSync(filePath, buffer);
+    appendJsonLine(IMAGE_MONITOR_INDEX, {
+      savedAt: new Date().toISOString(),
+      character,
+      emotion,
+      folder: character,
+      relativeDir: path.join(character, emotion).replace(/\\/g, '/'),
+      fileName,
+      filePath,
+      hash,
+      groupId: String(e.group_id || ''),
+      userId: String(source.userId ?? ''),
+      messageId: String(source.messageId ?? ''),
+      imageSource: source.source,
+      sourceUrl,
+      memeTags: [character, ...((analysis.memeTags || []).filter(item => String(item).trim() && String(item).trim() !== character))],
+      keywords,
+      summary: analysis.summary,
+    });
+    return { saved: true, character, emotion, keywords, filePath, fileName, reason: 'saved' };
+  } catch (error) {
+    const message = String(error?.message || error || 'save_failed');
+    logger.warn(`[image-monitor] 保存表情包失败: ${message}`);
+    return { saved: false, character, emotion, keywords, reason: 'save_failed', error: message };
+  }
 }
 
 async function processImageMonitor(e) {
   const mainConfig = ConfigControl.get('config') || {};
   const monitorConfig = ConfigControl.get('imageMonitor') || {};
-  if (!mainConfig.imageMonitor || !monitorConfig.enabled) {
-    return false;
-  }
-  if (!hasImageMonitorApiConfig(monitorConfig) && !buildImageMonitorFallbackConfig(monitorConfig)) {
-    return false;
-  }
+  const readiness = getImageMonitorReadiness({ config: mainConfig, imageMonitor: monitorConfig });
+  if (!readiness.ready) return false;
+  const primaryReady = readiness.providerRole === 'primary';
+  const fallbackConfig = readiness.fallbackReady ? buildImageMonitorFallbackConfig(monitorConfig) : null;
   const groupId = String(e.group_id || '');
   if (Array.isArray(monitorConfig.allowedGroups) && monitorConfig.allowedGroups.length > 0 && !monitorConfig.allowedGroups.map(String).includes(groupId)) {
     return false;
@@ -464,46 +653,59 @@ async function processImageMonitor(e) {
   if (Array.isArray(monitorConfig.blockedGroups) && monitorConfig.blockedGroups.map(String).includes(groupId)) {
     return false;
   }
-  const imageUrls = await extractImageUrls(e, Math.max(1, Number(monitorConfig.maxImagesPerMessage || 3)), monitorConfig.monitorQuotedImages !== false);
-  if (!imageUrls.length) {
+  const imageSources = await extractImageSources(e, normalizeMaxImages(monitorConfig.maxImagesPerMessage), monitorConfig.monitorQuotedImages !== false);
+  if (!imageSources.length) {
     return false;
   }
   const violationAction = normalizeViolationAction(monitorConfig);
+  const timeout = normalizeImageMonitorAnalysisTimeoutMs(readNumericSetting(monitorConfig.analysisTimeoutMs));
+  const duplicateWindowMs = normalizeDuplicateWindowMs(readNumericSetting(monitorConfig.duplicateWindowMs));
+  const storageEnabled = monitorConfig.storageEnabled === true;
+  // 持久化去重不受短窗口开关影响。进行中的审核不参与缓存清理或淘汰。
+  const trackInFlight = duplicateWindowMs > 0 || !storageEnabled;
   let failureNotified = false;
-  for (const imageUrl of imageUrls) {
+  const recallResults = new Map();
+  for (const source of imageSources) {
+    const { url: imageUrl } = source;
+    const sourceUserId = String(source.userId ?? '');
     let hash = '';
     let md5 = '';
+    let recallError = '';
     let reviewSaveResult = { saved: false, reason: 'not_downloaded' };
     try {
-      const buffer = await downloadImageBuffer(imageUrl, Math.max(1000, Number(monitorConfig.analysisTimeoutMs || 30000)));
+      const buffer = await downloadImageBuffer(imageUrl, timeout);
       hash = calcBufferHash(buffer);
       md5 = calcBufferMd5(buffer);
-      const storageEnabled = monitorConfig.storageEnabled === true;
-      if (!storageEnabled && persistentMd5Store.has(md5)) {
+      if ((!storageEnabled && persistentMd5Store.has(md5)) || isRecentHash(hash, duplicateWindowMs)) {
         continue;
       }
-      if (shouldSkipHash(hash, Math.max(0, Number(monitorConfig.duplicateWindowMs || 300000)))) {
-        continue;
+      if (trackInFlight && inFlightHashes.has(hash)) continue;
+      if (trackInFlight) inFlightHashes.add(hash);
+      let analysis;
+      try {
+        reviewSaveResult = saveReviewImage(buffer, hash, e, imageUrl, monitorConfig);
+        analysis = primaryReady
+          ? await analyzeImageWithVisionFallback(monitorConfig, fallbackConfig, imageUrl)
+          : {
+              ...(await analyzeImageWithVisionModel(fallbackConfig, imageUrl)),
+              usedFallback: true,
+              usedConfig: fallbackConfig,
+            };
+        // 识别成功后才记录哈希，否则失败或超时的图片可以重新审核。
+        rememberSuccessfulHash(hash, duplicateWindowMs);
+        if (!storageEnabled) persistentMd5Store.add(md5);
+      } finally {
+        if (trackInFlight) inFlightHashes.delete(hash);
       }
-      if (!storageEnabled) persistentMd5Store.add(md5);
-      reviewSaveResult = saveReviewImage(buffer, hash, e, imageUrl, monitorConfig);
-      const fallbackOnlyConfig = buildImageMonitorFallbackConfig(monitorConfig);
-      const analysis = hasImageMonitorApiConfig(monitorConfig)
-        ? await analyzeImageWithVisionFallback(monitorConfig, imageUrl)
-        : {
-            ...(await analyzeImageWithVisionModel(fallbackOnlyConfig, imageUrl)),
-            usedFallback: true,
-            usedConfig: fallbackOnlyConfig,
-          };
       const usedMonitorConfig = analysis.usedConfig || monitorConfig;
       await logAiUsage({
         stage: 'success',
         scene: analysis.usedFallback ? 'image_monitor_review_fallback' : 'image_monitor_review',
         model: usedMonitorConfig.model,
         provider: 'openai-compatible',
-        sessionId: groupId ? `group:${groupId}` : `user:${String(e.user_id || 'unknown')}`,
+        sessionId: groupId ? `group:${groupId}` : `user:${sourceUserId || 'unknown'}`,
         groupId,
-        userId: String(e.user_id || ''),
+        userId: sourceUserId,
         messageCount: 1,
         elapsedMs: analysis.elapsedMs,
         responsePreview: analysis.summary || JSON.stringify(analysis.raw || {}),
@@ -518,9 +720,9 @@ async function processImageMonitor(e) {
         keywords: resolveMemeKeywords(analysis),
         reason: 'not_meme',
       };
-      if (analysis.isMeme && monitorConfig.storageEnabled === true && monitorConfig.saveMemeImages === true) {
-        memeSaveResult = saveMemeImage(buffer, hash, analysis, e, imageUrl, monitorConfig);
-      } else if (analysis.isMeme) {
+      if (analysis.isMeme === true && monitorConfig.storageEnabled === true && monitorConfig.saveMemeImages === true) {
+        memeSaveResult = saveMemeImage(buffer, hash, analysis, e, source, imageUrl, monitorConfig);
+      } else if (analysis.isMeme === true) {
         const disabledCharacter = resolveMemeCharacter(analysis);
         memeSaveResult = {
           saved: false,
@@ -530,10 +732,33 @@ async function processImageMonitor(e) {
           reason: monitorConfig.storageEnabled === true ? 'save_disabled' : 'storage_disabled',
         };
       }
-      if (riskReached(analysis.riskLevel, monitorConfig.riskThreshold || 'high')) {
+      if (riskReached(analysis.riskLevel, monitorConfig.riskThreshold)) {
         if (violationAction === 'recall') {
-          await Message.deleteMsg(e, e.message_id);
-          recalled = true;
+          if (!hasSourceMessageId(source.messageId)) {
+            recallError = 'missing_source_message_id';
+            logger.warn(`[image-monitor] missing_source_message_id: source=${source.source} group=${groupId} imageUrl=${imageUrl}`);
+          } else {
+            const messageIdKey = String(source.messageId);
+            let recallResult = recallResults.get(messageIdKey);
+            if (!recallResult) {
+              recallResult = { recalled: false, recallError: '' };
+              recallResults.set(messageIdKey, recallResult);
+              try {
+                const response = await Message.deleteMsg(e, source.messageId);
+                if (isDeleteMsgSuccess(response)) {
+                  recallResult.recalled = true;
+                } else {
+                  recallResult.recallError = 'recall_failed';
+                  logger.warn(`[image-monitor] recall_failed: messageId=${messageIdKey} source=${source.source} group=${groupId}`);
+                }
+              } catch (error) {
+                recallResult.recallError = String(error?.message || error || 'recall_failed');
+                logger.warn(`[image-monitor] 撤回消息失败: messageId=${messageIdKey} source=${source.source} group=${groupId} error=${recallResult.recallError}`);
+              }
+            }
+            recalled = recallResult.recalled;
+            recallError = recallResult.recallError;
+          }
         } else if (violationAction === 'alert') {
           alerted = true;
           await e.reply(`图片监控提示：检测到疑似违规图片，风险等级 ${analysis.riskLevel}。`, false, { recallMsg: 20 });
@@ -544,8 +769,9 @@ async function processImageMonitor(e) {
         hash,
         md5,
         groupId,
-        userId: String(e.user_id || ''),
-        messageId: String(e.message_id || ''),
+        userId: sourceUserId,
+        messageId: String(source.messageId ?? ''),
+        imageSource: source.source,
         imageUrl,
         reviewFilePath: reviewSaveResult.filePath || '',
         reviewFileName: reviewSaveResult.fileName || '',
@@ -559,6 +785,7 @@ async function processImageMonitor(e) {
         memeKeywords: memeSaveResult.keywords || [],
         memeSaved: memeSaveResult.saved === true,
         memeSaveReason: memeSaveResult.reason || '',
+        memeSaveError: memeSaveResult.error || '',
         memeFilePath: memeSaveResult.filePath || '',
         memeFileName: memeSaveResult.fileName || '',
         riskLevel: analysis.riskLevel,
@@ -567,6 +794,7 @@ async function processImageMonitor(e) {
         violationAction,
         alerted,
         recalled,
+        recallError,
       });
     } catch (error) {
       await logAiUsage({
@@ -574,9 +802,9 @@ async function processImageMonitor(e) {
         scene: 'image_monitor_review',
         model: monitorConfig.model,
         provider: 'openai-compatible',
-        sessionId: groupId ? `group:${groupId}` : `user:${String(e.user_id || 'unknown')}`,
+        sessionId: groupId ? `group:${groupId}` : `user:${sourceUserId || 'unknown'}`,
         groupId,
-        userId: String(e.user_id || ''),
+        userId: sourceUserId,
         messageCount: 1,
         error: error.message,
       });
@@ -585,8 +813,9 @@ async function processImageMonitor(e) {
         hash,
         md5,
         groupId,
-        userId: String(e.user_id || ''),
-        messageId: String(e.message_id || ''),
+        userId: sourceUserId,
+        messageId: String(source.messageId ?? ''),
+        imageSource: source.source,
         imageUrl,
         reviewFilePath: reviewSaveResult.filePath || '',
         reviewFileName: reviewSaveResult.fileName || '',

@@ -38,7 +38,13 @@
     </header>
     <div id="agent-global-status" class="agent-global-status hidden" role="status" aria-live="polite"></div>
     <section id="agent-storage-warnings" class="agent-storage-warnings hidden" role="alert" aria-live="assertive"></section>
-    <section id="agent-readonly-banner" class="agent-readonly-banner hidden" role="status" aria-live="polite"></section>
+    <section id="agent-recovery-banner" class="agent-recovery-banner hidden" role="alert" aria-live="assertive"></section>
+    <section id="agent-maintenance-banner" class="agent-recovery-banner agent-maintenance-banner hidden" role="alert" aria-live="assertive"></section>
+    <section id="agent-readonly-banner" class="agent-readonly-banner hidden" role="status" aria-live="polite">
+      <span id="agent-readonly-banner-text"></span>
+      <a id="agent-access-login" class="agent-mini-btn hidden" href="/login.html?redirect=%2Fagent-workbench.html">重新登录</a>
+      <button id="agent-access-retry" type="button" class="agent-mini-btn hidden">重试权限</button>
+    </section>
 
     <section class="agent-workbench-shell">
       <aside class="agent-session-sidebar" aria-label="Agent 会话列表">

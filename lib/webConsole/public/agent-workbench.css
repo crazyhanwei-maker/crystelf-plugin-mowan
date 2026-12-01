@@ -225,7 +225,42 @@
 
 .agent-storage-warnings.hidden { display: none; }
 
+/* 数据恢复失败是持久阻断态：不提供“知道了”关闭，必须人工处理或重启后自动复查 */
+.agent-recovery-banner {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 3px;
+  margin: 0 12px 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(220, 38, 38, 0.62);
+  border-radius: 9px;
+  background: rgba(220, 38, 38, 0.14);
+  color: var(--agent-text);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.agent-recovery-banner strong { color: #b91c1c; font-size: 12px; }
+
+.agent-recovery-banner span { color: var(--agent-text); opacity: 0.9; }
+
+.agent-recovery-banner.hidden { display: none; }
+
+/* 维护/关闭失败横幅：恢复横幅的样式复用，但重试按钮按内容宽度放置 */
+.agent-maintenance-banner button {
+  justify-self: start;
+  width: auto;
+  max-width: max-content;
+  padding: 7px 10px;
+}
+
+.agent-maintenance-banner.hidden { display: none; }
+
 .agent-readonly-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0 12px 8px;
   padding: 9px 12px;
   border: 1px solid rgba(245, 158, 11, 0.42);
@@ -234,6 +269,27 @@
   color: var(--agent-text);
   font-size: 11.5px;
   line-height: 1.5;
+}
+
+.agent-readonly-banner > span { flex: 1 1 auto; min-width: 0; }
+.agent-readonly-banner .agent-mini-btn {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  max-width: max-content;
+}
+
+/* styles.css 在窄屏给 .console-app-shell button:not(...) 设了 width:100%，特异性远高于
+   .agent-readonly-banner .agent-mini-btn；用 ID 选择器钉回内容宽度，避免“重试权限”撑满
+   一行、把横幅提示文字挤到不可读。 */
+body.agent-workbench-page .agent-readonly-banner #agent-access-retry,
+body.agent-workbench-page .agent-readonly-banner #agent-access-login {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  max-width: max-content;
+  padding: 7px 10px;
+  text-decoration: none;
 }
 
 .agent-readonly-banner.hidden { display: none; }
@@ -252,10 +308,25 @@ body.agent-readonly :is(
   #agent-native-command-form, #agent-worktree-create-form,
   #agent-native-git-checkout, #agent-native-git-create-branch,
   #agent-native-git-stage, #agent-native-git-unstage, #agent-native-git-commit,
+  #agent-zcode-session-save,
+  #agent-zcode-goal-save, #agent-zcode-goal-pause, #agent-zcode-goal-resume, #agent-zcode-goal-clear,
+  #agent-zcode-rewind-btn, #agent-zcode-fork-btn, #agent-zcode-mcp-manage,
+  #agent-mcp-add, #agent-mcp-save, #agent-mcp-editor-save, #agent-mcp-raw-apply,
   [data-plan-action], [data-session-action], [data-diff-restore],
   [data-pin-task], [data-archive-task], [data-edit-project], [data-new-project-task],
   [data-followup-action], [data-question-reply], [data-permission-reply],
-  [data-native-message-action], [data-opencode-runtime-close]
+  [data-native-message-action], [data-opencode-runtime-close],
+  [data-zcode-goal-action="pause"], [data-zcode-goal-action="resume"],
+  [data-zcode-checkpoint-action],
+  [data-zcode-workflow-delete], [data-zcode-workflow-move],
+  [data-zcode-permission-revoke],
+  [data-opencode-mcp-action="connect"], [data-opencode-mcp-action="auth"],
+  [data-opencode-mcp-action="authenticate"], [data-opencode-mcp-action="disconnect"],
+  [data-zcode-mcp-reconnect], [data-zcode-mcp-disconnect],
+  #agent-zcode-cleanup-btn, #agent-custom-workspace-add,
+  #agent-use-worktree, #agent-mobile-worktree,
+  .agent-desktop-worktree, .agent-mobile-worktree,
+  #agent-model-manager-save, [data-manager-model-fetch-btn], [data-manager-provider-test]
 ) {
   display: none !important;
 }
@@ -5138,6 +5209,23 @@ body.agent-settings-modal-open { overflow: hidden; }
     overflow: hidden;
     padding: 0;
     gap: 0;
+  }
+
+  /* 软键盘弹出时 visualViewport 高度小于 100dvh：把整页高度收到可视区，
+     输入区和底栏不再被键盘遮住；变量由 JS 写入，不支持时保留 100dvh 回退 */
+  body.agent-workbench-page.agent-keyboard-open {
+    height: var(--agent-visual-height, 100dvh);
+    min-height: 0;
+  }
+
+  body.agent-workbench-page.agent-keyboard-open.auth-ready .auth-guarded-content.page {
+    height: var(--agent-visual-height, 100dvh);
+    min-height: 0;
+  }
+
+  body.agent-workbench-page.agent-keyboard-open .agent-workbench-shell {
+    height: auto;
+    min-height: 0;
   }
 
   .agent-topbar {

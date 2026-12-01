@@ -661,7 +661,13 @@ async function checkAgentWorkbenchSlashCommands() {
   assert(routesSource.includes('\\/zcode-state') && consoleSource.includes('refreshZcodeSessionState') && consoleSource.includes('readZcodeSessionState'), 'ZCode 会话库刷新接口缺失');
   assert(script.includes('refreshZcodeSessionStateFromServer') && html.includes('id="agent-zcode-session-refresh"') && html.includes('id="agent-zcode-session-usage"'), '会话库刷新入口或累计用量展示缺失');
   assert(consoleSource.includes('function reportZcodeTurnUsage') && consoleSource.includes("scene: 'agent_task:zcode'"), 'ZCode Agent 用量没有写入 AI 用量日志');
-  assert(consoleSource.includes('readZcodeLastTurnUsage') && consoleSource.includes('reportZcodeTurnUsageWithFallback'), 'ZCode 失败/取消轮次的用量没有会话库兜底');
+  const zcodeRunner = consoleSource.slice(consoleSource.indexOf('async function runZcodeWorkbenchTask('), consoleSource.indexOf('async function runTask('));
+  const zcodeVerify = zcodeRunner.slice(zcodeRunner.indexOf("task.stage = 'verify'"));
+  const zcodeUsageFallback = zcodeVerify.indexOf('await loadMissingZcodeTurnUsage(');
+  const zcodeTerminalStatus = zcodeVerify.search(/task\.status = '(?:canceled|error|success)'/);
+  assert(zcodeRunner.includes("task.stage = 'verify'") && zcodeVerify.includes('readZcodeLastTurnUsage')
+    && zcodeUsageFallback >= 0 && zcodeUsageFallback < zcodeTerminalStatus,
+  'ZCode 失败/取消轮次应在发布终态前从会话库兜底读取用量');
   assert(consoleSource.includes('reportAgentTaskUsage(task, {') && consoleSource.includes('reportZcodeTurnUsage(task, {'), 'Agent 用量上报没有覆盖成功/失败收尾');
   assert(consoleSource.includes('result.usageReported') && consoleSource.includes('item.usageReported') && consoleSource.includes('_usageReported'), 'Agent 用量上报基线没有持久化');
   assert(routesSource.includes("req.method === 'POST'") && /const url = `[^`]+\/zcode-state`;\s*const result = await \(agentCanWrite\(\) \? agentPostJson\(url, \{\}\) : agentFetchJson\(url\)\)/.test(script), '会话库刷新没有改成 POST');
@@ -1071,8 +1077,8 @@ async function checkWebAgentDownloadToolSafety() {
   assert(!groupTools.some(tool => tool.name === 'download_web_file'), '网页 Agent 下载工具默认不应暴露');
   assert(!privateTools.some(tool => tool.name === 'download_web_file'), '网页 Agent 下载工具不应暴露给私聊');
   const registrySource = await fs.readFile(path.join(root, 'lib', 'ai', 'toolRegistry.js'), 'utf8');
-  assert(registrySource.includes('validateWebReadTargetUrl(rawTargetUrl)'), '网页 Agent 下载没有复用公网地址校验');
-  assert(registrySource.includes('maxRedirects: 0'), '网页 Agent 下载没有禁止不受控跳转');
+  assert(registrySource.includes('downloadSafeRemoteImage(targetUrl'), '网页 Agent 下载没有复用固定 DNS 的公网下载校验');
+  assert(registrySource.includes('maxRedirects: 3'), '网页 Agent 下载没有限制重定向并逐跳校验');
   assert(registrySource.includes('maxDownloadBytes'), '网页 Agent 下载没有大小限制');
   logPass('群聊网页 Agent 下载默认关闭且具备安全边界');
 }
@@ -2086,6 +2092,7 @@ async function checkArkAgentPlanImageRuntime() {
       }),
     });
     const generationTest = await apiSettingsConsole.testImageGenerationRuntime({
+      requestId: 'functional-smoke-generate',
       role: 'primary',
       operation: 'generate',
       prompt: '控制台文生图测试',
@@ -2096,6 +2103,7 @@ async function checkArkAgentPlanImageRuntime() {
     assert(generationConsoleRequest?.options?.headers?.Authorization === 'Bearer primary-image-key', '控制台文生图没有使用主接口密钥');
 
     const editTest = await apiSettingsConsole.testImageGenerationRuntime({
+      requestId: 'functional-smoke-edit',
       role: 'fallback',
       operation: 'edit',
       prompt: '控制台图生图测试',
@@ -2132,6 +2140,7 @@ async function checkArkAgentPlanImageRuntime() {
     let missingFallbackKeyRejected = false;
     try {
       await fallbackWithoutKeyConsole.testImageGenerationRuntime({
+        requestId: 'functional-smoke-missing-fallback-key',
         role: 'fallback',
         operation: 'generate',
         prompt: '备用密钥隔离测试',

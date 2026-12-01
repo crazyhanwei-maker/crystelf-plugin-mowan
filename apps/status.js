@@ -1,9 +1,11 @@
 import ConfigControl from '../lib/config/configControl.js';
 import Version from '../lib/system/version.js';
 import Path from '../constants/path.js';
+import { buildSearchFallbackConfig } from '../lib/ai/apiFallback.js';
 import { getLatestUsageEntrySync, getUsageOverviewSync } from '../lib/ai/usageLogger.js';
 import { getDailyImageUsageSummarySync } from '../lib/ai/imageUsageLogger.js';
 import { getPricingConfig } from '../lib/webConsole/webConsoleConfig.js';
+import { getImageMonitorReadiness } from '../lib/webConsole/groupManagementHealth.js';
 import { renderStatusImage } from '../lib/system/statusImageRenderer.js';
 import { resolveBotIdentity } from '../lib/system/botIdentity.js';
 import fs from 'fs';
@@ -200,8 +202,8 @@ function getConsoleWallpaperDataUrl() {
   return readFileDataUrl(bundledFile);
 }
 
-function getFeatureEntries() {
-  const cfg = ConfigControl.get('config') || {};
+function getFeatureEntries(allConfigs = {}) {
+  const cfg = allConfigs.config || {};
   return [
     ['AI', cfg.ai !== false],
     ['私聊AI', cfg.privateAi !== false],
@@ -210,7 +212,7 @@ function getFeatureEntries() {
     ['点歌', cfg.music !== false],
     ['RSS', cfg.rss !== false],
     ['戳一戳', cfg.poke !== false],
-    ['图片监控', cfg.imageMonitor !== false],
+    ['图片监控', cfg.imageMonitor === true && allConfigs.imageMonitor?.enabled === true],
     ['语音模型', cfg.voiceModel !== false],
     ['群管理', cfg.groupManagement !== false],
     ['头衔', cfg.groupTitle !== false],
@@ -224,7 +226,7 @@ function buildHealthItems(allConfigs = {}) {
   const coreConfig = allConfigs.coreConfig || {};
   const searchConfig = coreConfig.tools?.search || {};
   const ttsConfig = coreConfig.tools?.tts || {};
-  const imageMonitorConfig = allConfigs.imageMonitor || {};
+  const monitor = getImageMonitorReadiness(allConfigs);
 
   const chatModel = aiConfig.modelType || aiConfig.model || aiConfig.workingModel;
   const aiReady = Boolean(aiConfig.apiKey && aiConfig.baseApi && chatModel);
@@ -235,8 +237,14 @@ function buildHealthItems(allConfigs = {}) {
       ? Boolean(imageConfig.jimengApiUrl)
       : Boolean((imageConfig.apiKey || aiConfig.apiKey) && (imageConfig.baseApi || aiConfig.baseApi) && imageConfig.model);
   const ttsReady = ttsConfig.enabled !== false && Boolean(ttsConfig.apiUrl);
-  const searchReady = searchConfig.enabled !== false && Boolean(searchConfig.apiUrl);
-  const monitorReady = imageMonitorConfig.enabled !== false && Boolean(imageMonitorConfig.apiBase && imageMonitorConfig.apiKey && imageMonitorConfig.model);
+  const searchEnabled = searchConfig.enabled === true;
+  const deepSeekSearch = String(searchConfig.apiMode || '').trim().toLowerCase() === 'deepseek';
+  const searchConfigured = deepSeekSearch
+    ? Boolean(String(searchConfig.deepseek?.baseUrl || '').trim().replace(/\/+$/, ''))
+    : Boolean(String(searchConfig.apiUrl || '').trim()
+      || buildSearchFallbackConfig(searchConfig, 'search')
+      || searchConfig.openReach?.enabled === true);
+  const searchReady = searchEnabled && searchConfigured;
 
   return [
     {
@@ -261,8 +269,10 @@ function buildHealthItems(allConfigs = {}) {
     },
     {
       label: '图片监控',
-      tone: monitorReady ? 'success' : 'warn',
-      detail: monitorReady ? `${imageMonitorConfig.model || '视觉模型'} 已配置` : '未启用或未完整配置',
+      tone: monitor.ready ? 'success' : 'warn',
+      detail: monitor.ready
+        ? `${monitor.providerRole === 'fallback' ? '备用模型 ' : ''}${monitor.model} 已配置`
+        : (!monitor.mainEnabled || !monitor.monitorEnabled ? '未启用' : '未完整配置'),
     },
     {
       label: '控制台',
@@ -611,7 +621,7 @@ async function buildStatusData(e = {}) {
     botName,
     avatarText: botIdentity.avatarText,
     avatarUrl: botIdentity.avatarUrl,
-    features: getFeatureEntries(),
+    features: getFeatureEntries(allConfigs),
   };
 
   data.alerts = buildAlerts({ memoryPercent, heapPercent, usage, imageUsage, health, disks, swap, diskIo });
@@ -638,7 +648,7 @@ async function buildStatusData(e = {}) {
     `接口健康：${health.map(item => `${item.label}:${item.tone === 'success' ? '正常' : '检查'}`).join(' / ')}`,
     `告警：${data.alerts.map(item => item.text).join('；')}`,
     `控制台：${getWebConsoleText()}`,
-    `功能：${getFeatureEntries().map(([name, enabled]) => `${name}:${enabled ? '开' : '关'}`).join(' / ')}`,
+    `功能：${getFeatureEntries(allConfigs).map(([name, enabled]) => `${name}:${enabled ? '开' : '关'}`).join(' / ')}`,
     `时间：${data.generatedAt}`,
   ];
 
@@ -680,4 +690,4 @@ export class CrystelfStatus extends plugin {
   }
 }
 
-export { buildStatusData, buildStatusText };
+export { buildHealthItems, buildStatusData, buildStatusText };
