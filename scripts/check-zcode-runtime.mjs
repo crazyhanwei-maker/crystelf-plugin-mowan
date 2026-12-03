@@ -404,6 +404,28 @@ async function main() {
     assert.equal(config.config.defaultModelSelection.providerId, custom.providerId);
     assert.equal(config.config.defaultModelSelection.modelId, 'their-model');
   });
+  check('选中模型不在渠道模型列表时补入 Registry 成员', () => {
+    const provider = {
+      name: '友商 B', baseApi: 'https://c.example.com', apiKey: 'sk-c', models: ['other-model'],
+    };
+    const config = zcode.buildZcodeConfig(aiConfig, 'selected-model', {
+      requestedProviderId: '友商 B',
+      modelProviders: [provider],
+    });
+    const custom = config.config.providerConfigRules.providerRules.find(item => item.providerId.startsWith('custom-'));
+    assert.ok(custom, '选中渠道没有写入 providerRules');
+    assert.ok(custom.config.personalModelIds.includes('selected-model'), '选中模型没有补入渠道成员列表');
+    assert.ok(config.config.modelConfigRules.manualProviderModelRules.some(rule => rule.modelId === 'selected-model'),
+      '选中模型缺少 manual 规则');
+    // 渠道刚添加、模型列表为空时也要能启动当前选型
+    const emptyModels = zcode.buildZcodeConfig(aiConfig, 'selected-model', {
+      requestedProviderId: '友商 B',
+      modelProviders: [{ ...provider, models: [] }],
+    });
+    const emptyCustom = emptyModels.config.providerConfigRules.providerRules.find(item => item.providerId.startsWith('custom-'));
+    assert.ok(emptyCustom, '模型列表为空的选中渠道被丢弃');
+    assert.ok(emptyCustom.config.personalModelIds.includes('selected-model'), '空模型列表没有补入当前选型');
+  });
   check('manual 模型规则恒在且字段完整（decode 必填项）', () => {
     const withRule = zcode.buildZcodeConfig(aiConfig, 'm', { vision: true, contextWindow: 200000, maxOutputTokens: 32000 });
     const [manual] = withRule.config.modelConfigRules.manualProviderModelRules;
