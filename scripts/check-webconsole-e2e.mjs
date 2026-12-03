@@ -3520,6 +3520,8 @@ async function inspectMobileFileChangeRows(page, baseUrl, runtimeErrors, profile
       const files = [
         { path: 'lib/webConsole/public/agent-workbench.js', additions: 120, deletions: 8 },
         { path: 'lib/webConsole/agentWorkbenchConsole.js', additions: 45, deletions: 3 },
+        // 超长无空格文件名：移动端必须单行省略，不能把卡片/页面撑出横向滚动
+        { path: 'lib/非常长的目录名称/这是一个特别长的文件名称用于验证移动端文件变更行不会突破卡片边框.js', additions: 7, deletions: 2 },
       ];
       const rows = files.map(file => {
         const name = file.path.split('/').pop();
@@ -3531,7 +3533,7 @@ async function inspectMobileFileChangeRows(page, baseUrl, runtimeErrors, profile
           <span class="agent-file-change-actions"><button type="button">审查</button><button type="button">打开</button></span></div>`;
       }).join('');
       document.querySelector('#agent-output').innerHTML = `<article class="agent-message agent-message-agent"><div class="agent-message-body">
-        <details class="agent-artifact-card agent-file-changes" open><summary><span>2 个文件已更改</span>
+        <details class="agent-artifact-card agent-file-changes" open><summary><span>3 个文件已更改</span>
         <span class="agent-change-inline"><span class="is-added">+165</span><span class="is-deleted">-11</span></span>
         <span class="agent-work-report-chevron">›</span></summary>
         <div class="agent-file-change-list">${rows}</div></details></div></article>`;

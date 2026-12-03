@@ -248,6 +248,19 @@ async function checkAgentWorkbenchAppServerWiring() {
   const appServerSessionSource = await fs.readFile(path.join(root, 'lib/webConsole/zcodeAppServerSession.js'), 'utf8');
   const zcodeRuntimeSource = await fs.readFile(path.join(root, 'lib/webConsole/bundledZcodeRuntime.js'), 'utf8');
   const routesSource = await fs.readFile(path.join(root, 'lib/webConsole/agentWorkbenchRoutes.js'), 'utf8');
+  const diffHelperStart = workbenchSource.indexOf('const AGENT_UNTRACKED_DIFF_MARKER');
+  const diffHelperEnd = workbenchSource.indexOf('\nfunction renderUsageMeta', diffHelperStart);
+  assert(diffHelperStart > 0 && diffHelperEnd > diffHelperStart, '未找到 diff 渲染函数');
+  const escapeDiffHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[char]));
+  const renderDiffText = new Function(
+    'escapeHtml',
+    `${workbenchSource.slice(diffHelperStart, diffHelperEnd)}; return renderDiffText;`,
+  )(escapeDiffHtml);
+  const untrackedDiffHtml = renderDiffText('diff --git a/demo.txt b/demo.txt\n@@ -0,0 +1 @@\n+hello\n\n未跟踪的新文件（Git diff 不包含内容）：\n- demo.txt');
+  assert(untrackedDiffHtml.includes('agent-diff-untracked'), '未跟踪文件提示没有独立渲染');
+  assert(!/agent-diff-row is-deleted[^>]*>[\s\S]{0,200}demo\.txt/.test(untrackedDiffHtml), '未跟踪文件名被误渲染成删除行');
   assert(workbenchSource.includes('data-zcode-runtime-refresh'), 'ZCode 运行状态缺少 app-server 刷新入口');
   assert(workbenchSource.includes('data-zcode-mcp-refresh'), 'ZCode 运行状态缺少独立 MCP 刷新入口');
   assert(workbenchSource.includes('data-zcode-mcp-reconnect') && workbenchSource.includes('reconnectZcodeMcpState'), 'ZCode MCP 缺少重连流程');
@@ -271,7 +284,11 @@ async function checkAgentWorkbenchAppServerWiring() {
   assert(appServerSessionSource.includes("toolCalls.has(toolCallId)") && appServerSessionSource.includes("AGENT_ZCODE_TASK_CANCELED"), 'app-server 缺少本轮工具过滤或启动取消保护');
   assert(backendSource.includes('failQueuedFollowUps') && backendSource.includes('followUpCleanupNeeded'), '失败/中断后的排队跟进没有收口');
   assert(backendSource.includes('runningZcodeCount') && backendSource.includes('zcodeLimit'), 'ZCode 总并发闸门缺失');
-  assert(workbenchSource.includes('autoRejectAfterMs') && workbenchSource.includes('本任务始终允许'), '权限卡缺少超时提示或作用域文案');
+  assert(workbenchSource.includes('autoRejectAfterMs')
+    && workbenchSource.includes('本项目始终允许此命令')
+    && workbenchSource.includes('本项目始终允许此操作')
+    && workbenchSource.includes('本会话始终允许此操作')
+    && workbenchSource.includes('item.scope'), '权限卡缺少超时提示或作用域文案');
   assert(workbenchSource.includes('data-tool-file-name') && workbenchSource.includes('agent-event-kind'), '工具下载文件名或事件类型渲染缺失');
   assert(backendSource.includes("action === 'permissions'") && workbenchSource.includes('data-zcode-permission-revoke'), 'ZCode 权限规则管理入口缺失');
   assert(workbenchSource.includes('pollZcodeMcpAuthorization') && workbenchSource.includes('data-zcode-mcp-auth'), 'ZCode MCP OAuth 授权轮询缺失');
@@ -593,6 +610,10 @@ async function checkAgentWorkbenchSlashCommands() {
   assert(/e\?\.isGroup[\s\S]{0,520}if \(!e\.isMaster\) return false/.test(bridgeSlashBody), 'qqSlashCommand 在群聊里没有为非主人放行');
   assert(bridgeSlashRule.includes('模型') && bridgeSlashRule.includes('压缩'), 'qqSlashCommand 规则没有覆盖 #模型/#压缩');
   assert(html.includes('id="agent-slash-menu"') && html.includes('data-plus-action="slash"'), 'Agent 输入区没有斜杠命令入口');
+  assert(!html.includes('id="agent-notify-toggle"'), '输入框桌面提醒开关应移除');
+  assert(html.includes('id="agent-notify-desktop"'), '设置面板缺少桌面提醒开关');
+  assert(script.includes("getItem(agentNotifyStorageKey) !== '0'"), '桌面提醒默认状态应为开启');
+  assert(script.includes("agentNotifyStorageKey, '0'") && script.includes("agentNotifyStorageKey, '1'"), '桌面提醒设置没有持久化');
   assert(css.includes('.agent-slash-menu') && css.includes('.agent-slash-item.is-active'), 'Agent 斜杠命令菜单缺少桌面或键盘选中样式');
   assert(css.includes('.agent-model-manager-rail > #agent-model-manager-list') && css.includes('display: contents'), '手机端供应商标签没有脱离列表包装层横向排列');
   assert(css.includes('.agent-session-tools #agent-session-import') && css.includes('.agent-sidebar-section .agent-mode-field'), '手机端侧栏导入按钮或任务模式去重样式缺失');

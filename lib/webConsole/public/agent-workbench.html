@@ -306,7 +306,6 @@
                   <span class="agent-mode-check" aria-hidden="true">✓</span>
                 </button>
               </section></span>
-              <button id="agent-notify-toggle" type="button" class="agent-icon-btn agent-notify-toggle" title="桌面提醒（仅本浏览器生效，Agent 提问或等审批时通知）" aria-label="桌面提醒开关" aria-pressed="false"><svg class="bell-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.7 3A6 6 0 0 1 18 8c0 2 .3 3.7.8 5.2"/><path d="M17 17H3s3-2 3-9c0-.7.1-1.3.3-1.9"/><path d="M9.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/></svg><svg class="bell-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>
               <span id="agent-composer-hint" class="agent-composer-hint">任务将以只读 plan Agent 启动。</span>
             </div>
             <div class="agent-composer-submit">
@@ -701,6 +700,10 @@
                 <label class="agent-setting-check"><input id="agent-notify-question" type="checkbox" /><span><strong>等待回答时通知</strong><small>Agent 提问后立即提醒，避免任务长时间挂起</small></span></label>
                 <label class="agent-setting-check"><input id="agent-notify-failure" type="checkbox" /><span><strong>任务失败/取消时通知</strong><small>仅推送任务状态和任务 ID</small></span></label>
                 <label class="agent-setting-check"><input id="agent-notify-complete" type="checkbox" /><span><strong>任务成功时通知</strong><small>默认关闭，避免长任务频繁打扰</small></span></label>
+              </div>
+              <div class="agent-settings-subgroup">
+                <div class="agent-settings-group-head"><strong>桌面提醒</strong><span>仅当前浏览器生效；默认开启，可在这里关闭</span></div>
+                <label class="agent-setting-check"><input id="agent-notify-desktop" type="checkbox" /><span><strong>开启桌面通知</strong><small>Agent 提问或等待审批时弹出系统通知；首次开启需允许浏览器通知权限</small></span></label>
               </div>
             </div>
           </section>

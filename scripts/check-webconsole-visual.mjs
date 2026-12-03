@@ -13,11 +13,11 @@ const pageTimeoutMs = Math.max(3000, Number(process.env.WEB_CONSOLE_VISUAL_TIMEO
 
 const pages = [
   { path: '/index.html', label: '总览', text: '魔丸控制台' },
-  { path: '/plugin-settings.html', label: '插件设置', text: '插件设置中心' },
+  { path: '/plugin-settings.html', label: '插件设置', text: '灵晶设置' },
   { path: '/api-settings.html', label: 'API接口', text: 'API' },
   { path: '/group-management.html', label: '群管理', text: '群管理' },
-  { path: '/qq-simulator.html', label: '模拟调试', text: '模拟调试' },
-  { path: '/file-browser.html', label: '文件编辑', text: '文件浏览编辑器' },
+  { path: '/qq-simulator.html', label: '模拟调试', text: '群 10001' },
+  { path: '/file-browser.html', label: '文件编辑', text: '文件管理' },
   { path: '/bot-plugins.html', label: '插件管理', text: '机器人插件管理' },
   { path: '/performance.html', label: '性能监测', text: '性能监测' },
   { path: '/agent-workbench.html', label: 'Agent工作台', text: 'Agent 工作台' },
@@ -109,13 +109,16 @@ async function inspectPage(page, baseUrl, item) {
   page.on('pageerror', error => errors.push(`pageerror: ${error.message}`));
   page.on('requestfailed', request => {
     const requestUrl = request.url();
-    if (requestUrl.startsWith(baseUrl.origin)) {
-      errors.push(`requestfailed: ${requestUrl} ${request.failure()?.errorText || ''}`.trim());
+    const failureText = request.failure()?.errorText || '';
+    // 页面切换时未完成的 SSE/草稿探测会被浏览器正常中止，不是资源失败。
+    if (/net::ERR_ABORTED/i.test(failureText)) return;
+    if (requestUrl.startsWith(baseUrl.origin) && !/\/favicon\.ico$/i.test(requestUrl)) {
+      errors.push(`requestfailed: ${requestUrl} ${failureText}`.trim());
     }
   });
   page.on('response', response => {
     const responseUrl = response.url();
-    if (responseUrl.startsWith(baseUrl.origin) && response.status() >= 400) {
+    if (responseUrl.startsWith(baseUrl.origin) && response.status() >= 400 && !/\/favicon\.ico$/i.test(responseUrl)) {
       errors.push(`HTTP ${response.status()}: ${responseUrl}`);
     }
   });

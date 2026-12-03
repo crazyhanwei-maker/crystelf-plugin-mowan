@@ -173,6 +173,21 @@
   white-space: nowrap;
 }
 
+/* active-strip 是最后一个 div，上面 :last-child 匹配不到状态文本；
+ * 平板宽度下必须单独约束这段文字，否则会换行压到按钮/时间。 */
+.agent-topbar-meta > #agent-workbench-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-topbar-meta > .agent-state-badge,
+.agent-topbar-meta > .agent-active-strip {
+  flex: 0 0 auto;
+}
+
 .agent-global-status {
   margin: 0 12px 8px;
   padding: 7px 12px;
@@ -2146,13 +2161,23 @@ body.agent-readonly :is(
 .agent-file-changes[open] .agent-work-report-chevron { transform: rotate(90deg); }
 
 /* 文件行列表（ZCode 式）：彩标 + 文件名 + 目录 + 增删 + 审查/打开 */
-.agent-file-change-list { display: grid; }
+/* 长路径（尤其是 Git 的八进制转义文件名）不能把 grid 的隐式列撑成 max-content，
+ * 否则整行会突破卡片边框；显式 minmax(0, 1fr) 让行内文本可以收缩省略。 */
+.agent-file-change-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+}
 
 .agent-file-change-row {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
   padding: 7px 11px;
+  overflow: hidden;
   border-top: 1px solid var(--agent-line);
 }
 
@@ -2183,6 +2208,9 @@ body.agent-readonly :is(
 .agent-file-ext[data-ext='sh'], .agent-file-ext[data-ext='cmd'] { background: #334155; }
 
 .agent-file-change-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
   overflow: hidden;
   color: var(--agent-ink);
   font-size: 12px;
@@ -2211,6 +2239,12 @@ body.agent-readonly :is(
 
 .agent-file-change-stats .is-added { color: var(--agent-added); }
 .agent-file-change-stats .is-deleted { color: var(--agent-deleted); }
+.agent-file-change-stats.is-binary {
+  color: var(--agent-muted);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 
 .agent-file-change-actions {
   display: inline-flex;
@@ -3749,7 +3783,6 @@ body.agent-readonly :is(
 /* color 需压过 styles.css 的 .console-app-shell button:not(...)×3 (0,5,1) */
 .agent-composer-footer .agent-icon-btn:hover { color: var(--agent-ink) !important; }
 .agent-composer-footer .agent-icon-btn.agent-model-btn.is-active { color: #2563eb !important; }
-.agent-composer-footer .agent-icon-btn.agent-notify-toggle.is-active { color: var(--agent-ink) !important; }
 
 /* 模型按钮：ZCode 式立体盒子 SVG 图标 */
 .agent-composer-footer .agent-model-btn {
@@ -3763,23 +3796,6 @@ body.agent-readonly :is(
   width: 19px;
   height: 19px;
 }
-
-/* 通知按钮：SVG 铃铛双态（is-active 切换 响铃/静音） */
-.agent-composer-footer .agent-notify-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.agent-notify-toggle svg {
-  display: block;
-  width: 19px;
-  height: 19px;
-}
-
-.agent-notify-toggle .bell-on { display: none; }
-.agent-notify-toggle.is-active .bell-on { display: block; }
-.agent-notify-toggle.is-active .bell-off { display: none; }
 
 /* 弹层锚点：菜单悬浮在各自按钮正上方 */
 .agent-model-anchor,
@@ -4202,10 +4218,6 @@ body.agent-readonly :is(
 .agent-task-badge.is-imported { border: 1px solid rgba(148, 163, 184, 0.5); background: rgba(148, 163, 184, 0.14); color: var(--agent-muted); }
 :root[data-theme='dark'] .agent-task-badge.is-question { color: #93c5fd; }
 :root[data-theme='dark'] .agent-task-badge.is-permission { color: #fcd34d; }
-
-/* 桌面提醒开关（仅本浏览器） */
-.agent-notify-toggle { font-size: 13px; line-height: 1; }
-.agent-notify-toggle.is-active { border-color: #2563eb; color: #2563eb; }
 
 /* 压缩分界线：标记模型上下文从此处折叠为摘要 */
 .agent-compact-divider {
@@ -4703,6 +4715,18 @@ body.agent-readonly :is(
 .agent-diff-row.is-hunk { padding: 3px 10px; color: var(--agent-accent); background: var(--agent-accent-soft); font-size: 10.5px; }
 .agent-diff-row.is-meta { padding: 1px 10px; color: var(--agent-muted); font-size: 10.5px; }
 .agent-diff-note { margin-top: 6px; color: var(--agent-muted); font-size: 11px; }
+.agent-diff-note.agent-diff-untracked {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--agent-line-strong);
+  border-radius: 8px;
+  background: var(--agent-surface-soft);
+}
+.agent-diff-untracked ul { display: grid; gap: 2px; margin: 0; padding-left: 18px; }
+.agent-diff-untracked li { min-width: 0; overflow-wrap: anywhere; }
+.agent-diff-untracked code { color: var(--agent-ink); font-size: 10.5px; }
 .agent-native-git-section { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--agent-line); }
 .agent-native-git-toolbar,
 .agent-native-git-actions { display: grid; grid-template-columns: minmax(100px, .7fr) auto minmax(130px, 1fr) auto auto; gap: 6px; align-items: center; }

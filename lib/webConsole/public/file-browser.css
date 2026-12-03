@@ -4592,6 +4592,47 @@ body.file-manager-page .file-manager-editor-shell.editor-gutter-off .file-browse
   display: none;
 }
 
+/* 中等宽度（约 800–1100px）工具栏按钮会换行；标题行必须随内容增高，
+ * 否则按钮会向上盖住工具栏、向下盖住表格。 */
+@media (max-width: 1100px) {
+  body.file-manager-page .file-manager-table-headline {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 0 0 auto;
+    gap: 8px;
+    height: auto;
+    min-height: 45px;
+    padding: 8px 10px;
+    align-items: stretch;
+  }
+
+  body.file-manager-page .file-manager-table-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  body.file-manager-page .file-browser-file-table-head,
+  body.file-manager-page .file-browser-file-row {
+    grid-template-columns: 44px minmax(180px, 1fr) 90px 170px 150px;
+    min-width: 0;
+  }
+
+  body.file-manager-page .file-browser-file-table-head > :nth-child(3),
+  body.file-manager-page .file-browser-file-table-head > :nth-child(4),
+  body.file-manager-page .file-browser-file-table-head > :nth-child(7),
+  body.file-manager-page .file-browser-file-row > .file-browser-file-cell:nth-child(3),
+  body.file-manager-page .file-browser-file-row > .file-browser-file-cell:nth-child(4),
+  body.file-manager-page .file-browser-file-row > .file-browser-file-cell:nth-child(7) {
+    display: none;
+  }
+
+  body.file-manager-page .file-manager-content {
+    overflow-y: auto;
+  }
+}
+
 /* ── 手机版紧凑排版：单行 = 勾选 + 图标名称 + 修改时间 + 更多 ── */
 @media (max-width: 760px) {
   /* 头部收纳：路径栏 / 工具栏压紧 */
@@ -4667,6 +4708,7 @@ body.file-manager-page .file-manager-editor-shell.editor-gutter-off .file-browse
   }
 
   body.file-manager-page .file-manager-table-headline {
+    flex: 0 0 auto;
     min-height: 40px;
     padding: 4px 10px;
   }
@@ -4805,10 +4847,10 @@ body.file-manager-page .file-manager-editor-shell.editor-gutter-off .file-browse
   }
 }
 
-/* 手机端：表格最小高度降下来，给页脚留出自然高度（否则页脚被挤出面板裁切） */
+/* 紧凑布局：让表格让出标题操作区/页脚需要的高度，避免行内容覆盖按钮。 */
 @media (max-width: 760px) {
   body.file-manager-page .file-manager-table {
-    min-height: 220px;
+    min-height: 0;
   }
 }
 

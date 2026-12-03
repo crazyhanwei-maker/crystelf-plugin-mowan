@@ -1668,7 +1668,7 @@
   }
 
   .qq-simulator-head-actions {
-    max-width: 96px;
+    max-width: 100%;
   }
 
   .qq-simulator-head-actions .qq-simulator-pill:first-child {
@@ -2513,7 +2513,7 @@ body.qq-simulator-page .console-floating-tools {
   }
 
   .qq-simulator-head-actions {
-    max-width: 96px;
+    max-width: 100%;
   }
 
   .qq-simulator-chat-card .qq-simulator-chat-flow {
