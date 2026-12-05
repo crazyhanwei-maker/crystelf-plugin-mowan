@@ -1473,6 +1473,7 @@ export class crystelfAI extends plugin {
         {
           reg: '^[\\s\\S]*$',
           fnc: 'watchGroupMessage',
+          log: false,
         },
         {
           reg: '^(#|/)?重置(对话|会话)$',
@@ -1733,6 +1734,7 @@ export class crystelfAI extends plugin {
     this.recordRecentGroupMessage(groupSessionId, e);
     const pokeHandled = await processPokeFollowUpMessage(e).catch(() => false);
     if (pokeHandled) {
+      logger.info(`[crystelf-ai] 已接手戳一戳跟进 群=${e.group_id}`);
       return true;
     }
     if (this.sessionControlState?.get(groupSessionId)?.pauseFollowUp && !shouldObserveGroupMessage(e, aiConfig)) {
@@ -2954,6 +2956,8 @@ export class crystelfAI extends plugin {
         return;
       }
       
+      // 规则探询日志已降级为 debug；真正开始生成群聊回复时才留痕
+      logger.info(`[crystelf-ai] 群消息已接手生成回复 群=${groupId} 用户=${userId}`);
       const memoryContext = this.humanize.memoryDistiller.getMemoryContext(groupSessionId, messageData.text, e.sender?.nickname || '');
       const affinityRecord = await affinityManager.updateFromMessage(
         groupId,
@@ -4405,6 +4409,7 @@ export class crystelfAIPrivate extends plugin {
         {
           reg: '^[\\s\\S]*$',
           fnc: 'privateChat',
+          log: false,
         },
       ],
     });
@@ -4418,7 +4423,13 @@ export class crystelfAIPrivate extends plugin {
     if (e?.crystelfSynthetic || e?.crystelfCommandBridge) return false;
     if (e?.group_id) return false;
     const runtime = this.getRuntime();
-    return runtime.handlePrivateMessage(e);
+    const handled = await runtime.handlePrivateMessage(e);
+    if (handled) {
+      // 规则探询日志已降级为 debug，仅真正接手时留痕
+      const preview = String(extractPlainTextFromEvent(e) || e.msg || '').replace(/\s+/g, ' ').slice(0, 40);
+      logger.info(`[crystelf-ai] 已接手私聊消息 用户=${e.user_id}${preview ? `：${preview}` : ''}`);
+    }
+    return handled;
   }
 
   async showPrivateAiSafetyStatus(e) {

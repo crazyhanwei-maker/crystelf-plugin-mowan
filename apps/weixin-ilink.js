@@ -33,7 +33,25 @@ import {
   clearBridgePendingPermission,
   setBridgeModel,
   setBridgeVariant,
+  getBridgeTexts,
+  renderBridgeText,
 } from '../lib/agent/agentChatBridge.js';
+import { downloadSafeRemoteImage } from '../lib/net/safeRemoteUrl.js';
+
+// QQ 侧 #agent 图片附件约束（与工作台 normalizeTaskAttachments 对齐）：
+// 附件合计解码后 ≤5MB，单张/合计超限的图直接跳过，避免整个任务在 createTask 被拒
+const QQ_AGENT_IMAGE_TOTAL_BYTES_LIMIT = 5 * 1024 * 1024;
+
+// 按魔数判定图片类型，认不出返回空（工作台白名单仅 PNG/JPEG/WEBP/GIF/BMP）
+function sniffImageMime(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return '';
+  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) return 'image/png';
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
+  if (buffer.slice(0, 6).toString('latin1').startsWith('GIF8')) return 'image/gif';
+  if (buffer.slice(0, 4).toString('latin1') === 'RIFF' && buffer.slice(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
+  if (buffer.slice(0, 2).toString('latin1') === 'BM') return 'image/bmp';
+  return '';
+}
 
 // ── 跨消息状态必须放模块级 ──
 // Miao-Yunzai 的 loader 每条消息都会 new 一遍插件类（loader.js:211），
@@ -145,7 +163,7 @@ export class weixinIlink extends plugin {
         // QQ 私聊对话式跟进：任务执行中 / 结论窗口期内的纯文本消息并入当前会话（放最后，不抢具体指令）。
         // 注意：兜底正则能匹配所有群消息，绝不能声明 permission: 'master'——内核 loader 会对每条
         // 匹配的非主人消息回复“暂无权限”并中断全部分发（群里就是轰炸+吞消息），权限在 qqFollowUp 内自判
-        { reg: '^(?!#|/|／).+', fnc: 'qqFollowUp' },
+        { reg: '^(?!#|/|／).+', fnc: 'qqFollowUp', log: false },
       ],
     });
     // 延迟启动轮询：Yunzai 装载完成后自起
@@ -896,6 +914,54 @@ export class weixinIlink extends plugin {
     await this.dispatchAgent(senderId, text, token, attachments);
   }
 
+  // 回执拼装：附件行插在第一行之后，保持“收到→带了什么→接下来”的阅读顺序（QQ/微信共用）
+  appendAttachmentLine(ack, attachmentLine) {
+    if (!attachmentLine) return ack;
+    const firstBreak = ack.indexOf('\n');
+    return firstBreak === -1
+      ? `${ack}\n${attachmentLine}`
+      : `${ack.slice(0, firstBreak)}\n${attachmentLine}${ack.slice(firstBreak)}`;
+  }
+
+  // QQ 侧任务图片附件：下载当前消息里的图片段（群聊/私聊通用），转成与微信通道一致的
+  // dataURL 形状。下载失败或类型不明的单张跳过；合计字节到 5MB 后不再收。
+  async extractQqImageAttachments(e, maxImages = 3) {
+    const urls = [];
+    const seen = new Set();
+    const segments = Array.isArray(e?.message) ? e.message : [];
+    for (const segment of segments) {
+      if (urls.length >= maxImages) break;
+      if (segment?.type !== 'image') continue;
+      const url = String(segment.url || segment.data?.url || '').trim();
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        urls.push(url);
+      }
+    }
+    const attachments = [];
+    let totalBytes = 0;
+    for (const url of urls) {
+      try {
+        // 与图片监控同款安全下载（逐跳重定向校验、大小上限）
+        const { buffer } = await downloadSafeRemoteImage(url, { timeoutMs: 15000, maxBytes: 10 * 1024 * 1024 });
+        const mime = sniffImageMime(buffer);
+        if (!mime || buffer.length > QQ_AGENT_IMAGE_TOTAL_BYTES_LIMIT) continue;
+        if (totalBytes + buffer.length > QQ_AGENT_IMAGE_TOTAL_BYTES_LIMIT) break;
+        totalBytes += buffer.length;
+        const ext = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
+        attachments.push({
+          name: `QQ图片-${Date.now()}-${attachments.length + 1}.${ext}`,
+          mime,
+          url: `data:${mime};base64,${buffer.toString('base64')}`,
+          size: buffer.length,
+        });
+      } catch (error) {
+        logger.warn(`[weixin-ilink] QQ 图片附件下载失败：${error.message}`);
+      }
+    }
+    return attachments;
+  }
+
   async dispatchAgent(senderId, promptText, token, attachments = []) {
     const bridgeState = getBridgeState();
     if (!bridgeState.enabled) {
@@ -907,8 +973,9 @@ export class weixinIlink extends plugin {
       await this.sendTo(senderId, '已有桥接任务在执行中，可发送 #agent停止 取消后重试。', token);
       return;
     }
-    const attachmentNote = attachments.length ? `含 ${attachments.length} 张图片附件。` : '';
-    await this.sendTo(senderId, `任务已提交（全权限模式：可改文件、联网、执行命令）。${attachmentNote}执行过程分段推送；同一会话保留上下文，直接发消息即可追加指令。`, token);
+    const texts = getBridgeTexts();
+    const attachmentLine = attachments.length ? renderBridgeText(texts.ackAttachment, { n: attachments.length }) : '';
+    await this.sendTo(senderId, this.appendAttachmentLine(texts.ackSubmitted, attachmentLine), token);
     try {
       await bridge.runTaskWithReport(promptText, {
         attachments,
@@ -1026,6 +1093,7 @@ export class weixinIlink extends plugin {
     const sendImage = async (buffer) => (qqEvent ? this.qqSendImage(qqEvent, buffer) : this.sendImageTo(senderId, buffer, token));
     const ok = result?.ok === true;
     const body = String(result?.text || '').trim() || '任务结束。';
+    const texts = getBridgeTexts();
     const LONG_THRESHOLD = 600;
     if (ok && body.length > LONG_THRESHOLD) {
       const rendered = await this.sendReportAsImage(senderId, body, token, { qqEvent, sendImage });
@@ -1039,7 +1107,7 @@ export class weixinIlink extends plugin {
     if (body.length > LONG_THRESHOLD) this.stashFullText(senderId, body);
     const chunks = splitTextChunks(body, 1000);
     for (let i = 0; i < chunks.length; i++) {
-      const head = i === 0 ? (ok ? '✅ 任务完成\n\n' : '❌ 任务未成功\n\n') : `（接上，${i + 1}/${chunks.length}）\n`;
+      const head = i === 0 ? `${ok ? texts.resultOkHead : texts.resultFailHead}\n\n` : `（接上，${i + 1}/${chunks.length}）\n`;
       await sendText(`${head}${chunks[i]}`);
     }
     if (!ok) await sendText('可到控制台查看任务详情；需要重试直接再发一次任务。');
@@ -1264,6 +1332,8 @@ export class weixinIlink extends plugin {
     const running = await bridge.isBusy();
     const inWindow = Boolean(this.takeFollowupWindow(senderKey));
     if (!running && !inWindow) return false;
+    // 规则探询日志已降级为 debug，仅真正接手任务跟进时留痕
+    logger.info(`[weixin-ilink] 已接手私聊 Agent 跟进 用户=${e.user_id}：${text.slice(0, 40)}`);
     if (/^(看全文|全文)$/.test(text)) {
       const fullText = this.takeFullText(senderKey);
       if (!fullText) {
@@ -1410,14 +1480,22 @@ export class weixinIlink extends plugin {
       await e.reply('Agent 桥当前关闭，先发送 #agent开关 打开。');
       return true;
     }
+    // 群/私聊消息里的图片段随任务一起带给模型；下载失败的图跳过，不阻塞任务
+    const attachments = await this.extractQqImageAttachments(e);
     const bridge = this.getBridge(`qq:${e.user_id}`);
     if (await bridge.isBusy()) {
       await e.reply('已有桥接任务在执行中，可发送 #agent停止 取消后重试。');
       return true;
     }
-    await e.reply('任务已提交（全权限模式）。执行过程会分段推送；同一会话保留上下文，直接发消息即可追加指令。');
+    const texts = getBridgeTexts();
+    const attachmentLine = attachments.length ? renderBridgeText(texts.ackAttachment, { n: attachments.length }) : '';
+    let ack = this.appendAttachmentLine(texts.ackSubmitted, attachmentLine);
+    const hadImageSegments = Array.isArray(e?.message) && e.message.some(segment => segment?.type === 'image');
+    if (!attachments.length && hadImageSegments) ack += '\n📎 图片没取到，这轮先只看文字';
+    await e.reply(ack);
     try {
       await bridge.runTaskWithReport(promptText, {
+        attachments,
         onProgressReply: line => e.reply(line).catch(() => { }),
         // 模型提问转发到 QQ：转编号清单，用 #回答 作答（微信侧同款机制）
         onQuestionReply: ({ taskId, request }) => {

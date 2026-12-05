@@ -106,7 +106,7 @@ export class groupManagementRuntime extends plugin {
       priority: -20,
       rule: [
         { reg: '^#灵晶\\s*(开启|关闭)群管理$', fnc: 'toggleGroupManagement' },
-        { reg: '^[\\s\\S]*$', fnc: 'contentModeration' },
+        { reg: '^[\\s\\S]*$', fnc: 'contentModeration', log: false },
       ],
     });
   }
@@ -213,6 +213,7 @@ export class groupManagementRuntime extends plugin {
     try {
       const mainConfig = ConfigControl.get('config') || {};
       if (mainConfig.groupManagement === false) return false;
+      // 规则探询日志已降级为 debug；真正触发风控时由 contentModerationRuntime 打 info 日志
       await handleGroupContentModeration(e);
     } catch (error) {
       logger.warn(`[group-management] 群消息风控处理失败: ${error.message}`);
