@@ -79,6 +79,7 @@ function getDefaultHelpContent() {
         '- [artd:kpi-bot] #agent 任务  QQ 侧提交任务',
         '- [artd:nav-系统设置] #切换agent opencode  换后端',
         '- [artd:top-check] #agent开关  启用或关闭桥',
+        '- [artd:nav-文件夹] #agent工作区  查看或切换工作区',
         '',
         '群管理',
         '- [artd:top-check] #开启验证  关闭用 #关闭验证',

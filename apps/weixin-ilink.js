@@ -33,6 +33,9 @@ import {
   clearBridgePendingPermission,
   setBridgeModel,
   setBridgeVariant,
+  listBridgeWorkspaces,
+  setBridgeWorkspace,
+  getBridgeWorkspace,
   getBridgeTexts,
   renderBridgeText,
 } from '../lib/agent/agentChatBridge.js';
@@ -148,6 +151,8 @@ export class weixinIlink extends plugin {
         { reg: '^#微信机器人状态$', fnc: 'bridgeStatus', permission: 'master' },
         { reg: '^#微信机器人诊断$', fnc: 'diagnose', permission: 'master' },
         { reg: '^#agent开关$', fnc: 'toggleAgent', permission: 'master' },
+        // 设定桥任务的默认工作区：必须排在 '^#agent (.+)$' 之前，否则会被它吞掉
+        { reg: '^#agent工作区(?:\\s+(.*))?$', fnc: 'setAgentWorkspace', permission: 'master' },
         { reg: '^#切换agent(?:\\s+(opencode|zcode))?$', fnc: 'switchAgentProvider', permission: 'master' },
         { reg: '^#agent停止$', fnc: 'stopAgent', permission: 'master' },
         { reg: '^#agent (.+)$', fnc: 'runAgentTask', permission: 'master' },
@@ -1427,6 +1432,45 @@ export class weixinIlink extends plugin {
     setBridgeEnabled(next);
     await e.reply(`Agent 桥已${next ? '开启' : '关闭'}。`);
     return true;
+  }
+
+  // 设定桥任务的默认工作区：不带参数列出可选工作区，带参数切换
+  // 切换后清空会话锚点——不同工作区的会话不能续接
+  async setAgentWorkspace(e) {
+    try {
+      const requested = String(e.msg || '').replace(/^#agent工作区/i, '').trim();
+      // 工作区 id 不含空白：带多余参数时给用法提示，而不是静默忽略整条消息
+      if (requested && /\s/.test(requested)) {
+        await e.reply('用法：#agent工作区 <工作区id>（id 不含空格；不带参数则列出可选工作区）');
+        return true;
+      }
+      const list = listBridgeWorkspaces();
+      if (!requested) {
+        const current = getBridgeWorkspace();
+        const lines = list.map((item) => {
+          const mark = item.id === current.id ? '▶ ' : '  ';
+          const state = item.writable ? '' : '（未授权写入）';
+          return `${mark}${item.id}  ${item.label}${state}`;
+        });
+        await e.reply([
+          `当前工作区：${current.id}（${current.label}）`,
+          ...(lines.length ? ['可选：', ...lines] : ['控制台里还没有可用工作区。']),
+          '用法：#agent工作区 <工作区id>',
+          '工作区需先在控制台「Agent 工作台」里授权写入。',
+        ].join('\n'));
+        return true;
+      }
+      const target = setBridgeWorkspace(requested);
+      await e.reply([
+        `已切换 #agent 工作区 → ${target.id}（${target.label}）`,
+        `路径：${target.path}`,
+        '⚠ 会话已清零：下一条任务从全新会话开始。',
+      ].join('\n'));
+      return true;
+    } catch (error) {
+      await e.reply(`切换工作区失败：${String(error.message || error).slice(0, 200)}`);
+      return true;
+    }
   }
 
   // 切换 #agent 后端（OpenCode ↔ ZCode）：共享桥状态全局生效，会话锚点随切换清零（两后端会话互不兼容）
