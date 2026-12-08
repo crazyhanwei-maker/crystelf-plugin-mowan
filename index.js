@@ -16,8 +16,9 @@ const logger = globalThis.logger || {
 logger.info(
   chalk.rgb(134, 142, 204)('灵晶初始化开始')
 );
-// 锅巴适配入口已移除：仅保留弃用备注，锅巴侧任何问题不再修复或提示。
-logger.warn('[crystelf-plugin] 不再支持锅巴，任何问题不做修复');
+// 锅巴适配入口：根目录 guoba.support.js 的 supportGuoba()（锅巴插件按约定自动发现）。
+// 注意：锅巴侧的字段校验已迁到 lib/config/configValidation.js，这里只是薄适配层。
+logger.info('[crystelf-plugin] 锅巴适配入口：guoba.support.js');
 
 await crystelfInit.CSH().then(() => logger.mark('[crystelf-plugin] crystelf-plugin 完成初始化'));
 
