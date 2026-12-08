@@ -88,31 +88,52 @@
             <h2 id="memory-form-title">添加记忆</h2>
             <div class="setting-help">手动写入的记忆会按会话/用户归档，并参与后续检索。</div>
           </div>
-          <button id="memory-form-reset" class="link-btn" type="button">清空表单</button>
         </div>
         <form id="memory-form" class="memory-form memory-form--memory">
           <input type="hidden" id="memory-form-id" />
-          <input id="memory-form-session" list="memory-session-list" placeholder="会话，例如 group:123456（知识类型可留空=全局）" />
-          <input id="memory-form-user" placeholder="用户 QQ（可选）" />
-          <input id="memory-form-user-name" placeholder="用户昵称（可选）" />
-          <select id="memory-form-kind">
-            <option value="fact">事实</option>
-            <option value="preference">偏好</option>
-            <option value="event">事件/约定</option>
-            <option value="relationship">关系</option>
-            <option value="knowledge">知识（全局）</option>
-          </select>
-          <select id="memory-form-importance">
-            <option value="3">重要度 3</option>
-            <option value="1">重要度 1</option>
-            <option value="2">重要度 2</option>
-            <option value="4">重要度 4</option>
-            <option value="5">重要度 5</option>
-          </select>
-          <input id="memory-form-tags" placeholder="标签，用逗号分隔（可选）" />
-          <textarea id="memory-form-content" rows="3" placeholder="要记住的内容，一句话写清谁/什么事" required></textarea>
+          <label class="memory-field field-session">
+            <span class="memory-field-label">会话</span>
+            <input id="memory-form-session" list="memory-session-list" placeholder="例如 group:123456" />
+          </label>
+          <label class="memory-field field-user">
+            <span class="memory-field-label">用户 QQ<span class="memory-field-optional">（可选）</span></span>
+            <input id="memory-form-user" placeholder="例如 10001" />
+          </label>
+          <label class="memory-field field-user-name">
+            <span class="memory-field-label">用户昵称<span class="memory-field-optional">（可选）</span></span>
+            <input id="memory-form-user-name" placeholder="例如 小明" />
+          </label>
+          <label class="memory-field field-kind">
+            <span class="memory-field-label">类型</span>
+            <select id="memory-form-kind">
+              <option value="fact">事实</option>
+              <option value="preference">偏好</option>
+              <option value="event">事件/约定</option>
+              <option value="relationship">关系</option>
+              <option value="knowledge">知识（全局）</option>
+            </select>
+          </label>
+          <label class="memory-field field-importance">
+            <span class="memory-field-label">重要度</span>
+            <select id="memory-form-importance">
+              <option value="3">3</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+            </select>
+          </label>
+          <label class="memory-field field-tags">
+            <span class="memory-field-label">标签<span class="memory-field-optional">（可选）</span></span>
+            <input id="memory-form-tags" placeholder="用逗号分隔" />
+          </label>
+          <label class="memory-field field-content">
+            <span class="memory-field-label">内容</span>
+            <textarea id="memory-form-content" rows="3" placeholder="一句话写清谁/什么事" required></textarea>
+          </label>
           <div class="actions">
             <button type="submit" id="memory-form-submit">添加记忆</button>
+            <button id="memory-form-reset" class="link-btn" type="button">清空表单</button>
           </div>
         </form>
       </section>

@@ -1695,7 +1695,12 @@ async function main() {
     'plugin-catalog-task-output',
   ]) && includesAll(pluginCatalogAliasHtml, [
     '/bot-plugins.html?tab=catalog',
+    // 跳转逻辑必须存在，但不要求写在内联 <script> 里：
+    // 控制台 CSP 的 script-src 'self' 会拦掉内联脚本，所以现在放在外链 plugin-catalog.js。
+    'plugin-catalog.js',
+  ]) && includesAll(pluginCatalogJs, [
     'window.location.replace',
+    '/bot-plugins.html?tab=catalog',
   ]));
   const featureConfigConsole = await readText('lib/webConsole/featureConfigConsole.js');
   addCheck('feature config console module', includesAll(webConsoleSurface, [

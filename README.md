@@ -1,6 +1,6 @@
 # crystelf-plugin
 
-面向 Yunzai / TRSS-Yunzai 的 AI Agent 与综合运维插件，由 crystelf-plugin（灵晶）魔改而来。当前版本：`3.3.1`。
+面向 Yunzai / TRSS-Yunzai 的 AI Agent 与综合运维插件，由 crystelf-plugin（灵晶）魔改而来。当前版本：`3.3.2`。
 
 > 魔改灵晶成魔丸 —— jerry：“这不是我的灵晶！” 我：“不就是你的插件，有问题都找你。”
 

@@ -1317,3 +1317,26 @@ button.group-management-group-item.active {
     border-radius: 14px;
   }
 }
+
+/* ===== 统计磁贴紧凑化（2026-12 界面整理）=====
+   原来 min-height 92px、三行；收到 60px 左右；移动端从一行一个改成两列。 */
+.group-management-page .dashboard-strip-card {
+  min-height: 0;
+  padding: 8px 10px;
+}
+
+.group-management-page .dashboard-strip-card strong {
+  margin-top: 2px;
+  font-size: 18px;
+}
+
+.group-management-page .dashboard-strip-card div {
+  margin-top: 2px;
+  font-size: 11.5px;
+}
+
+@media (max-width: 560px) {
+  .group-management-page .dashboard-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

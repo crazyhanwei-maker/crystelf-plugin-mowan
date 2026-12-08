@@ -60,10 +60,10 @@
             <div id="file-browser-directory-status" class="setting-status">等待加载目录内容</div>
           </div>
           <div class="file-manager-table-actions">
+            <!-- 「上一级」与顶部导航栏的 ↑ 图标重复，已移除；「重载」是重载当前打开的文件，与顶部 ⟳（刷新目录）不同，保留 -->
             <button id="file-browser-root-btn" type="button" class="file-manager-secondary-btn">根目录</button>
             <button id="file-browser-fsroot-btn" type="button" class="file-manager-secondary-btn" title="跳转到文件系统根目录（/）">系统根目录</button>
-            <button id="file-browser-headline-up-btn" type="button" class="file-manager-secondary-btn">上一级</button>
-            <button id="file-browser-reload-btn" type="button" class="file-manager-secondary-btn">重载</button>
+            <button id="file-browser-reload-btn" type="button" class="file-manager-secondary-btn" title="重新读取当前打开的文件（丢弃未保存的修改）">重载</button>
             <button id="file-browser-rename-btn" type="button" class="file-manager-secondary-btn">重命名</button>
             <button id="file-browser-delete-btn" type="button" class="file-manager-secondary-btn">删除</button>
             <button id="file-browser-properties-btn" type="button" class="file-manager-secondary-btn">属性</button>

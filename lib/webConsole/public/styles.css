@@ -5371,6 +5371,18 @@ body:not(.login-page) {
   text-decoration: none;
 }
 
+/* 品牌标记：亮色主题（青绿/琥珀）底色本身很亮，白字看不清，改用深色字 */
+:root[data-accent='emerald'] .console-brand-mark,
+:root[data-accent='amber'] .console-brand-mark {
+  color: #0b2e22;
+  text-shadow: none;
+}
+
+:root[data-theme='dark'][data-accent='emerald'] .console-brand-mark,
+:root[data-theme='dark'][data-accent='amber'] .console-brand-mark {
+  color: #ffffff;
+}
+
 .console-brand-mark {
   display: grid;
   place-items: center;
@@ -6254,6 +6266,24 @@ body:not(.console-sidebar-collapsed) .console-nav-group-links .console-nav-link 
   resize: vertical;
 }
 
+/* 保底文案这类单行文案：文本框收成一行高（内容通常一句话），需要多行时用户可拖拽放大。
+   原来固定 85px，4 条就占掉 707px。
+   注意不能只压 height：内容放不下会出现内部滚动条（更难用），所以高度由 settings-density.js
+   按内容自适应（min-height 38px，无 max-height）。
+   字号必须显式指定：全局 textarea 是 16px，与这里 38px 的高度不匹配会把内容裁掉 4px。 */
+.console-settings-item-control textarea {
+  min-height: 38px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-y: hidden;
+  resize: vertical;
+}
+
+.console-settings-item:has(.console-settings-item-control textarea) {
+  padding: 8px 2px;
+}
+
 /* 文本域等大控件：标签在上、控件整行铺开 */
 .console-settings-item.console-settings-item-block {
   flex-direction: column;
@@ -6413,15 +6443,32 @@ body:not(.console-sidebar-collapsed) .console-nav .console-nav-subgroup-links .c
   cursor: default;
 }
 
-/* 盒子样式变体（flarum-flat 页面生效） */
-body.flarum-flat.box-style-border .console-app-shell .panel {
-  border: 1px solid var(--border);
-  background: var(--panel-bg);
+/* 盒子样式变体（全局生效）
+   原先限定 body.flarum-flat，只有「用量日志中心」页匹配得到，其他 38 个页面切了没反应。
+   现在所有页面统一：边框档 = 细边框、无投影；阴影档 = 无边框、大投影。
+   两条都用 !important 压过各页面自己的面板边框/阴影；背景沿用各页面原有样式，不强行改色。
+   hover 另给一档，保证鼠标悬停仍有反馈（页面自带的 hover 阴影会被上面的 !important 压掉）。 */
+body.box-style-border .console-app-shell .panel {
+  border: 1px solid var(--border) !important;
+  box-shadow: none !important;
 }
 
-body.flarum-flat.box-style-shadow .console-app-shell .panel {
-  background: var(--panel-bg);
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.10);
+body.box-style-border .console-app-shell .panel:hover {
+  border-color: var(--console-active-border, var(--border)) !important;
+}
+
+body.box-style-shadow .console-app-shell .panel {
+  border: none !important;
+  box-shadow: 0 12px 32px var(--box-style-shadow-color, rgba(15, 23, 42, 0.10)) !important;
+}
+
+body.box-style-shadow .console-app-shell .panel:hover {
+  box-shadow: 0 16px 40px var(--box-style-shadow-color, rgba(15, 23, 42, 0.14)) !important;
+}
+
+/* 深色主题下浅色投影几乎看不见，换成更深的黑色投影 */
+:root[data-theme='dark'] body.box-style-shadow .console-app-shell .panel {
+  --box-style-shadow-color: rgba(0, 0, 0, 0.5);
 }
 
 /* 搜索框收短并右置（对齐 artd.pro）：固定宽度 + Ctrl K 徽章 */
@@ -8491,6 +8538,13 @@ body:has(#help-diy-save-btn) .hero .toolbar input {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* 输入列的「未命中(缓存命中)」：命中部分弱化，悬停有完整说明 */
+.usage-input-cached {
+  margin-left: 2px;
+  color: var(--muted-text);
+  font-size: 12px;
 }
 
 .usage-cell-detail {

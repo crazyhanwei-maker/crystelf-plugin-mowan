@@ -49,3 +49,110 @@
     min-width: 0;
   }
 }
+
+/* 筛选输入区：通用 .toolbar 是 flex 换行，在 450px 宽的分栏里每个控件独占一行
+   （输入区 3 行 + 日期 2 行，“结束”标签还会被孤立在上一行）。
+   这里改成紧凑栅格：搜索整行、群号/用户并排、刷新按钮同行；日期按“标签+输入框”成对排布。 */
+.panel-two .im-filter-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.panel-two .im-filter-inputs > input:first-child {
+  grid-column: 1 / -1;
+}
+
+.panel-two .im-filter-inputs > input,
+.panel-two .im-filter-dates input {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+  /* 全局 input { min-width: 220px } 会让输入框溢出 171px 的栅格轨道并压到下一列 */
+  min-width: 0;
+  width: 100%;
+}
+
+.panel-two .im-filter-inputs > button {
+  min-height: 32px !important;
+  padding: 4px 12px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+
+.panel-two .im-filter-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.panel-two .im-date-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.panel-two .im-date-field input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+}
+
+/* 汇总卡片紧凑档：全局 .cards .card 最小高度 124-148px、.value 38px/800，
+   四个统计数把首屏占掉一半；这里收成紧凑统计卡（标题 12px / 数值 24px / 说明 12px）。 */
+#image-monitor-summary-cards .card {
+  min-height: 0;
+  padding: 12px 14px;
+}
+
+#image-monitor-summary-cards .card h3 {
+  margin-bottom: 4px;
+}
+
+#image-monitor-summary-cards .card .value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+#image-monitor-summary-cards .card .setting-help {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+/* 卡片变矮后，右下角的装饰光斑按比例收小 */
+#image-monitor-summary-cards .card::after {
+  width: 56px;
+  height: 56px;
+  right: -14px;
+  bottom: -14px;
+}
+
+/* 筛选标签（风险筛选 / 内容筛选）：全局按钮规则（styles.css 与 console-modern.css 的
+   .console-app-shell button:not(…) 特异性约 (0,11,1)）把 .mini-btn 撑到 36-38px、字重 800，
+   标签比输入框还高。这里给筛选条单独用紧凑档；窄屏保留可点面积。 */
+.image-monitor-filter-toolbar .mini-btn {
+  min-height: 28px !important;
+  padding: 3px 10px !important;
+  font-size: 12px;
+  font-weight: 700 !important;
+  line-height: 1.4;
+}
+
+/* 选中态：styles.css 里的 .mini-btn.active（主题色实底 + 白字）同样被全局按钮规则压成白底，
+   导致看不出当前选了哪个筛选；这里按同样的方式提权恢复。 */
+.image-monitor-filter-toolbar .mini-btn.active {
+  background: var(--primary) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+}
+
+@media (max-width: 560px) {
+  .image-monitor-filter-toolbar .mini-btn {
+    min-height: 34px !important;
+    padding: 6px 10px !important;
+  }
+}

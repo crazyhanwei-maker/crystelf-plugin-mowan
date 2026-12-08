@@ -30,59 +30,114 @@
   gap: 10px;
 }
 
-.session-stat-card {
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 12px;
-  background: var(--panel-bg);
-}
-
-.session-stat-label {
-  display: block;
-  color: var(--muted-text);
-  font-size: 12px;
-  margin-bottom: 8px;
-}
-
-.session-stat-card strong {
-  display: block;
-  font-size: 22px;
-  line-height: 1.1;
-}
-
-.session-preview-block {
-  display: grid;
+/* 会话 / 好感度 / 画像 / 记忆等列表卡共用这套类。
+   目标是提高信息密度：统计块改成“左侧标签+说明、右侧数值”的两行块（原来三行、89px 高）；
+   预览块改成“标签：内容”单行内嵌条（原来整行宽只放一行字、61px 高）。 */
+.session-list-item {
   gap: 8px;
 }
 
-.session-preview-label {
-  color: var(--muted-text);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.session-preview-text {
-  line-height: 1.6;
-  color: var(--text);
-  word-break: break-word;
-}
-
-.session-member-list {
+.session-list-stats {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
+.session-stat-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  flex: 0 1 auto;
+  min-width: 200px;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: var(--panel-bg);
+}
+
+.session-stat-label {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--muted-text);
+  font-size: 12px;
+}
+
+.session-stat-card strong {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.session-stat-card .setting-help {
+  grid-column: 1;
+  grid-row: 2;
+  font-size: 11.5px;
+}
+
+.session-preview-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--soft-bg);
+}
+
+.session-preview-label {
+  flex: 0 0 auto;
+  min-width: 4.5em;
+  color: var(--muted-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.session-preview-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--soft-text);
+  word-break: break-word;
+  max-width: 72ch;
+}
+
+.session-preview-block .session-member-list {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.session-member-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .session-member-chip {
   display: inline-flex;
   align-items: center;
-  padding: 6px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--panel-bg);
   color: var(--soft-text);
   font-size: 12px;
+}
+
+/* 卡片底部操作按钮：全局按钮规则给到 43px 高，这里收成 34px；上边距交给卡内 gap */
+.session-list-item .actions {
+  margin-top: 0;
+}
+
+.session-list-item .actions button,
+.session-list-item .actions .link-btn {
+  min-height: 34px !important;
+  padding: 5px 12px !important;
+  font-size: 12.5px !important;
 }
 
 .session-fallback-note {
@@ -93,6 +148,88 @@
   color: var(--text);
   font-size: 13px;
   line-height: 1.6;
+}
+
+/* ===== 列表状态 + 概览：压成单行状态条 =====
+   原来 .panel-two 两栏 342px 高：左栏只有标题和刷新时间（下面全空），右栏三张概览卡各 127px。
+   这里改成一行：左“列表状态 + 最近刷新”，右“概览 + 三组键值”。会话 / 画像 / 好感度三个列表页共用。 */
+.panel.panel-two:has(#collection-summary) {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 20px;
+  padding: 10px 14px;
+}
+
+.panel.panel-two:has(#collection-summary) > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.panel.panel-two:has(#collection-summary) h2 {
+  margin: 0;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.panel.panel-two:has(#collection-summary) #refresh-status {
+  white-space: nowrap;
+}
+
+.panel.panel-two:has(#collection-summary) .config-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.panel.panel-two:has(#collection-summary) .config-summary-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.panel.panel-two:has(#collection-summary) .config-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 10px;
+}
+
+.panel.panel-two:has(#collection-summary) .config-summary-card h3 {
+  margin: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.panel.panel-two:has(#collection-summary) .config-summary-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.panel.panel-two:has(#collection-summary) .config-summary-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.panel.panel-two:has(#collection-summary) .config-summary-label,
+.panel.panel-two:has(#collection-summary) .config-summary-value {
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  /* 窄屏：两栏叠回单列，概览卡也回到单列，避免三张卡挤成一团 */
+  .panel.panel-two:has(#collection-summary) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel.panel-two:has(#collection-summary) .config-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .log-list {

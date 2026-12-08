@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔丸控制台 - 控制台诊断</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233a6df0'/%3E%3Cpath d='M18 18h28v8H30v8h14v8H30v14H18Z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/dashboard.css" />
+  <link rel="stylesheet" href="/data-lists.css" />
+</head>
+<body class="console-diagnostics-page auth-guarded-page">
+  <div class="page auth-guarded-content">
+    <header class="hero">
+      <div class="hero-copy">
+        <div class="hero-badge">诊断工具</div>
+        <h1>控制台诊断</h1>
+      </div>
+    </header>
+
+    <section class="panel log-diagnosis-panel" id="log-diagnosis">
+      <div class="section-head">
+        <div>
+          <h2>日志排查</h2>
+          <div class="setting-help">点击后会读取最近的机器人和插件日志，整理错误片段并生成中文排查建议。</div>
+        </div>
+        <div class="actions">
+          <select id="log-diagnosis-source" aria-label="日志来源">
+            <option value="auto">自动选择</option>
+            <option value="bot">只看机器人日志</option>
+            <option value="plugin">只看插件日志</option>
+            <option value="all">全部候选</option>
+          </select>
+          <label class="inline-check">
+            <input id="log-diagnosis-include-warnings" type="checkbox" checked />
+            包含告警
+          </label>
+          <button id="log-diagnosis-run-btn" type="button">开始排查</button>
+        </div>
+      </div>
+      <div id="log-diagnosis-result" class="log-diagnosis-result detail-box">等待开始排查。</div>
+    </section>
+
+    <section class="panel support-bundle-panel" id="page-check">
+      <div class="section-head">
+        <div>
+          <h2>页面巡检与脱敏排障包</h2>
+          <div class="setting-help">先检查首页、常用页面、关键接口和前端资源，再导出已脱敏的排障包，方便远程协助定位问题。</div>
+        </div>
+        <div class="actions">
+          <button id="console-page-check-run-btn" type="button">开始页面巡检</button>
+          <button id="support-bundle-export-btn" type="button">导出脱敏排障包</button>
+        </div>
+      </div>
+      <div id="console-page-check-result" class="console-page-check-result detail-box">等待开始巡检。</div>
+    </section>
+  </div>
+  <script src="/auth.js"></script>
+  <script src="/dashboard-core.js"></script>
+  <script src="/dashboard-support.js"></script>
+  <script src="/console-diagnostics.js"></script>
+  <script src="/theme.js"></script>
+</body>
+</html>

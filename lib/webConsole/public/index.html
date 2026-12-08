@@ -32,10 +32,6 @@
       <div id="dashboard-kpi-band" class="kpi-band"><div class="kpi-placeholder">数据加载中...</div></div>
     </section>
 
-    <section class="panel resource-strip-panel" data-module-id="resource" aria-label="系统资源">
-      <div id="dashboard-resource-strip" class="resource-strip"><div class="kpi-placeholder">资源数据加载中...</div></div>
-    </section>
-
     <section class="panel" data-module-id="opsrows" aria-label="运维速览">
       <div class="section-head">
         <div>
@@ -49,6 +45,11 @@
         <div class="ops-row" id="opsrow-backup"><div class="ops-row-title">配置备份</div><div class="ops-row-body">加载中...</div></div>
         <div class="ops-row" id="opsrow-bridge"><div class="ops-row-title">微信桥</div><div class="ops-row-body">加载中...</div></div>
       </div>
+    </section>
+
+    <!-- 资源条放在运维速览之后：运维速览是日常最常看的，资源指标只是辅助 -->
+    <section class="panel resource-strip-panel" data-module-id="resource" aria-label="系统资源">
+      <div id="dashboard-resource-strip" class="resource-strip"><div class="kpi-placeholder">资源数据加载中...</div></div>
     </section>
 
     <section class="panel operation-task-center-panel collapsible-panel collapsed" data-module-id="tasks">
@@ -135,48 +136,15 @@
       </div>
     </section>
 
-    <section class="panel log-diagnosis-panel" data-module-id="logdiag">
-      <div class="section-head">
-        <div>
-          <h2>日志排查</h2>
-          <div class="setting-help">点击后会读取最近的机器人和插件日志，整理错误片段并生成中文排查建议。</div>
-        </div>
-        <div class="actions">
-          <select id="log-diagnosis-source" aria-label="日志来源">
-            <option value="auto">自动选择</option>
-            <option value="bot">只看机器人日志</option>
-            <option value="plugin">只看插件日志</option>
-            <option value="all">全部候选</option>
-          </select>
-          <label class="inline-check">
-            <input id="log-diagnosis-include-warnings" type="checkbox" checked />
-            包含告警
-          </label>
-          <button id="log-diagnosis-run-btn">开始排查</button>
-        </div>
-      </div>
-      <div id="log-diagnosis-result" class="log-diagnosis-result detail-box">等待开始排查。</div>
-    </section>
-
-    <section class="panel support-bundle-panel" data-module-id="support">
-      <div class="section-head">
-        <div>
-          <h2>页面巡检与脱敏排障包</h2>
-          <div class="setting-help">先检查首页、常用页面、关键接口和前端资源，再导出已脱敏的排障包，方便远程协助定位问题。</div>
-        </div>
-        <div class="actions">
-          <button id="console-page-check-run-btn" type="button">开始页面巡检</button>
-          <button id="support-bundle-export-btn" type="button">导出脱敏排障包</button>
-        </div>
-      </div>
-      <div id="console-page-check-result" class="console-page-check-result detail-box">等待开始巡检。</div>
-    </section>
-
     <section class="panel" data-module-id="tools">
       <div class="section-head">
         <div>
           <h2>独立工具入口</h2>
-          <div class="setting-help">会话、好感度和用户画像放在独立页面，首页只保留常用入口。</div>
+          <div class="setting-help">会话、好感度、用户画像和诊断工具都在独立页面，首页只保留常用入口。</div>
+        </div>
+        <div class="actions">
+          <a class="link-btn" href="/console-diagnostics.html#log-diagnosis">日志排查</a>
+          <a class="link-btn" href="/console-diagnostics.html#page-check">页面巡检</a>
         </div>
       </div>
       <div id="collection-entry-grid" class="settings-grid">加载中...</div>

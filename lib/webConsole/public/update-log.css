@@ -1,0 +1,27 @@
+/* 更新日志：旧版本默认折叠，点击标题展开（当前版本保持展开） */
+.update-log-version:not(.is-latest) .update-log-version-head {
+  cursor: pointer;
+  user-select: none;
+}
+
+.update-log-version.is-collapsed .update-log-items {
+  display: none;
+}
+
+.update-log-version-count {
+  margin-left: 8px;
+  color: var(--muted-text);
+  font-size: 12px;
+}
+
+.update-log-version-chevron {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--muted-text);
+  font-size: 12px;
+  transition: transform 0.16s ease;
+}
+
+.update-log-version:not(.is-collapsed) .update-log-version-chevron {
+  transform: rotate(180deg);
+}

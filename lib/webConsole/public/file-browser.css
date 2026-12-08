@@ -2462,6 +2462,8 @@ body.file-manager-page {
   --fm-blue-hover: #0049bf;
   --fm-row-hover: #f5f9ff;
   --fm-disabled: #f7f8fa;
+  --fm-disabled-text: #b7c0cc;
+  --fm-disabled-border: #e5e9f0;
   --fm-folder: #ffd45c;
   --fm-folder-edge: #f3bd34;
   min-height: 100vh;
@@ -2613,8 +2615,11 @@ body.file-manager-page #file-browser-replace-all-btn {
   padding: 0 14px;
   border: 1px solid #d8e0ec;
   border-radius: 4px;
-  background: #fff;
-  color: #344054;
+  /* styles.css 的全局 button 规则（蓝底 + --primary-text 白字）特异性只有 0,0,1，
+     但会在 file-browser.css 加载完成前生效；样式表顺序一旦变化还会翻车。
+     这里用 !important 锁住底色与文字色，避免出现“蓝底 + 深灰字”看不清的中间态。 */
+  background: #fff !important;
+  color: #344054 !important;
   font-size: 14px;
   line-height: 30px;
   text-align: center;
@@ -2644,38 +2649,61 @@ body.file-manager-page .mini-btn:hover,
 body.file-manager-page .file-manager-secondary-btn:hover,
 body.file-manager-page .file-manager-pager-btn:hover {
   border-color: #b8c6da;
-  background: #f8fbff;
-  color: var(--fm-blue);
+  background: #f8fbff !important;
+  color: var(--fm-blue) !important;
 }
 
 body.file-manager-page .file-manager-icon-btn.is-active {
   border-color: #b8d3ff;
-  background: #eef6ff;
-  color: var(--fm-blue);
+  background: #eef6ff !important;
+  color: var(--fm-blue) !important;
 }
 
 body.file-manager-page button:disabled,
 body.file-manager-page button[disabled] {
   cursor: not-allowed;
-  border-color: #e5e9f0 !important;
+  border-color: var(--fm-disabled-border) !important;
   background: var(--fm-disabled) !important;
-  color: #b7c0cc !important;
+  color: var(--fm-disabled-text) !important;
+}
+
+/* 深色主题：禁用态不能还是浅灰底（会发亮刺眼），换成深灰底 + 暗灰字 */
+:root[data-theme='dark'] body.file-manager-page {
+  --fm-disabled: #1f2430;
+  --fm-disabled-text: #5b6475;
+  --fm-disabled-border: #2e3442;
+  /* 面板底色与弱化文字也要跟着换，否则深色下整块发白 */
+  --fm-panel: #161b24;
+  --fm-bg: #0f131a;
+  --fm-muted: #8b95a7;
+}
+
+/* 深色主题：表格面板与标题行不能沿用全局 .panel 的白底（整块会发白） */
+:root[data-theme='dark'] body.file-manager-page .file-manager-table-panel,
+:root[data-theme='dark'] body.file-manager-page .file-manager-table-headline {
+  background: var(--fm-panel);
+  color: var(--text);
+}
+
+:root[data-theme='dark'] body.file-manager-page .file-manager-table-headline .setting-status,
+:root[data-theme='dark'] body.file-manager-page #file-browser-directory-status {
+  color: var(--fm-muted);
 }
 
 body.file-manager-page .file-manager-primary-btn,
 body.file-manager-page #file-browser-inline-save-btn,
 body.file-manager-page #file-browser-replace-one-btn {
   border-color: var(--fm-blue);
-  background: var(--fm-blue);
-  color: #fff;
+  background: var(--fm-blue) !important;
+  color: #fff !important;
 }
 
 body.file-manager-page .file-manager-primary-btn:hover,
 body.file-manager-page #file-browser-inline-save-btn:hover,
 body.file-manager-page #file-browser-replace-one-btn:hover {
   border-color: var(--fm-blue-hover);
-  background: var(--fm-blue-hover);
-  color: #fff;
+  background: var(--fm-blue-hover) !important;
+  color: #fff !important;
 }
 
 body.file-manager-page .file-manager-breadcrumbs {
@@ -3713,10 +3741,14 @@ body.file-manager-page #file-browser-modal-confirm-btn.danger {
 
   body.file-manager-page .file-manager-footer {
     padding: 10px 0;
+    /* 移动端 footer 是文档流最后一块：给列表底部留出空间，避免最后一行文件被 footer 压住 */
+    position: relative;
+    z-index: 2;
   }
 
   body.file-manager-page .file-manager-table {
     min-height: 420px;
+    padding-bottom: 12px;
   }
 
   body.file-manager-page .file-browser-file-table-head {

@@ -6,6 +6,8 @@
   <title>魔丸控制台 - 系统设置</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233a6df0'/%3E%3Cpath d='M18 18h28v8H30v8h14v8H30v14H18Z' fill='white'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/storage-cleanup.css" />
+  <link rel="stylesheet" href="/settings-density.css" />
 </head>
 <body class="system-settings-page auth-guarded-page">
   <div class="page auth-guarded-content">
@@ -55,6 +57,19 @@
         <button id="agent-backup-restore-btn" type="button">恢复所选会话数据</button>
       </div>
       <div id="agent-backup-status" class="setting-status" role="status"></div>
+    </section>
+
+    <section class="panel" id="storage-cleanup-panel">
+      <div class="section-head">
+        <div>
+          <h2>日志与存储</h2>
+          <div class="setting-help">清理超过保留期的插件调试日志和临时文件。只处理白名单目录；最近 10 分钟内还在写入的文件会自动跳过。清理前先预览，确认后才执行。</div>
+        </div>
+        <div class="actions">
+          <button id="storage-refresh-btn" type="button">刷新占用</button>
+        </div>
+      </div>
+      <div id="storage-cleanup-box" class="storage-cleanup-list">加载中...</div>
     </section>
 
     <section class="panel config-history-panel collapsible-panel collapsed">
@@ -118,6 +133,8 @@
   <script src="/plugin-settings-state.js"></script>
   <script src="/plugin-settings-nav.js"></script>
   <script src="/system-settings.js"></script>
+  <script src="/storage-cleanup.js"></script>
+  <script src="/settings-density.js"></script>
   <script src="/theme.js"></script>
 </body>
 </html>

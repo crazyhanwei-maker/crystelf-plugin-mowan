@@ -49,17 +49,15 @@
             <button id="cleanup-non-meme-btn" class="mini-btn danger">清理非表情包记录</button>
           </div>
         </div>
-        <div class="toolbar">
+        <div class="toolbar im-filter-inputs">
           <input id="image-monitor-log-search" placeholder="搜索群号 / 用户 / 标签 / 风险 / 摘要" />
           <input id="image-monitor-log-group-filter" placeholder="按群号筛选，如 123456" />
           <input id="image-monitor-log-user-filter" placeholder="按用户筛选，如 10001" />
           <button id="refresh-image-monitor-btn">刷新图片监控</button>
         </div>
-        <div class="toolbar">
-          <span class="setting-help">开始</span>
-          <input id="image-monitor-log-start-at" type="datetime-local" />
-          <span class="setting-help">结束</span>
-          <input id="image-monitor-log-end-at" type="datetime-local" />
+        <div class="toolbar im-filter-dates">
+          <label class="im-date-field"><span class="setting-help">开始</span><input id="image-monitor-log-start-at" type="datetime-local" /></label>
+          <label class="im-date-field"><span class="setting-help">结束</span><input id="image-monitor-log-end-at" type="datetime-local" /></label>
         </div>
         <div class="toolbar image-monitor-filter-toolbar">
           <span class="setting-help">风险筛选</span>
@@ -92,16 +90,14 @@
             <button id="cleanup-unmatched-meme-btn" class="mini-btn danger">清理未命中白名单</button>
           </div>
         </div>
-        <div class="toolbar">
+        <div class="toolbar im-filter-inputs">
           <input id="image-monitor-meme-search" placeholder="搜索文件名 / 标签 / 群号 / 用户" />
           <input id="image-monitor-meme-group-filter" placeholder="按群号筛选，如 123456" />
           <input id="image-monitor-meme-user-filter" placeholder="按用户筛选，如 10001" />
         </div>
-        <div class="toolbar">
-          <span class="setting-help">开始</span>
-          <input id="image-monitor-meme-start-at" type="datetime-local" />
-          <span class="setting-help">结束</span>
-          <input id="image-monitor-meme-end-at" type="datetime-local" />
+        <div class="toolbar im-filter-dates">
+          <label class="im-date-field"><span class="setting-help">开始</span><input id="image-monitor-meme-start-at" type="datetime-local" /></label>
+          <label class="im-date-field"><span class="setting-help">结束</span><input id="image-monitor-meme-end-at" type="datetime-local" /></label>
         </div>
         <div id="image-monitor-meme-box" class="list">加载中...</div>
         <div id="image-monitor-meme-pagination" class="pagination"></div>

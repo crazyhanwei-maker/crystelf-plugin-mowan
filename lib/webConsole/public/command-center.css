@@ -226,7 +226,8 @@
 
 .command-center-filters {
   display: grid;
-  grid-template-columns: minmax(260px, 1.4fr) repeat(5, minmax(150px, 1fr));
+  /* 原来 5 个下拉各 min 150px，在 991px 主栏里放不下，第 5 个会被裁切；改成可收缩 */
+  grid-template-columns: minmax(200px, 1.4fr) repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -634,5 +635,34 @@
     border-radius: 10px;
     white-space: normal;
     word-break: break-word;
+  }
+}
+
+/* ===== 移动端密度（2026-12 界面整理）=====
+   统计磁贴改 2 列、筛选下拉改 2 列（搜索框整行）；
+   命令卡片的 7 个元信息（模块/分类/事件/权限/优先级/函数/文件）在手机上收起，
+   匹配规则单行省略——这是移动端 65k 像素高度的主要来源。 */
+@media (max-width: 560px) {
+  .command-center-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .command-center-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .command-center-filters > input {
+    grid-column: 1 / -1;
+  }
+
+  .command-center-command-meta {
+    display: none;
+  }
+
+  .command-center-command-pattern code {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

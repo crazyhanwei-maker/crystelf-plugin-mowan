@@ -106,14 +106,64 @@
   grid-template-columns: repeat(12, minmax(0, 1fr));
 }
 
-.memory-form--memory > #memory-form-session { grid-column: span 6; }
-.memory-form--memory > #memory-form-user { grid-column: span 3; }
-.memory-form--memory > #memory-form-user-name { grid-column: span 3; }
-.memory-form--memory > #memory-form-kind { grid-column: span 3; }
-.memory-form--memory > #memory-form-importance { grid-column: span 3; }
-.memory-form--memory > #memory-form-tags { grid-column: span 6; }
-.memory-form--memory > #memory-form-content { grid-column: 1 / -1; }
+/* 字段加可见标签：原先只有 placeholder，输入后标签就消失；栅格跨度改挂在字段容器上 */
+.memory-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.memory-field-label {
+  color: var(--muted-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.memory-field-optional {
+  font-weight: 400;
+  color: var(--soft-text, var(--muted-text));
+}
+
+.memory-form--memory > .field-session { grid-column: span 6; }
+.memory-form--memory > .field-user { grid-column: span 3; }
+.memory-form--memory > .field-user-name { grid-column: span 3; }
+.memory-form--memory > .field-kind { grid-column: span 3; }
+.memory-form--memory > .field-importance { grid-column: span 3; }
+.memory-form--memory > .field-tags { grid-column: span 6; }
+.memory-form--memory > .field-content { grid-column: 1 / -1; }
 .memory-form--memory > .actions { grid-column: 1 / -1; }
+
+/* 表单控件统一紧凑档：全局 input 是 37-42px 高、13.3px 字 */
+.memory-form input:not([type="hidden"]),
+.memory-form select,
+.memory-form textarea {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 13px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 提交按钮做成主按钮：全局按钮规则把主题色填充压平了，这里按同样方式提权 */
+.memory-form .actions button[type="submit"] {
+  min-height: 34px !important;
+  padding: 6px 16px !important;
+  border-color: var(--primary) !important;
+  background: var(--primary) !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+}
+
+.memory-form .actions button[type="submit"]:hover {
+  filter: brightness(1.08);
+}
+
+/* 清空表单是次要操作：和提交按钮同高，但保持 link-btn 的弱样式 */
+.memory-form .actions .link-btn {
+  min-height: 34px !important;
+  padding: 6px 12px !important;
+  font-size: 13px;
+}
 
 .memory-form textarea {
   grid-column: 1 / -1;
@@ -126,6 +176,8 @@
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  /* 默认 stretch 会把提交按钮拉到旁边更高的清空按钮（全局 38px）一样高 */
+  align-items: center;
 }
 
 .memory-list-item {

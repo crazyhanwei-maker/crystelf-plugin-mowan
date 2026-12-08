@@ -11,6 +11,14 @@
 .alerts-filters { display: flex; gap: 8px; flex-wrap: wrap; }
 .alerts-filters .mini-btn.is-active { border-color: var(--primary, #3a6df0); color: var(--primary, #3a6df0); background: rgba(58, 109, 240, 0.08); }
 .alerts-filters .mini-btn span { opacity: 0.7; font-size: 11px; }
+
+/* 移动端全局按钮规则会把筛选按钮拉成整行（5 个按钮堆成 5 行），这里改回自适应宽度的 chip */
+@media (max-width: 760px) {
+  .alerts-filters .mini-btn {
+    width: auto !important;
+    flex: 0 0 auto;
+  }
+}
 .alerts-mute-row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted-text, #889); flex-wrap: wrap; }
 .alerts-toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
 .alerts-toggle input { accent-color: var(--primary, #3a6df0); }

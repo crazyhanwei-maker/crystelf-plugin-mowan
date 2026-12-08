@@ -2394,10 +2394,14 @@
   padding: 0;
   margin: 4px 0 18px;
 }
+/* 9 张卡固定 3 列（3×3 满格）：auto-fill 在 1151px 宽下会排成 4+4+1，
+   最后一行只剩一张、右侧空三格，视觉上明显不平衡。 */
 .kpi-band {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+  /* 同行等高：AI 请求那张带迷你趋势图会更高，用 1fr 拉平 */
+  grid-auto-rows: 1fr;
 }
 .kpi-placeholder { color: var(--text-muted, #889); font-size: 12px; padding: 6px 2px; }
 .kpi-card {
@@ -2444,6 +2448,23 @@
 .kpi-card.tone-ok .kpi-icon { background: rgba(22, 163, 74, 0.1); color: #16a34a; }
 .kpi-card.tone-warn .kpi-icon { background: rgba(217, 119, 6, 0.12); color: #d97706; }
 .kpi-card.tone-warn .kpi-value { color: #d97706; }
+
+/* 值为 0 的卡片弱化：9 张卡里常年有 5 张是 0，全部同权重会淹没真正有信息的指标。
+   只降透明度不改语义（数字仍可读），有值的卡片自然跳出来。 */
+.kpi-card.is-zero {
+  opacity: 0.62;
+}
+.kpi-card.is-zero .kpi-value {
+  color: var(--text-muted, #889);
+  font-weight: 600;
+}
+.kpi-card.is-zero .kpi-icon {
+  background: rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
+}
+.kpi-card.is-zero:hover {
+  opacity: 0.9;
+}
 .kpi-card.tone-error .kpi-icon { background: rgba(220, 38, 38, 0.1); color: #dc2626; }
 .kpi-card.tone-error .kpi-value { color: #dc2626; }
 
@@ -2463,6 +2484,8 @@
   position: fixed;
   z-index: 999;
   min-width: 300px;
+  /* 窄屏不能比视口还宽，否则会横向溢出 */
+  max-width: calc(100vw - 16px);
   max-height: 70vh;
   overflow: auto;
   padding: 12px 14px;
@@ -2764,8 +2787,9 @@
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 10px;
 }
+/* 资源条压紧：原来每格 12px 内边距 + 三行信息共 118px，辅助指标不该占这么多高度 */
 .resource-cell {
-  padding: 12px 16px;
+  padding: 9px 14px;
   border: 1px solid var(--border, rgba(13, 13, 13, 0.08));
   border-radius: 12px;
   background: var(--card-bg, #fff);
@@ -2889,7 +2913,8 @@
   .dashboard-page .kpi-label { font-size: 11px; }
   /* 长数值（如「外部设备可访问」）允许换行，不在半列宽里截断 */
   .dashboard-page .kpi-value { font-size: 18px; line-height: 1.2; white-space: normal; }
-  .dashboard-page .kpi-sub { font-size: 10px; line-height: 1.3; }
+  /* 副标题 10px 低于 12px 下限；允许换行显示完整内容，不再截断成“看门狗：掉线…” */
+  .dashboard-page .kpi-sub { font-size: 12px; line-height: 1.35; white-space: normal; overflow: visible; text-overflow: clip; }
   .dashboard-page .kpi-icon {
     width: 28px;
     height: 28px;
@@ -2928,4 +2953,37 @@
   .dashboard-page .section-head { gap: 8px; }
   .dashboard-page .section-head .setting-help,
   .dashboard-page .dashboard-control-head .setting-help { font-size: 11px; line-height: 1.45; }
+}
+
+/* ===== 首页标题层级（界面整理）=====
+   styles.css / dashboard.css / console-modern.css 对 .hero h1 各有一套互相冲突的字号：
+   styles.css 在 ≤760px 用 body .console-app-shell .hero:not(:has(…)) h1（特异性 0,3,2）
+   把页面标题压到 17px，与区块标题同号，层级塌陷。
+   这里用更高特异性统一三级层级：页面标题 28px（窄屏 22px）/ 区块标题 16px / 说明文字 12.5px。
+   上面那几条 dashboard.css 的 h1 媒体查询因此对首页失效，后续可单独清理。 */
+body.dashboard-page .console-app-shell .hero h1,
+body.dashboard-page .console-app-shell .hero:not(:has(.hero-action-group-data)) h1 {
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+@media (max-width: 900px) {
+  body.dashboard-page .console-app-shell .hero h1,
+  body.dashboard-page .console-app-shell .hero:not(:has(.hero-action-group-data)) h1 {
+    font-size: 22px;
+  }
+}
+
+body.dashboard-page .console-app-shell .panel h2 {
+  font-size: 16px;
+}
+
+body.dashboard-page .console-app-shell .panel .setting-help {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* 折叠态只留标题行：说明文字展开后再看，折叠面板从两行收成一行 */
+.dashboard-page .collapsible-panel.collapsed > .section-head .setting-help {
+  display: none;
 }

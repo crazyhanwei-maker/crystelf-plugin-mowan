@@ -1,0 +1,162 @@
+/* 设置页信息密度（2026-12 界面整理）
+   三个设置页共用：system-settings / plugin-settings / api-settings。
+   引用顺序在各自页面样式之后，console-modern.css 由 theme.js 注入在最前，本文件不与之冲突。 */
+
+/* ===== P0-① 控制台设置字段行 =====
+   原 padding 15px、说明 13px，单行约 90px；收到 56px 左右。 */
+.console-settings-item {
+  padding: 9px 2px;
+  gap: 16px;
+}
+
+.console-settings-item-text {
+  gap: 2px;
+}
+
+.console-settings-item-label {
+  font-size: 13px;
+}
+
+.console-settings-item .setting-help {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* ===== P0-① 插件设置开关行 =====
+   开关原本自己占一行（第 2 行右列），整卡 98px；改成跨两行居中：
+   标题 + 开关同行，说明在标题下方，整卡约 56px。 */
+/* 基础规则用了两个 :not()（特异性 0,4,0），这里补上同样的 :not() 再加 :has()，提到 0,5,0 才能压过 */
+.plugin-settings-page .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel):has(> .plugin-settings-switch) {
+  padding: 9px 2px;
+  gap: 3px 24px;
+  align-items: center;
+}
+
+.plugin-settings-page .plugin-settings-field-card:has(> .plugin-settings-switch) > .plugin-settings-field-head {
+  grid-column: 1;
+  grid-row: 1;
+  margin-bottom: 0;
+}
+
+.plugin-settings-page .plugin-settings-field-card:has(> .plugin-settings-switch) .plugin-settings-field-head .kv-label {
+  font-size: 13.5px;
+}
+
+.plugin-settings-page .plugin-settings-field-card:has(> .plugin-settings-switch) > .plugin-settings-switch {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.plugin-settings-page .plugin-settings-field-card:has(> .plugin-settings-switch) > .setting-help {
+  grid-column: 1;
+  grid-row: 2;
+  margin-top: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.plugin-settings-page .plugin-settings-field-card:has(> .plugin-settings-switch) > .plugin-settings-field-notice {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+/* ===== P0-② 本地控制台设置的子分组可折叠 =====
+   默认只展开第一组（由 system-settings.js 初始化），点击标题切换；折叠时只留标题。 */
+.console-settings-group > .section-head {
+  cursor: pointer;
+  user-select: none;
+}
+
+.console-settings-group > .section-head h2::after {
+  content: '▾';
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--muted-text);
+  font-size: 12px;
+  transition: transform 0.16s ease;
+}
+
+.console-settings-group.is-collapsed > .section-head h2::after {
+  transform: rotate(-90deg);
+}
+
+.console-settings-group.is-collapsed > .section-head .setting-help,
+.console-settings-group.is-collapsed > .console-settings-list {
+  display: none;
+}
+
+/* ===== P0-③ 移动端 hero 压缩 =====
+   原来「顶栏 + 搜索框 + 大标题 + 描述 + 一堆按钮」占掉 330-450px 才见内容；
+   移动端隐藏徽章/描述/分组标签，标题缩小，按钮收紧。 */
+@media (max-width: 760px) {
+  /* styles.css 的 body .console-app-shell .hero p（0,2,2）会压过普通声明，这里必须 !important */
+  .system-settings-page .hero-copy .hero-badge,
+  .plugin-settings-page .hero-copy .hero-badge,
+  .api-settings-page .hero-copy .hero-badge,
+  .system-settings-page .hero-copy p,
+  .plugin-settings-page .hero-copy p,
+  .api-settings-page .hero-copy p,
+  .system-settings-page .hero-action-label,
+  .plugin-settings-page .hero-action-label,
+  .api-settings-page .hero-action-label {
+    display: none !important;
+  }
+
+  /* 既有移动端规则把标题压到 17px（与区块标题同号），这里定为 20px */
+  .system-settings-page .hero-copy h1,
+  .plugin-settings-page .hero-copy h1,
+  .api-settings-page .hero-copy h1 {
+    font-size: 20px !important;
+    margin-bottom: 2px;
+  }
+
+  .system-settings-page .hero-actions-grid,
+  .plugin-settings-page .hero-actions-grid,
+  .api-settings-page .hero-actions-grid {
+    gap: 6px;
+  }
+
+  .system-settings-page .hero-actions-grid > *,
+  .plugin-settings-page .hero-actions-grid > *,
+  .api-settings-page .hero-actions-grid > * {
+    min-height: 34px !important;
+    padding: 4px 10px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* ===== P0-③/P1-④ 面板头部按钮统一高度 =====
+   .section-head 里的按钮被全局规则（.console-app-shell button:not(…) 特异性约 0,11,1）
+   拉到 52-60px，与页面其他按钮（34-38px）不一致；这里按同样方式提权压回 36px。 */
+.section-head .actions > button,
+.section-head .actions > a.link-btn {
+  min-height: 36px !important;
+  padding: 6px 14px !important;
+  font-size: 13px !important;
+}
+
+/* ===== P2-⑦ 说明文案裁剪 =====
+   长说明收成两行（移动端一行），完整内容由 settings-density.js 写进 title 提示。
+   插件设置移动端已有「展开/收起」交互，这里只管桌面端，避免两边打架。 */
+.console-settings-item .setting-help {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+@media (min-width: 761px) {
+  .plugin-settings-page .plugin-settings-field-card .setting-help {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 760px) {
+  .console-settings-item .setting-help {
+    -webkit-line-clamp: 1;
+  }
+}

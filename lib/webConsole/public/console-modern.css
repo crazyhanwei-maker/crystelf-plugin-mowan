@@ -156,6 +156,83 @@
   background: var(--console-control-bg);
 }
 
+/* 移动端：搜索框收成图标，点开才占一行（桌面端按钮隐藏，搜索框常驻） */
+.console-topbar-search-toggle {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .console-topbar-search-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: inherit;
+  }
+
+  /* 图标与旁边的通知铃铛、主题齿轮保持一致（18px），否则 SVG 会撑满 36px 的按钮 */
+  .console-topbar-search-toggle svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .console-topbar:not(.is-search-open) .console-global-search {
+    display: none;
+  }
+}
+
+/* ===== 全站移动端 hero 压缩（2026-12 界面整理）=====
+   隐藏徽章与“快捷入口”分组标签、操作按钮收紧。描述/状态行保留：多页 hero 的描述是实时状态
+   （告警的更新时间、命令中心的扫描结果），隐藏会丢信息。 */
+@media (max-width: 760px) {
+  .console-app-shell .hero-copy .hero-badge,
+  .console-app-shell .hero-action-label {
+    display: none !important;
+  }
+
+  .console-app-shell .hero-actions-grid {
+    gap: 6px;
+  }
+
+  .console-app-shell .hero-actions-grid > * {
+    min-height: 34px !important;
+    padding: 4px 10px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* ===== 正文小字号下限 =====
+   常见说明/标签类统一不低于 12px（max(12px, 1em) 保证不会比父级还小）。
+   Agent 工作台 9-11px 的密集排版是刻意设计，不在此列。
+   注意：不用 1em（kpi-sub 在 10px 父级下会被放大成 16px 反而超限），固定 12px。 */
+.console-app-shell .setting-help,
+.console-app-shell .detail-tag,
+.console-app-shell .tag,
+.console-app-shell .kpi-sub {
+  font-size: 12px;
+}
+
+/* ===== 横向可滚动区域提示（console-shell.js 给可横向滚动的宽表格/日志插一行提示）===== */
+.x-scroll-hint {
+  margin: 4px 0;
+  color: var(--muted-text);
+  font-size: 12px;
+  text-align: right;
+}
+
+@media (min-width: 761px) {
+  .x-scroll-hint {
+    display: none;
+  }
+}
+
 :root[data-theme='light'] .console-global-search {
   background: var(--console-control-bg);
 }
@@ -330,12 +407,15 @@
   color: var(--primary-text);
 }
 
-.console-app-shell button.danger,
-.console-app-shell .danger {
-  border-color: var(--error-border);
-  background: var(--error-bg);
-  color: var(--risk-text);
-  box-shadow: none;
+/* 危险按钮必须压过 styles.css 的 .console-app-shell button:not(…×10)（特异性 0,11,1）：
+   原来用 .console-app-shell button.danger（0,3,1）会输，结果是白字配透明底——文字完全看不见。
+   这里补齐同样的 :not() 链并加 !important，确保任何主题下都是「浅红底 + 深红字」。 */
+.console-app-shell button.danger:not(.console-nav-section):not(.console-theme-settings-btn):not(.console-sidebar-toggle):not(.console-notifications-btn):not(.plugin-settings-switch):not(.feature-manage-btn):not(.artd-page-btn):not(.console-global-search-clear):not(.console-nav-subsection):not(.agent-capability-item):not(.qq-simulator-session-item):not(.file-browser-file-row):not(.file-browser-context-menu-item):not(.file-browser-tree-item),
+.console-app-shell .danger:not(.console-nav-section):not(.console-theme-settings-btn):not(.console-sidebar-toggle):not(.console-notifications-btn):not(.plugin-settings-switch):not(.feature-manage-btn):not(.artd-page-btn):not(.console-global-search-clear):not(.console-nav-subsection):not(.agent-capability-item):not(.qq-simulator-session-item):not(.file-browser-file-row):not(.file-browser-context-menu-item):not(.file-browser-tree-item) {
+  border-color: var(--error-border) !important;
+  background: var(--error-bg) !important;
+  color: var(--risk-text) !important;
+  box-shadow: none !important;
 }
 
 .console-app-shell input,

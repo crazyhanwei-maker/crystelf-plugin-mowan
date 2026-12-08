@@ -44,6 +44,7 @@
           <button class="help-category-button tab-btn" type="button" data-help-preview="manage" aria-pressed="false" aria-controls="help-diy-manage-panel">管理</button>
           <button class="help-category-button tab-btn" type="button" data-help-preview="fun" aria-pressed="false" aria-controls="help-diy-fun-panel">娱乐</button>
           <button class="help-category-button tab-btn" type="button" data-help-preview="debug" aria-pressed="false" aria-controls="help-diy-debug-panel">调试</button>
+          <button class="help-category-button tab-btn" type="button" data-help-preview="ops" aria-pressed="false" aria-controls="help-diy-ops-panel">运维</button>
         </div>
         <div class="help-view-toggle" role="group" aria-label="工作台视图">
           <button class="help-view-button active" type="button" data-help-view="edit" aria-pressed="true" aria-controls="help-diy-edit-pane">
@@ -219,6 +220,38 @@
           <label class="help-sr-only" for="help-diy-debug">调试分类文字内容</label>
           <textarea id="help-diy-debug" class="help-diy-text-input" rows="14" placeholder="填写 #灵晶帮助 调试 返回内容"></textarea>
           <div id="help-diy-debug-miao-editor" class="miao-editor hidden" role="region" aria-label="调试分类卡片编辑器"></div>
+        </section>
+
+        <section id="help-diy-ops-panel" class="help-slot-panel hidden" data-help-slot="ops" aria-labelledby="help-diy-ops-heading">
+          <div class="help-slot-heading">
+            <h2 id="help-diy-ops-heading">运维分类帮助</h2>
+            <span class="help-slot-command">#灵晶帮助 运维</span>
+          </div>
+          <div class="toolbar help-diy-mode-toolbar">
+            <label class="help-mode-field" for="help-diy-ops-mode">
+              <span>发送方式</span>
+              <select id="help-diy-ops-mode" aria-label="运维分类发送方式" aria-describedby="help-diy-ops-mode-description">
+                <option value="text">文字发送</option>
+                <option value="image">图片发送</option>
+                <option value="miao">帮助卡片</option>
+              </select>
+            </label>
+            <div class="help-image-tools">
+              <label class="help-sr-only" for="help-diy-ops-image">运维分类图片地址</label>
+              <input id="help-diy-ops-image" class="help-diy-image-input" type="text" inputmode="url" placeholder="上传图片后会自动填入地址" />
+              <button type="button" class="help-button help-diy-upload-btn" data-help-upload="ops">上传图片</button>
+              <button type="button" class="help-button help-diy-clear-btn" data-help-clear="ops">清除图片</button>
+            </div>
+            <div class="help-context-tools" role="group" aria-label="运维分类图片工具">
+              <button type="button" class="help-button help-diy-generate-btn" data-help-generate="ops">文字生成图片</button>
+              <button type="button" class="help-button help-diy-generate-btn" data-help-generate-miao="ops">生成静态卡片</button>
+            </div>
+            <input id="help-diy-ops-upload" class="hidden" type="file" accept="image/*" aria-label="上传运维分类图片" />
+          </div>
+          <p id="help-diy-ops-mode-description" class="help-mode-description" data-help-mode-description="ops">按原文发送，保留换行；也可以将文字生成图片，或切换到帮助卡片编辑。</p>
+          <label class="help-sr-only" for="help-diy-ops">运维分类文字内容</label>
+          <textarea id="help-diy-ops" class="help-diy-text-input" rows="14" placeholder="填写 #灵晶帮助 运维 返回内容"></textarea>
+          <div id="help-diy-ops-miao-editor" class="miao-editor hidden" role="region" aria-label="运维分类卡片编辑器"></div>
         </section>
 
         <details class="help-global-style" open>

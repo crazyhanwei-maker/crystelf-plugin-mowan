@@ -1,0 +1,54 @@
+/* 系统设置「日志与存储」卡片 */
+.storage-cleanup-list {
+  display: grid;
+  gap: 8px;
+}
+
+.storage-category {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--soft-bg);
+}
+
+.storage-category-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.storage-category-head strong {
+  font-size: 13px;
+}
+
+.storage-category .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.storage-preview {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--panel-bg);
+}
+
+.storage-file-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--soft-text, var(--muted-text));
+}
+
+.storage-file-list li {
+  word-break: break-all;
+}
