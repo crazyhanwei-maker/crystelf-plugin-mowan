@@ -1456,7 +1456,7 @@ export class weixinIlink extends plugin {
           `当前工作区：${current.id}（${current.label}）`,
           ...(lines.length ? ['可选：', ...lines] : ['控制台里还没有可用工作区。']),
           '用法：#agent工作区 <工作区id>',
-          '工作区需先在控制台「Agent 工作台」里授权写入。',
+          '写入授权：控制台 Agent 工作台 → 设置 → 运行与权限，勾选对应工作区。',
         ].join('\n'));
         return true;
       }

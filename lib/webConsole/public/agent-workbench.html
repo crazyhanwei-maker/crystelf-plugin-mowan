@@ -655,6 +655,8 @@
               <label class="agent-setting-check agent-write-scope"><input id="agent-write-plugin" type="checkbox" /><span><strong>允许修改灵晶插件</strong></span></label>
               <label class="agent-setting-check agent-write-scope"><input id="agent-write-plugins" type="checkbox" /><span><strong>允许修改 Bot 插件目录</strong></span></label>
               <label class="agent-setting-check agent-write-scope"><input id="agent-write-yunzai" type="checkbox" /><span><strong>允许修改 Yunzai 根目录</strong></span></label>
+              <div id="agent-write-custom-list" class="hidden"></div>
+              <small id="agent-write-custom-note" class="agent-settings-note hidden">自定义工作区默认只读；勾选后才允许 Agent 实际修改其中的文件。</small>
               <div class="agent-settings-inline-grid">
                 <label class="agent-compact-field"><span>默认 Agent</span><select id="agent-default-provider"><option value="opencode">OpenCode</option><option value="zcode">ZCode</option></select></label>
                 <label class="agent-compact-field"><span>最大并发</span><select id="agent-max-concurrent"><option value="1">1 个任务</option><option value="2">2 个任务</option></select></label>
@@ -683,7 +685,7 @@
                 <small class="agent-settings-note">任务启动时写入工作区 .mcp.json，任务结束自动清理；不会覆盖工作区已有的 .mcp.json。环境变量与请求头会落盘到该临时文件，请只填该 MCP 服务需要的凭据。</small>
               </div>
               <label class="agent-setting-check"><input id="agent-zcode-enable-workflow" type="checkbox" /><span><strong>允许动态工作流</strong><small>启用 ZCode 的 --enable-workflow；工作流会启动子 Agent 并消耗更多 Token，仅对可信任务开启</small></span></label>
-              <label class="agent-compact-field"><span>自定义工作区（每行：名称|目录，只读档，最多 5 个）</span><textarea id="agent-custom-workspaces" rows="3" spellcheck="false" placeholder="我的项目|D:/projects/my-app&#10;文档库|/srv/docs"></textarea></label>
+              <label class="agent-compact-field"><span>自定义工作区（每行：名称|目录，最多 5 个；写入需在上方单独勾选授权）</span><textarea id="agent-custom-workspaces" rows="3" spellcheck="false" placeholder="我的项目|D:/projects/my-app&#10;文档库|/srv/docs"></textarea></label>
               <div class="agent-settings-subgroup">
                 <div class="agent-settings-group-head"><strong>上下文管理</strong><span>接近 Agent 上下文上限时，发送下一轮消息前自动压缩（OpenCode / ZCode）</span></div>
                 <label class="agent-setting-check"><input id="agent-auto-compact-enabled" type="checkbox" /><span><strong>自动压缩上下文</strong><small>压缩失败不会阻断当前任务</small></span></label>
