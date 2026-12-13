@@ -1068,7 +1068,8 @@ body.agent-readonly :is(
 .agent-task-item {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content max-content;
+  /* 首列固定给状态点：有无状态点都占同一宽度，标题左缘才能逐行对齐 */
+  grid-template-columns: 9px minmax(0, 1fr) max-content max-content;
   align-items: center;
   gap: 6px;
   width: 100%;
@@ -1095,13 +1096,21 @@ body.agent-readonly :is(
   color: #b91c1c;
 }
 
-/* 会话项归档入口：悬停/选中显示，触屏设备常显。
+/* 会话项归档入口：桌面端只在悬停/键盘聚焦时显示，触屏设备常显。
+   按钮组用绝对定位叠在行尾、不占布局：占位的话标题只剩 84px 会被截断，
+   而隐藏的按钮实际需要 82px——标题平白少了一半空间。
+   悬停时浮在标题之上（标题已有省略号截断，不会出现"文字被按钮压住看不清"）。
    不锁高度（min-height:0 压过控制台全局 button 的 36px 规则），随字号自然伸缩，
    避免大字号下被裁切或撑破行高 */
 .agent-task-item-actions {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  transform: translateY(-50%);
 }
 .agent-task-archive,
 .agent-task-pin {
@@ -1111,29 +1120,39 @@ body.agent-readonly :is(
   padding: 4px 8px;
   border: 1px solid transparent;
   border-radius: 4px;
-  background: transparent;
+  /* 浮在标题之上时需要不透明底，否则透出下面的文字看不清 */
+  background: var(--agent-surface);
   color: var(--agent-muted);
   font-size: 11px;
   font-weight: 700;
   line-height: 1.5;
   white-space: nowrap;
   cursor: pointer;
-  opacity: 0.5;
+  opacity: 0;
+  pointer-events: none;
   transition: opacity 120ms ease, border-color 120ms ease;
 }
 
 .agent-task-item:hover .agent-task-archive,
 .agent-task-item:hover .agent-task-pin,
 .agent-task-item:focus-within .agent-task-archive,
-.agent-task-item:focus-within .agent-task-pin,
-.agent-task-item.is-selected .agent-task-archive,
-.agent-task-item.is-selected .agent-task-pin {
+.agent-task-item:focus-within .agent-task-pin {
   opacity: 1;
+  pointer-events: auto;
 }
 
+/* 触屏没有悬停态：保持常显（原有样式），此时按钮回到文档流占位，避免长期压住标题 */
 @media (hover: none) {
+  .agent-task-item-actions {
+    position: static;
+    transform: none;
+  }
   .agent-task-archive,
-  .agent-task-pin { opacity: 1; }
+  .agent-task-pin,
+  .agent-task-pin.is-pinned {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .agent-task-archive:hover,
@@ -1143,10 +1162,11 @@ body.agent-readonly :is(
   color: var(--agent-ink);
 }
 
+/* 置顶态只保留配色，不再强制 opacity:1——
+   否则已置顶的会话会一直露着按钮，与"只在悬停时显示"的要求冲突 */
 .agent-task-pin.is-pinned {
   border-color: rgba(245, 158, 11, 0.3);
   color: #b45309;
-  opacity: 1;
 }
 
 /* ===== 会话批量管理 ===== */
@@ -1207,9 +1227,10 @@ body.agent-readonly :is(
   color: #b91c1c !important;
 }
 
-/* 管理模式下多出复选框列，归档按钮隐藏由 JS 处理 */
+/* 管理模式下多出复选框列，归档按钮隐藏由 JS 处理。
+   状态点列仍保留固定宽度：管理模式与普通模式切换时标题左缘不能跳。 */
 .agent-task-list.is-managing .agent-task-item {
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-template-columns: max-content 9px minmax(0, 1fr) max-content;
 }
 
 .agent-task-list.is-managing .agent-task-item.is-checked {
@@ -1233,6 +1254,21 @@ body.agent-readonly :is(
   background: var(--agent-accent-soft) !important;
 }
 
+/* 悬停时按钮浮在行尾会盖住时间：给时间让出按钮宽度（82px + 间距），
+   只在悬停/聚焦期间收窄，平时标题保持完整长度。 */
+.agent-task-item:hover .agent-task-time,
+.agent-task-item:focus-within .agent-task-time {
+  margin-right: 88px;
+}
+
+/* 触屏常显时按钮回到文档流，时间不需要让位 */
+@media (hover: none) {
+  .agent-task-item:hover .agent-task-time,
+  .agent-task-item:focus-within .agent-task-time {
+    margin-right: 0;
+  }
+}
+
 .agent-task-title {
   display: flex;
   align-items: center;
@@ -1252,7 +1288,16 @@ body.agent-readonly :is(
   white-space: nowrap;
 }
 
-/* 会话状态：执行中/排队中转圈，已完成小蓝点 */
+/* 会话状态：执行中/排队中转圈，已完成小蓝点。
+   独立成列（不嵌在标题里）：嵌进去会让有点的行文字右移、与无点行错位。 */
+.agent-task-state-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 9px;
+  height: 14px;
+}
+
 .agent-task-state {
   flex: 0 0 7px;
   width: 7px;
@@ -3860,22 +3905,95 @@ body.agent-readonly :is(
   overflow: hidden;
   font-size: 13.5px;
   font-weight: 700;
+  /* 与 ZCode 供应商行一致：名称全大写 + 轻微字距 */
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .agent-model-menu-provider-tag {
   flex: 0 0 auto;
   padding: 1px 7px;
-  border: 1px solid var(--agent-line);
+  border: 0;
   border-radius: 999px;
+  background: var(--agent-surface-strong);
   color: var(--agent-muted);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 600;
   line-height: 1.6;
+  text-transform: none;
 }
 .agent-model-menu-provider-chevron { display: inline-flex; flex: 0 0 auto; margin-left: auto; color: var(--agent-muted); }
 .agent-model-menu-provider-chevron svg { width: 15px; height: 15px; transition: transform 140ms ease-out; }
 .agent-model-menu-provider-chevron.is-back svg { transform: rotate(180deg); }
+
+/* 供应商行与搜索栏之间的分隔线（对齐 ZCode 的 -mx-1 my-1 h-px bg-border/50） */
+.agent-model-menu-sep {
+  flex: 0 0 auto;
+  height: 1px;
+  margin: 4px 4px;
+  background: var(--agent-line);
+}
+/* 搜索栏：左图标 + 圆角输入框 + 有内容时的清除按钮（对齐 ZCode 的 pl-2 / pl-7 / pr-7） */
+.agent-model-menu-search {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 14px;
+}
+.agent-model-menu-search-icon {
+  position: absolute;
+  left: 22px;
+  top: 50%;
+  display: inline-flex;
+  transform: translateY(-50%);
+  color: var(--agent-line-strong);
+  pointer-events: none;
+}
+.agent-model-menu-search-icon svg { width: 14px; height: 14px; }
+.agent-model-menu-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0 !important;
+  padding: 5px 26px 5px 28px !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--agent-ink);
+  font-size: 12.5px;
+  outline: none;
+}
+.agent-model-menu-search input::placeholder { color: var(--agent-muted); }
+.agent-model-menu-search input:hover { border-color: var(--agent-line) !important; }
+.agent-model-menu-search input:focus { border-color: var(--agent-line-strong) !important; }
+.agent-model-menu-search-clear {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px !important;
+  min-height: 0 !important;
+  height: 18px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--agent-line-strong);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.agent-model-menu-search-clear:hover { color: var(--agent-muted); }
+.agent-model-menu-search-clear svg { width: 14px; height: 14px; }
+/* 供应商二级列表视图不需要搜索（名称已全部可见） */
+.agent-model-menu.is-providers .agent-model-menu-search,
+.agent-model-menu.is-providers .agent-model-menu-sep { display: none; }
+
 .agent-model-menu-list {
   display: grid;
   align-content: start;
@@ -3966,12 +4084,22 @@ body.agent-readonly :is(
   cursor: pointer;
 }
 .agent-model-item:hover { background: var(--agent-surface-soft) !important; }
-.agent-model-item-main { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
-.agent-model-item-main strong { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.agent-model-item small { color: var(--agent-muted); font-size: 10px; }
-.agent-model-item .agent-model-check { flex: 0 0 auto; color: var(--agent-accent); font-size: 13px; font-weight: 900; }
-.agent-model-item.is-current { background: var(--agent-accent-soft) !important; }
-.agent-model-item.is-current .agent-model-item-main strong { font-weight: 700; }
+.agent-model-item-main { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+/* 模型名放大到 15px（对齐 ZCode 的 text-ui-base），选中项不加粗靠背景区分 */
+.agent-model-item-main strong { overflow: hidden; font-size: 15px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+/* 能力徽章：圆角浅底胶囊（视觉 / 纯文本 / 上下文长度） */
+.agent-model-item-chips { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; }
+.agent-model-item small {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--agent-surface-strong);
+  color: var(--agent-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.agent-model-item .agent-model-check { flex: 0 0 auto; color: var(--agent-muted); font-size: 15px; font-weight: 400; }
+.agent-model-item.is-current { background: var(--agent-surface-soft) !important; }
+.agent-model-item.is-current .agent-model-check { color: var(--agent-ink); }
 
 /* ===== 思考强度滑块（卡片底部，对齐 ZCode 的离散档位滑杆）===== */
 .agent-model-menu-effort {
@@ -3983,17 +4111,43 @@ body.agent-readonly :is(
 .agent-model-menu-effort-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 8px;
   color: var(--agent-muted);
   font-size: 12px;
 }
-.agent-model-menu-effort-head strong { color: var(--agent-ink); font-size: 12.5px; font-weight: 700; }
+.agent-model-menu-effort-title { flex: 0 0 auto; }
+/* 档位值紧跟标题（对齐 ZCode 的 gap-2），快捷键靠右 */
+.agent-model-menu-effort-head strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--agent-ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-effort-shortcut {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid var(--agent-line);
+  border-radius: 5px;
+  background: var(--agent-surface-soft);
+  color: var(--agent-muted);
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1.5;
+}
 /* 行高 28px（= 圆点直径），轨道 24px 用 flex 居中：两者中心必然重合，
    不再依赖 margin，避免父元素无边距时发生外边距折叠把整块推歪 */
 .agent-effort-slider { position: relative; display: flex; align-items: center; height: 28px; }
 .agent-effort-slider[data-disabled='true'] { opacity: 0.5; }
+/* 档位配色：普通档纯绿；最高档绿→蓝渐变。变量单独抽出，渐变层与纯色层共用同一组值 */
+.agent-effort-slider {
+  --agent-effort-success: #16a34a;
+  --agent-effort-max-accent: #2563eb;
+}
 .agent-effort-track {
   position: relative;
   width: 100%;
@@ -4011,10 +4165,12 @@ body.agent-readonly :is(
   left: 0;
   overflow: hidden;
   border-radius: 999px;
-  background: #16a34a;
+  background: var(--agent-effort-success);
   transition: width 120ms ease-out;
 }
-/* 最高档：绿→蓝渐变 + 流动气泡（ZCode 同款观感） */
+/* 最高档：绿→蓝渐变 + 流动气泡。
+   常驻渐变层用透明度过渡（纯色与渐变无法直接插值），反向调档也不会瞬切。
+   沿 oklch 较短色相路径经过青色，保留高饱和度，避免 sRGB 中段发灰（ZCode 同款做法）。 */
 .agent-effort-fill::before {
   content: '';
   position: absolute;
@@ -4022,7 +4178,12 @@ body.agent-readonly :is(
   border-radius: inherit;
   opacity: 0;
   transition: opacity 200ms ease-out;
-  background: linear-gradient(90deg, #16a34a 0%, #0284c7 55%, #2563eb 100%);
+  background: linear-gradient(90deg, var(--agent-effort-success) 0%, #0284c7 55%, var(--agent-effort-max-accent) 100%);
+  background: linear-gradient(
+    270deg in oklch shorter hue,
+    var(--agent-effort-max-accent) 0%,
+    var(--agent-effort-success) 100%
+  );
 }
 .agent-effort-fill[data-max='true']::before { opacity: 1; }
 .agent-effort-fill[data-custom='true'] { background: var(--agent-line-strong); }
@@ -4062,7 +4223,9 @@ body.agent-readonly :is(
   background: var(--agent-line-strong);
   transition: transform 120ms ease-out, opacity 120ms ease-out;
 }
-.agent-effort-stop[data-filled='true'] { background: #fff; opacity: 0.4; }
+.agent-effort-stop[data-filled='true'] { background: #fff; opacity: 0.3; }
+/* 悬停某个档位：放大并全亮，提示可点击（对齐 ZCode 的 scale-1.75 + opacity-1） */
+.agent-effort-stop[data-hovered='true'] { transform: scale(1.75); opacity: 1; }
 .agent-effort-slider:hover .agent-effort-stop[data-filled='true'] { opacity: 0.75; }
 /* 圆点 24px 与轨道同高，靠 flex 居中后上下各溢出 2px（轨道 24px 在 28px 行内居中），
    视觉上像浮在轨道上，和 ZCode 一致 */

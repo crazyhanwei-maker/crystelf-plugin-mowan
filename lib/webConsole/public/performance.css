@@ -1090,6 +1090,45 @@
   font-weight: 700;
 }
 
+/* 可排序表头：数值列右对齐，箭头用伪元素画，避免注入额外元素被全局按钮样式波及 */
+.process-viewer-table th.process-sort-th {
+  cursor: pointer;
+  user-select: none;
+  text-align: right;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.process-viewer-table th.process-sort-th:hover,
+.process-viewer-table th.process-sort-th:focus-visible {
+  color: var(--primary, #3a6df0);
+  background: var(--soft-bg-hover, rgba(148, 163, 184, 0.24));
+  outline: none;
+}
+
+.process-viewer-table th.process-sort-th::after {
+  content: '⇅';
+  margin-left: 6px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--muted, rgba(100, 116, 139, 0.7));
+  opacity: 0.55;
+}
+
+.process-viewer-table th.process-sort-th.is-sorted {
+  color: var(--primary, #3a6df0);
+}
+
+.process-viewer-table th.process-sort-th.is-sorted::after {
+  content: '▼';
+  opacity: 1;
+  color: inherit;
+}
+
+.process-viewer-table th.process-sort-th.is-sorted.is-asc::after {
+  content: '▲';
+}
+
 .process-viewer-table td:nth-child(2) {
   max-width: 260px;
   overflow: hidden;
