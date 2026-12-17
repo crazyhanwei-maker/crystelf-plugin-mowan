@@ -52,6 +52,7 @@ import {
 } from '../lib/ai/ttsVoiceModelCommand.js';
 import { loadAutoSessionSkills } from '../lib/ai/httpSkillRegistry.js';
 import { maybeHandleAgentAutoAnalysis, maybeHandleAgentAutoExecution } from '../lib/ai/agentAutoTask.js';
+import { privateLoopGuard, extractEventPlainText, isEchoOfAssistantHistory } from '../lib/ai/privateLoopGuard.js';
 
 const nickname = await ConfigControl.get('profile')?.nickName;
 
@@ -2378,11 +2379,36 @@ export class crystelfAI extends plugin {
       if (!isPrivateAiRoutableMessage(content, e, directVoiceText)) {
         return false;
       }
+
+      // 自循环防护：适配器/外部脚本可能把 Bot 自己的私聊回复回送成新事件，
+      // 若不拦截，机器人输出会被当成用户输入再次触发模型调用。先查进程内记录，
+      // 再查会话历史兜底（进程重启后内存记录会丢）。
+      if (privateLoopGuard.isEchoedBotReply(e)) {
+        logger.warn(`[crystelf-ai] 丢弃疑似回送的私聊消息 user=${e.user_id}`);
+        return true;
+      }
+      const sessionId = this.getSessionIdForEvent(e);
+      try {
+        const recentHistory = this.db?.getMessages?.(sessionId, 30) || [];
+        if (isEchoOfAssistantHistory(recentHistory, extractEventPlainText(e), 3)) {
+          logger.warn(`[crystelf-ai] 丢弃与最近回复重复的私聊消息 user=${e.user_id}`);
+          return true;
+        }
+      } catch (error) {
+        logger.warn(`[crystelf-ai] 私聊历史回环检查失败，按未命中处理: ${error.message}`);
+      }
+
+      // 补齐私聊缺失的消息 ID 去重（群聊有，私聊原先没有）
+      if (!privateLoopGuard.claimPrivateMessage(e)) {
+        logger.info(`[crystelf-ai] 跳过重复私聊消息 user=${e.user_id} message=${e.message_id ?? e.messageId}`);
+        return true;
+      }
+
       const accessDecision = getPrivateAiAccessDecision(featureConfig, e);
       if (!accessDecision.allow) {
         logger.info(`[crystelf-ai] 私聊AI访问被拒绝 user=${e.user_id}: ${accessDecision.reason}`);
         if (accessDecision.replyText) {
-          await e.reply?.(accessDecision.replyText, true).catch(() => {});
+          await this.replyPrivateText(e, accessDecision.replyText);
         }
         return true;
       }
@@ -2392,28 +2418,28 @@ export class crystelfAI extends plugin {
       });
       if (!safetyDecision.allow) {
         if (safetyDecision.replyText) {
-          await e.reply?.(safetyDecision.replyText, true).catch(() => {});
+          await this.replyPrivateText(e, safetyDecision.replyText);
         }
         return true;
       }
       const privateImageEditCommand = parseImageEditCommand(e);
       if (privateImageEditCommand) {
         if (!privateCapabilities.image) {
-          await e.reply?.('私聊图片功能当前已关闭。', true).catch(() => {});
+          await this.replyPrivateText(e, '私聊图片功能当前已关闭。');
           return true;
         }
         return await this.imageEditCommand(e);
       }
       if (directVoiceText) {
         if (!privateCapabilities.voice) {
-          await e.reply?.('私聊语音功能当前已关闭。', true).catch(() => {});
+          await this.replyPrivateText(e, '私聊语音功能当前已关闭。');
           return true;
         }
         await this.handlePrivateDirectVoiceCommand(e, directVoiceText);
         return true;
       }
       if (!privateCapabilities.voice && isPrivateVoiceModelCommand(content, e)) {
-        await e.reply?.('私聊语音功能当前已关闭。', true).catch(() => {});
+        await this.replyPrivateText(e, '私聊语音功能当前已关闭。');
         return true;
       }
       const privateVoiceModelHandled = await this.handlePrivateVoiceModelCommand(e, content);
@@ -2433,12 +2459,39 @@ export class crystelfAI extends plugin {
         return true;
       }
       this.rateLimiter.record(e.user_id, 'private', e.msg, privateBotId);
-      await this.processPrivateChat(e, aiConfig);
+
+      // 补齐私聊缺失的处理中互斥：同一会话并发时只放行一个，避免请求叠加
+      if (!privateLoopGuard.beginPrivateTurn(sessionId)) {
+        logger.warn(`[crystelf-ai] 私聊会话正在处理中，丢弃并发消息 user=${e.user_id}`);
+        return true;
+      }
+      try {
+        await this.processPrivateChat(e, aiConfig);
+      } finally {
+        privateLoopGuard.endPrivateTurn(sessionId);
+      }
       return true;
     } catch (error) {
       logger.error(`[crystelf-ai] 处理私聊消息失败: ${error.message}`);
-      await e.reply?.('本次处理失败，请稍后重试。', true).catch(() => {});
+      await this.replyPrivateText(e, '本次处理失败，请稍后重试。');
       return true;
+    }
+  }
+
+  /**
+   * 发送私聊文本并登记到回环防护：一旦被适配器回送成新事件即可识别并丢弃。
+   * 所有私聊出站点（含安全拦截、黑名单回执）都应走这里。
+   */
+  async replyPrivateText(e, text) {
+    const content = String(text || '').trim();
+    if (!content) return false;
+    privateLoopGuard.rememberBotReply(e?.user_id, content);
+    try {
+      await e.reply?.(content, true);
+      return true;
+    } catch (error) {
+      logger.warn(`[crystelf-ai] 发送私聊回复失败: ${error.message}`);
+      return false;
     }
   }
 
@@ -3608,6 +3661,8 @@ export class crystelfAI extends plugin {
             if (!messageContent) {
               break;
             }
+            // 登记已发出的文案：被适配器回送成新事件时可识别并丢弃，切断自循环
+            privateLoopGuard.rememberBotReply(e?.user_id, messageContent);
             await e.reply(messageContent, true);
             break;
           }
@@ -3658,13 +3713,13 @@ export class crystelfAI extends plugin {
         return true;
       }
       if (message?.text) {
-        await e.reply(message.text, true);
+        await this.replyPrivateText(e, message.text);
         return true;
       }
     } catch (error) {
       logger.warn(`[crystelf-ai] 私聊语音发送失败: ${error.message}`);
       if (message?.text) {
-        await e.reply(message.text, true).catch(() => {});
+        await this.replyPrivateText(e, message.text);
       }
     }
     return false;
