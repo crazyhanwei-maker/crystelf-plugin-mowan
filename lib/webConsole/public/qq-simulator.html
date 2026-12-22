@@ -10,72 +10,66 @@
 <body class="qq-simulator-page auth-guarded-page">
   <div class="page auth-guarded-content">
     <section class="qq-simulator-desktop">
-      <aside class="qq-simulator-nav-rail" aria-label="QQ 导航">
-        <div class="qq-simulator-rail-avatar">魔</div>
-        <nav class="qq-simulator-rail-nav" aria-label="模拟调试导航">
-          <span class="qq-simulator-rail-item is-active">聊</span>
-          <span class="qq-simulator-rail-item">群</span>
-          <span class="qq-simulator-rail-item">文</span>
-          <span class="qq-simulator-rail-item">设</span>
-        </nav>
-      </aside>
-
-      <aside class="qq-simulator-session-pane">
+      <aside class="qq-simulator-session-pane" aria-label="会话列表">
         <div class="qq-simulator-search-row">
-          <div class="qq-simulator-search-box">搜索</div>
-          <button class="qq-simulator-add-session" type="button" aria-label="新增会话">+</button>
+          <label class="qq-simulator-search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+            <input id="qq-simulator-session-search" type="search" placeholder="搜索会话" aria-label="搜索会话" autocomplete="off" />
+          </label>
         </div>
 
-        <div class="qq-simulator-todo-row">
-          <div class="qq-simulator-todo-icon">✓</div>
-          <div>
-            <strong>待办 · 0</strong>
-            <span id="qq-simulator-client-status">模拟在线</span>
+        <div class="qq-simulator-pane-status">
+          <span class="qq-simulator-status-icon" aria-hidden="true">✓</span>
+          <div class="qq-simulator-pane-status-text">
+            <strong>模拟在线</strong>
+            <span id="qq-simulator-client-status">测试用户 · 成员 · 机器人成员</span>
           </div>
         </div>
 
         <div class="qq-simulator-session-label">群聊</div>
 
-        <button class="qq-simulator-session-item is-active" data-preset="message" data-sim-event="message">
-          <span class="qq-simulator-session-avatar">群</span>
-          <span class="qq-simulator-session-main">
-            <strong id="qq-simulator-session-title">群 10001</strong>
-            <small id="qq-simulator-session-preview">普通群聊消息预设</small>
-          </span>
-          <time>刚刚</time>
-        </button>
-        <button class="qq-simulator-session-item" data-preset="private_message" data-sim-event="private_message">
-          <span class="qq-simulator-session-avatar">私</span>
-          <span class="qq-simulator-session-main">
-            <strong>私聊消息</strong>
-            <small>模拟用户私聊机器人</small>
-          </span>
-          <time>私聊</time>
-        </button>
-        <button class="qq-simulator-session-item" data-preset="join_request" data-sim-event="join_request">
-          <span class="qq-simulator-session-avatar request">申</span>
-          <span class="qq-simulator-session-main">
-            <strong>加群申请</strong>
-            <small>模拟申请入群事件</small>
-          </span>
-          <time>事件</time>
-        </button>
-        <button class="qq-simulator-session-item" data-preset="group_increase" data-sim-event="group_increase">
-          <span class="qq-simulator-session-avatar join">入</span>
-          <span class="qq-simulator-session-main">
-            <strong>新成员入群</strong>
-            <small>触发欢迎与验证链路</small>
-          </span>
-          <time>通知</time>
-        </button>
-        <button class="qq-simulator-session-item" data-preset="poke" data-sim-event="poke">
-          <span class="qq-simulator-session-avatar poke">戳</span>
-          <span class="qq-simulator-session-main">
-            <strong>戳一戳</strong>
-            <small>模拟用户戳机器人</small>
-          </span>
-          <time>互动</time>
-        </button>
+        <div class="qq-simulator-session-list" role="list">
+          <button class="qq-simulator-session-item is-active" type="button" data-preset="message" data-sim-event="message" role="listitem">
+            <span class="qq-simulator-session-avatar">群</span>
+            <span class="qq-simulator-session-main">
+              <strong id="qq-simulator-session-title">群 10001</strong>
+              <small id="qq-simulator-session-preview">普通群聊消息预设</small>
+            </span>
+            <span class="qq-simulator-session-tag">群聊</span>
+          </button>
+          <button class="qq-simulator-session-item" type="button" data-preset="private_message" data-sim-event="private_message" role="listitem">
+            <span class="qq-simulator-session-avatar private">私</span>
+            <span class="qq-simulator-session-main">
+              <strong>私聊消息</strong>
+              <small>模拟用户私聊机器人</small>
+            </span>
+            <span class="qq-simulator-session-tag">私聊</span>
+          </button>
+          <button class="qq-simulator-session-item" type="button" data-preset="join_request" data-sim-event="join_request" role="listitem">
+            <span class="qq-simulator-session-avatar request">申</span>
+            <span class="qq-simulator-session-main">
+              <strong>加群申请</strong>
+              <small>模拟申请入群事件</small>
+            </span>
+            <span class="qq-simulator-session-tag">申请</span>
+          </button>
+          <button class="qq-simulator-session-item" type="button" data-preset="group_increase" data-sim-event="group_increase" role="listitem">
+            <span class="qq-simulator-session-avatar join">入</span>
+            <span class="qq-simulator-session-main">
+              <strong>新成员入群</strong>
+              <small>触发欢迎与验证链路</small>
+            </span>
+            <span class="qq-simulator-session-tag">入群</span>
+          </button>
+          <button class="qq-simulator-session-item" type="button" data-preset="poke" data-sim-event="poke" role="listitem">
+            <span class="qq-simulator-session-avatar poke">戳</span>
+            <span class="qq-simulator-session-main">
+              <strong>戳一戳</strong>
+              <small>模拟用户戳机器人</small>
+            </span>
+            <span class="qq-simulator-session-tag">互动</span>
+          </button>
+        </div>
       </aside>
 
       <main class="qq-simulator-chat-card">
@@ -86,14 +80,13 @@
             <div id="qq-simulator-chat-meta" class="qq-simulator-chat-meta">QQ 群通信模拟 · 连续对话开启</div>
           </div>
           <div class="qq-simulator-head-actions">
-            <span id="qq-simulator-current-role" class="qq-simulator-pill">member</span>
-            <span id="qq-simulator-current-user" class="qq-simulator-pill">测试用户</span>
-            <span class="qq-simulator-head-icon">文件</span>
-            <span class="qq-simulator-head-icon">相册</span>
-            <span class="qq-simulator-head-icon">设置</span>
-            <button id="qq-simulator-clear-top-btn" class="qq-simulator-title-btn" type="button">清空</button>
-            <button id="theme-toggle-btn" class="qq-simulator-title-btn" type="button">浅色</button>
-            <a class="qq-simulator-title-btn link-btn" href="/">返回</a>
+            <span id="qq-simulator-current-role" class="qq-simulator-pill" title="当前身份角色">member</span>
+            <span id="qq-simulator-current-user" class="qq-simulator-pill" title="当前模拟用户">测试用户</span>
+            <span class="qq-simulator-head-divider" aria-hidden="true"></span>
+            <button id="qq-simulator-open-params-btn" class="qq-simulator-title-btn qq-simulator-title-btn-primary" type="button" title="打开事件参数、附件与排查">参数与排查</button>
+            <button id="qq-simulator-clear-top-btn" class="qq-simulator-title-btn" type="button" title="清空消息与排查结果">清空</button>
+            <button id="theme-toggle-btn" class="qq-simulator-title-btn" type="button">深色主题</button>
+            <a class="qq-simulator-title-btn link-btn" href="/" title="返回控制台">返回</a>
           </div>
         </div>
 
@@ -101,16 +94,30 @@
 
         <div class="qq-simulator-composer">
           <div class="qq-simulator-composer-tools">
-            <button id="qq-simulator-composer-image-btn" type="button">图片</button>
-            <button id="qq-simulator-composer-capture-btn" type="button">截图</button>
-            <button id="qq-simulator-composer-voice-btn" type="button">语音</button>
-            <button id="qq-simulator-chat-poke-btn" type="button">戳一戳</button>
-            <span id="qq-simulator-composer-tip">Enter 发送，Shift+Enter 换行</span>
+            <button id="qq-simulator-composer-image-btn" type="button" title="添加图片">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 4.5-4.5 3.5 3.5 3-2.5L20 18"/></svg>
+              <span>图片</span>
+            </button>
+            <button id="qq-simulator-composer-capture-btn" type="button" title="截取屏幕">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>
+              <span>截图</span>
+            </button>
+            <button id="qq-simulator-composer-voice-btn" type="button" title="添加语音">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg>
+              <span>语音</span>
+            </button>
+            <button id="qq-simulator-chat-poke-btn" type="button" title="模拟戳一戳">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5a1.5 1.5 0 0 1 3 0v5M12 10V4.5a1.5 1.5 0 0 1 3 0V10M15 10V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1.2a6 6 0 0 1-4.5-2L4 14.5a1.6 1.6 0 0 1 2.4-2.1L9 14.5"/></svg>
+              <span>戳一戳</span>
+            </button>
+            <span id="qq-simulator-composer-tip">Enter 发送 · Shift+Enter 换行</span>
           </div>
-          <textarea id="qq-simulator-chat-input" class="qq-simulator-chat-input" placeholder="在这里像 QQ 群一样输入消息"></textarea>
-          <div class="qq-simulator-composer-actions">
-            <button id="qq-simulator-chat-cancel-btn" type="button" disabled>取消</button>
-            <button id="qq-simulator-chat-send-btn" type="button">发送(S)</button>
+          <div class="qq-simulator-composer-box">
+            <textarea id="qq-simulator-chat-input" class="qq-simulator-chat-input" placeholder="像 QQ 群一样输入消息…"></textarea>
+            <div class="qq-simulator-composer-actions">
+              <button id="qq-simulator-chat-cancel-btn" type="button" disabled>取消</button>
+              <button id="qq-simulator-chat-send-btn" type="button">发送</button>
+            </div>
           </div>
         </div>
       </main>
@@ -119,18 +126,20 @@
         <section class="qq-simulator-side-card qq-simulator-notice-card">
           <div class="qq-simulator-side-title">
             <h3>会话信息</h3>
-            <span>›</span>
           </div>
           <h2 id="qq-simulator-dock-group-name">群 10001</h2>
           <p id="qq-simulator-dock-group-meta">当前群聊模拟环境</p>
-          <p>用于检查机器人在群聊、私聊中的回复、图片、语音、戳一戳和群管理事件表现。</p>
+          <p class="qq-simulator-notice-desc">用于检查机器人在群聊、私聊中的回复、图片、语音、戳一戳和群管理事件表现。</p>
         </section>
 
         <section class="qq-simulator-side-card">
           <div class="qq-simulator-side-title">
             <h3>参与者 <span>(3)</span></h3>
           </div>
-          <div class="qq-simulator-member-search">搜索参与者</div>
+          <label class="qq-simulator-member-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+            <input id="qq-simulator-member-search" type="search" placeholder="搜索参与者" aria-label="搜索参与者" autocomplete="off" />
+          </label>
           <div id="qq-simulator-member-list" class="qq-simulator-member-list"></div>
         </section>
 

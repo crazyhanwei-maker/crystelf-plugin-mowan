@@ -1162,6 +1162,7 @@ button.help-diy-generate-btn:disabled {
 }
 
 .setting-item {
+  display: block;
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 14px;
@@ -1176,7 +1177,8 @@ button.help-diy-generate-btn:disabled {
   box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
 }
 
-.setting-item input {
+.setting-item input,
+.setting-item select {
   width: 100%;
   min-width: 0;
 }

@@ -95,7 +95,7 @@ node -p "require('./package.json').version"
 当前文档对应版本：
 
 ```text
-3.3.2
+3.3.3
 ```
 
 ## 4. ZIP 安装怎么处理
@@ -284,6 +284,20 @@ git log -1 --oneline
 ```
 
 ## 10. 更新记录
+
+### 3.3.3
+
+**Agent 工作台增强、用量与上下文实时化**
+
+- 进程查看器：Windows 上 `tasklist` 不输出 CPU，改用 PowerShell 整表采样 `TotalProcessorTime`，两次采样做差值换算占用率；内存/CPU 表头可点击切换升序/降序，缺数据的行始终排最后。
+- 实时上下文用量：OpenCode 复用 5 秒轮询回读 messages，ZCode app-server 周期调用 `session/read` 读取 `projection.contextUsed`，新增 `context_usage` 事件打通到工作台上下文占用条。
+- AI 用量日志改为按请求记账：OpenCode 每条 assistant 消息记一条 `agent_request:*`，按 messageID 去重且随任务落盘，重启不重复不遗漏；无消息时回退按任务累计增量。
+- 模型选择卡片对齐 ZCode 样式（Apache-2.0，见 `THIRD-PARTY-NOTICES.md`）：供应商名大写、模型搜索、思考强度键帽与渐变滑块、档位悬停放大，`Ctrl+Y` 循环切换强度。
+- Agent 会话列表：置顶/归档按钮悬停显示且不占布局，状态点独立成列保证标题左缘对齐，周期刷新不再导致滚动条跳动；周期刷新的状态横幅不再占用布局。
+- Agent 外部通知（提问/审批/终态）带上控制台任务标题，方便在群里对应到工作台会话。
+- 灵晶桥修复 ZCode 后端不推送任务进度的问题：从 `liveStatus`/`outputSegments` 取进度并去重推送；新增 `#agent工作区` 命令设定默认工作区，自定义工作区可单独授权写入。
+- 恢复锅巴插件适配入口 `guoba.support.js`。
+- 版本号提升到 3.3.3，未引入配置结构或数据格式变更。
 
 ### 3.3.2
 

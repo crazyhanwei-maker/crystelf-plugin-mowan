@@ -439,24 +439,82 @@ button.group-management-workspace-tab.active:hover {
 }
 
 .group-management-safety-panel {
-  margin-top: 18px;
-  margin-bottom: 18px;
+  margin-top: 12px;
+  margin-bottom: 12px;
 }
 
 .group-management-safety-status {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--soft-bg);
 }
 
+.group-management-safety-status .detail-tags {
+  margin: 0;
+}
+
+.group-management-safety-status .setting-help {
+  margin-top: 0;
+}
+
 .group-management-safety-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-  margin-top: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.group-management-safety-grid .group-management-switch {
+  gap: 6px;
+  margin-top: 0;
+}
+
+.group-management-safety-grid .group-management-switch strong {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.group-management-safety-grid .group-management-switch small {
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.group-management-safety-grid .setting-item {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.group-management-safety-grid .setting-item .kv-label {
+  margin: 0;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.group-management-safety-grid .setting-item input {
+  height: 32px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+
+.group-management-safety-grid .setting-item .setting-help {
+  margin-top: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
 }
 
 .group-management-safety-note {
@@ -926,13 +984,16 @@ button.group-management-group-item.active {
   margin-bottom: 0;
 }
 
+.group-management-page textarea {
+  min-height: 56px;
+}
+
 .group-management-textarea-item {
   display: block;
   margin-top: 12px;
 }
 
 .group-management-textarea-item textarea {
-  min-height: 92px;
   margin-top: 8px;
 }
 

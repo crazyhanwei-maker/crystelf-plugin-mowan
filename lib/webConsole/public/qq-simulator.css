@@ -1,113 +1,1457 @@
-.qq-simulator-upload-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px;
-  align-items: center;
+/* ============================================================
+   QQ 模拟调试 — 统一样式
+   设计变量集中在 .qq-simulator-page 上，浅色 / 深色共用一套结构。
+   ============================================================ */
+
+.qq-simulator-page {
+  --sim-bg: #eef1f6;
+  --sim-chat-bg: #f4f6fa;
+  --sim-surface: #ffffff;
+  --sim-surface-2: #f7f9fc;
+  --sim-surface-3: #eef2f7;
+  --sim-border: rgba(15, 23, 42, 0.08);
+  --sim-border-strong: rgba(15, 23, 42, 0.14);
+  --sim-text: #111827;
+  --sim-text-2: #475569;
+  --sim-text-3: #8b95a7;
+  --sim-primary: #1677ff;
+  --sim-primary-hover: #0f66e0;
+  --sim-primary-soft: rgba(22, 119, 255, 0.10);
+  --sim-success: #16a34a;
+  --sim-warning: #d97706;
+  --sim-danger: #dc2626;
+  --sim-radius-lg: 14px;
+  --sim-radius: 10px;
+  --sim-radius-sm: 8px;
+  --sim-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --sim-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  min-height: 100svh;
+  background: var(--sim-bg);
+  color: var(--sim-text);
 }
 
-.qq-simulator-applicant-toolbar input,
-.qq-simulator-applicant-toolbar select {
-  flex: 1 1 160px;
+:root[data-theme='dark'] .qq-simulator-page {
+  --sim-bg: #0e141d;
+  --sim-chat-bg: #121924;
+  --sim-surface: #171f2c;
+  --sim-surface-2: #1b2433;
+  --sim-surface-3: #222d40;
+  --sim-border: rgba(148, 163, 184, 0.14);
+  --sim-border-strong: rgba(148, 163, 184, 0.22);
+  --sim-text: #e6ebf4;
+  --sim-text-2: #aebacd;
+  --sim-text-3: #7d8aa0;
+  --sim-primary: #3b82f6;
+  --sim-primary-hover: #60a5fa;
+  --sim-primary-soft: rgba(59, 130, 246, 0.16);
+  --sim-success: #4ade80;
+  --sim-warning: #fbbf24;
+  --sim-danger: #f87171;
+  --sim-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --sim-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
 }
 
-.qq-simulator-history-toolbar {
-  margin-bottom: 10px;
+body.qq-simulator-page {
+  background: var(--sim-bg);
+  color: var(--sim-text);
 }
 
-.qq-simulator-history-input {
-  min-height: 150px;
-  font-family: Consolas, "SFMono-Regular", monospace;
-  font-size: 13px;
+body.qq-simulator-page::before,
+body.qq-simulator-page::after {
+  display: none !important;
 }
 
-.qq-simulator-segment-builder {
+body.qq-simulator-page .console-floating-tools {
+  display: none !important;
+}
+
+.qq-simulator-page .page {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.qq-simulator-page *,
+.qq-simulator-page *::before,
+.qq-simulator-page *::after {
+  box-sizing: border-box;
+}
+
+.qq-simulator-page .is-hidden {
+  display: none !important;
+}
+
+.qq-simulator-page button,
+.qq-simulator-page input,
+.qq-simulator-page select,
+.qq-simulator-page textarea {
+  font-family: inherit;
+}
+
+/* ---------- 主布局 ---------- */
+
+.qq-simulator-desktop {
   display: grid;
+  grid-template-columns: 268px minmax(0, 1fr) 288px;
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+  height: 100svh;
+  min-height: 620px;
+  overflow: hidden;
+  background: var(--sim-bg);
+  color: var(--sim-text);
+}
+
+/* ---------- 左侧会话列表 ---------- */
+
+.qq-simulator-session-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   gap: 10px;
-  margin-bottom: 12px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--soft-bg);
+  min-width: 0;
+  padding: 14px 10px 10px;
+  background: var(--sim-surface);
+  border-right: 1px solid var(--sim-border);
 }
 
-.qq-simulator-segment-toolbar {
+.qq-simulator-search-row {
+  padding: 0 2px;
+}
+
+.qq-simulator-search-box {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  height: 34px;
+  min-height: 0;
   margin: 0;
-}
-
-.qq-simulator-segment-toolbar input {
-  flex: 1 1 180px;
-  min-width: 150px;
-}
-
-.qq-simulator-segment-buttons {
-  gap: 8px;
-  margin: 0;
-}
-
-.qq-simulator-segment-buttons button {
-  flex: 1 1 92px;
-  min-height: 34px;
   padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--sim-surface-3);
+  color: var(--sim-text-3);
+  font-size: 13px;
+  cursor: text;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qq-simulator-search-box:focus-within {
+  background: var(--sim-surface);
+  border-color: rgba(22, 119, 255, 0.35);
+  box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.10);
+}
+
+.qq-simulator-search-box svg,
+.qq-simulator-member-search svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
+.qq-simulator-search-box input,
+.qq-simulator-member-search input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sim-text);
+  font-size: 13px;
+  line-height: 1.2;
+  outline: none;
+  box-shadow: none !important;
+}
+
+.qq-simulator-search-box input::placeholder,
+.qq-simulator-member-search input::placeholder {
+  color: var(--sim-text-3);
+}
+
+.qq-simulator-search-box input::-webkit-search-cancel-button,
+.qq-simulator-member-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.qq-simulator-pane-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--sim-border);
+  border-radius: 10px;
+  background: var(--sim-surface-2);
+}
+
+.qq-simulator-status-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: rgba(22, 163, 74, 0.12);
+  color: var(--sim-success);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.qq-simulator-pane-status-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.qq-simulator-pane-status-text strong {
+  color: var(--sim-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.qq-simulator-pane-status-text span {
+  overflow: hidden;
+  color: var(--sim-text-3);
+  font-size: 11px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qq-simulator-session-label {
+  padding: 0 4px;
+  color: var(--sim-text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.qq-simulator-session-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+}
+
+.qq-simulator-page .qq-simulator-session-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 62px;
+  margin: 0;
+  padding: 9px 10px;
+  border: 0 !important;
+  border-radius: 11px;
+  background: transparent !important;
+  color: var(--sim-text) !important;
+  text-align: left;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.qq-simulator-page .qq-simulator-session-item:hover {
+  background: var(--sim-surface-2) !important;
+}
+
+.qq-simulator-page .qq-simulator-session-item.is-active {
+  background: var(--sim-primary-soft) !important;
+}
+
+.qq-simulator-session-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--sim-primary);
+  transform: translateY(-50%);
+}
+
+.qq-simulator-session-avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #5b8cff, #8b5cf6);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.18);
+}
+
+.qq-simulator-session-avatar.private {
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+}
+
+.qq-simulator-session-avatar.request {
+  background: linear-gradient(135deg, #fb923c, #f97316);
+}
+
+.qq-simulator-session-avatar.join {
+  background: linear-gradient(135deg, #34d399, #16a34a);
+}
+
+.qq-simulator-session-avatar.poke {
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+}
+
+.qq-simulator-session-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.qq-simulator-session-main strong,
+.qq-simulator-session-main small {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qq-simulator-session-main strong {
+  padding-right: 34px;
+  color: var(--sim-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.qq-simulator-session-main small {
+  color: var(--sim-text-3);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.qq-simulator-session-tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--sim-surface-3);
+  color: var(--sim-text-3);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.qq-simulator-session-item.is-active .qq-simulator-session-tag {
+  background: rgba(22, 119, 255, 0.13);
+  color: var(--sim-primary);
+}
+
+/* ---------- 中间聊天区 ---------- */
+
+.qq-simulator-chat-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  background: var(--sim-chat-bg);
+  color: var(--sim-text);
+}
+
+.qq-simulator-chat-card .qq-simulator-window-head {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--sim-border);
+  background: var(--sim-surface);
+}
+
+.qq-simulator-chat-card .qq-simulator-group-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #5b8cff, #8b5cf6);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.16);
+}
+
+.qq-simulator-chat-card .qq-simulator-group-avatar.is-private {
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+}
+
+.qq-simulator-group-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.qq-simulator-group-info h2 {
+  margin: 0 0 2px;
+  overflow: hidden;
+  color: var(--sim-text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qq-simulator-chat-meta {
+  overflow: hidden;
+  color: var(--sim-text-3);
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qq-simulator-head-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.qq-simulator-head-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--sim-border-strong);
+}
+
+.qq-simulator-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  min-height: 0;
+  max-width: 110px;
+  padding: 0 9px;
+  overflow: hidden;
+  border: 1px solid var(--sim-border);
+  border-radius: 999px;
+  background: var(--sim-surface-2);
+  color: var(--sim-text-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qq-simulator-pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--sim-text-3);
+}
+
+#qq-simulator-current-role::before {
+  background: var(--sim-primary);
+}
+
+#qq-simulator-current-user::before {
+  background: var(--sim-success);
+}
+
+.qq-simulator-page .qq-simulator-title-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  height: 30px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid transparent !important;
+  border-radius: 8px;
+  background: transparent !important;
+  color: var(--sim-text-2) !important;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.qq-simulator-page .qq-simulator-title-btn:hover {
+  background: var(--sim-surface-3) !important;
+  color: var(--sim-text) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.qq-simulator-page .qq-simulator-title-btn-primary {
+  background: var(--sim-primary-soft) !important;
+  color: var(--sim-primary) !important;
+}
+
+.qq-simulator-page .qq-simulator-title-btn-primary:hover {
+  background: rgba(22, 119, 255, 0.16) !important;
+  color: var(--sim-primary-hover) !important;
+}
+
+.qq-simulator-chat-card .qq-simulator-chat-flow {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  padding: 20px 24px 16px;
+  overflow-y: auto;
+  background: var(--sim-chat-bg);
+}
+
+.qq-simulator-chat-flow .sandbox-bubble-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.qq-simulator-chat-flow .sandbox-bubble-row.user {
+  flex-direction: row-reverse;
+}
+
+.qq-simulator-message-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #5b8cff, #8b5cf6);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
   box-shadow: none;
 }
 
-.qq-simulator-segment-preview {
+.qq-simulator-message-avatar.user {
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+}
+
+.qq-simulator-message-avatar.assistant {
+  background: linear-gradient(135deg, #5b8cff, #8b5cf6);
+}
+
+.qq-simulator-message-stack {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  max-width: min(72%, 680px);
+}
+
+.sandbox-bubble-row.user .qq-simulator-message-stack {
+  justify-items: end;
+}
+
+.qq-simulator-chat-flow .sandbox-bubble-title {
+  margin: 0;
+  color: var(--sim-text-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.sandbox-bubble-row.user .sandbox-bubble-title,
+.sandbox-bubble-row.user .sandbox-bubble-time {
+  text-align: right;
+}
+
+.qq-simulator-chat-flow .sandbox-bubble {
+  max-width: 100%;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  line-height: 1.55;
+  box-shadow: var(--sim-shadow-sm);
+}
+
+.qq-simulator-chat-flow .sandbox-bubble.user {
+  background: var(--sim-primary);
+  color: #ffffff;
+}
+
+.qq-simulator-chat-flow .sandbox-bubble.assistant {
+  background: var(--sim-surface);
+  color: var(--sim-text);
+  border-color: var(--sim-border);
+}
+
+.qq-simulator-chat-flow .sandbox-bubble-time {
+  margin: 0;
+  color: var(--sim-text-3);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.qq-simulator-message-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.qq-simulator-bubble-media {
+  margin-top: 8px;
+}
+
+.sandbox-media-item {
   display: grid;
   gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--border);
+}
+
+.qq-simulator-media-card {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.qq-simulator-segment-card {
+  margin-top: 6px;
+}
+
+.sandbox-media-image {
+  display: block;
+  max-width: min(260px, 100%);
+  max-height: 220px;
   border-radius: 10px;
-  background: var(--panel-bg);
+  object-fit: cover;
 }
 
-.qq-simulator-segment-preview-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
+.sandbox-media-audio {
+  width: min(260px, 100%);
+}
+
+.sandbox-media-url {
+  color: var(--sim-text-3);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.qq-simulator-chat-flow .sandbox-bubble.user .sandbox-media-url {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.qq-simulator-inline-token {
+  display: inline-flex;
   align-items: center;
+  min-height: 20px;
+  margin: 0 2px;
+  padding: 0 6px;
+  border: 1px solid var(--sim-border);
+  border-radius: 999px;
+  background: var(--sim-surface-2);
+  color: var(--sim-text-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  vertical-align: baseline;
 }
 
-.qq-simulator-segment-preview-head strong {
-  color: var(--text);
-  font-size: 13px;
+/* 空状态 */
+
+.qq-simulator-chat-flow .qq-simulator-chat-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 100%;
+  padding: 24px 16px;
+  color: var(--sim-text-3);
+  text-align: center;
 }
 
-.qq-simulator-segment-preview-head span {
-  color: var(--muted-text);
+.qq-simulator-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 4px;
+  border: 1px solid var(--sim-border);
+  border-radius: 14px;
+  background: var(--sim-surface);
+  color: var(--sim-text-3);
+  box-shadow: var(--sim-shadow-sm);
+}
+
+.qq-simulator-empty-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.qq-simulator-chat-flow .qq-simulator-chat-empty strong {
+  color: var(--sim-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.qq-simulator-chat-flow .qq-simulator-chat-empty > span {
+  max-width: 320px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.qq-simulator-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.qq-simulator-page .qq-simulator-empty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--sim-border-strong) !important;
+  border-radius: 8px;
+  background: var(--sim-surface) !important;
+  color: var(--sim-text-2) !important;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer;
+}
+
+.qq-simulator-page .qq-simulator-empty-btn:hover {
+  border-color: rgba(22, 119, 255, 0.45) !important;
+  background: var(--sim-primary-soft) !important;
+  color: var(--sim-primary) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* 输入区 */
+
+.qq-simulator-chat-card .qq-simulator-composer {
+  display: grid;
+  gap: 6px;
+  padding: 8px 16px 14px;
+  border-top: 1px solid var(--sim-border);
+  background: var(--sim-surface);
+}
+
+.qq-simulator-composer-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  padding: 0;
+  color: var(--sim-text-2);
+}
+
+.qq-simulator-page .qq-simulator-composer-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px;
+  border: 0 !important;
+  border-radius: 7px;
+  background: transparent !important;
+  color: var(--sim-text-2) !important;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.qq-simulator-page .qq-simulator-composer-tools button svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  opacity: 0.85;
+}
+
+.qq-simulator-page .qq-simulator-composer-tools button:hover {
+  background: var(--sim-surface-3) !important;
+  color: var(--sim-primary) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+#qq-simulator-composer-tip {
+  margin-left: auto;
+  padding: 0 4px;
+  color: var(--sim-text-3);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.qq-simulator-composer-box {
+  display: grid;
+  border: 1px solid var(--sim-border-strong);
+  border-radius: 12px;
+  background: var(--sim-surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qq-simulator-composer-box:focus-within {
+  border-color: rgba(22, 119, 255, 0.55);
+  box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.10);
+}
+
+.qq-simulator-chat-card .qq-simulator-chat-input {
+  width: 100%;
+  min-height: 64px;
+  max-height: 150px;
+  margin: 0;
+  padding: 10px 12px 4px;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--sim-text) !important;
+  font-size: 14px;
+  line-height: 1.55;
+  resize: none;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.qq-simulator-chat-card .qq-simulator-chat-input::placeholder {
+  color: var(--sim-text-3);
+}
+
+.qq-simulator-composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 0;
+  padding: 4px 10px 10px;
+}
+
+.qq-simulator-page .qq-simulator-composer-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer;
+}
+
+.qq-simulator-page #qq-simulator-chat-cancel-btn {
+  border: 1px solid var(--sim-border-strong) !important;
+  background: var(--sim-surface) !important;
+  color: var(--sim-text-2) !important;
+}
+
+.qq-simulator-page #qq-simulator-chat-cancel-btn:hover {
+  background: var(--sim-surface-2) !important;
+  color: var(--sim-text) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+#qq-simulator-chat-cancel-btn:disabled {
+  display: none;
+}
+
+.qq-simulator-page #qq-simulator-chat-send-btn {
+  border: 0 !important;
+  background: var(--sim-primary) !important;
+  color: #ffffff !important;
+}
+
+.qq-simulator-page #qq-simulator-chat-send-btn:hover {
+  background: var(--sim-primary-hover) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+#qq-simulator-chat-send-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------- 右侧信息栏 ---------- */
+
+.qq-simulator-profile-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding: 6px 16px 14px;
+  overflow-y: auto;
+  border-left: 1px solid var(--sim-border);
+  background: var(--sim-surface);
+  color: var(--sim-text);
+}
+
+.qq-simulator-side-card {
+  min-width: 0;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--sim-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.qq-simulator-side-card:last-child {
+  border-bottom: 0;
+}
+
+.qq-simulator-side-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.qq-simulator-side-title h3 {
+  margin: 0;
+  color: var(--sim-text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.qq-simulator-side-title h3 span {
+  color: var(--sim-text-3);
+  font-weight: 500;
+}
+
+.qq-simulator-notice-card h2 {
+  margin: 0 0 4px;
+  color: var(--sim-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.qq-simulator-notice-card p {
+  margin: 0 0 6px;
+  color: var(--sim-text-3);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.qq-simulator-notice-card .qq-simulator-notice-desc {
+  margin-bottom: 0;
+  color: var(--sim-text-2);
+}
+
+.qq-simulator-member-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  margin-bottom: 10px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--sim-surface-3);
+  color: var(--sim-text-3);
+  cursor: text;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qq-simulator-member-search:focus-within {
+  background: var(--sim-surface);
+  border-color: rgba(22, 119, 255, 0.35);
+  box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.10);
+}
+
+.qq-simulator-member-search svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qq-simulator-member-search input {
   font-size: 12px;
 }
 
-.qq-simulator-segment-preview pre {
-  max-height: 240px;
-  margin: 0;
-  padding: 10px;
-  overflow: auto;
-  border: 1px solid var(--border);
+.qq-simulator-member-list {
+  display: grid;
+  gap: 8px;
+}
+
+.qq-simulator-member-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.qq-simulator-member-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
-  background: var(--soft-bg);
-  color: var(--text);
-  font-family: Consolas, "SFMono-Regular", monospace;
+  background: linear-gradient(135deg, #5b8cff, #8b5cf6);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.qq-simulator-member-avatar.bot {
+  background: linear-gradient(135deg, #1677ff, #14b8a6);
+}
+
+.qq-simulator-member-avatar.user {
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+}
+
+.qq-simulator-member-avatar.group {
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+}
+
+.qq-simulator-member-row strong,
+.qq-simulator-member-row span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qq-simulator-member-row strong {
+  color: var(--sim-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.qq-simulator-member-row span {
+  color: var(--sim-text-3);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.qq-simulator-profile-pane .detail-box {
+  padding: 10px 12px;
+  border: 1px solid var(--sim-border);
+  border-radius: 10px;
+  background: var(--sim-surface-2);
+  color: var(--sim-text-2);
+}
+
+.qq-simulator-side-box {
+  max-height: 240px;
+  overflow: auto;
   font-size: 12px;
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-.qq-simulator-scenario-toolbar input {
-  flex: 1 1 220px;
+.qq-summary-row {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--sim-border);
 }
 
-.qq-simulator-scenario-toolbar select {
-  flex: 0 0 150px;
+.qq-summary-row:last-child {
+  border-bottom: 0;
 }
+
+.qq-summary-key {
+  color: var(--sim-text-3);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.qq-summary-val {
+  color: var(--sim-text-2);
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 参数与排查抽屉 ---------- */
+
+.qq-simulator-config-drawer.panel {
+  margin: 16px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--sim-border);
+  border-radius: var(--sim-radius-lg);
+  background: var(--sim-surface);
+  box-shadow: var(--sim-shadow);
+}
+
+.qq-simulator-config-drawer > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 18px;
+  color: var(--sim-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.qq-simulator-config-drawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.qq-simulator-config-drawer > summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-right: 1.5px solid var(--sim-text-3);
+  border-bottom: 1.5px solid var(--sim-text-3);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.qq-simulator-config-drawer[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.qq-simulator-config-drawer[open] > summary {
+  border-bottom: 1px solid var(--sim-border);
+}
+
+.qq-simulator-config-drawer > summary::after {
+  content: '展开';
+  margin-left: auto;
+  color: var(--sim-text-3);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.qq-simulator-config-drawer[open] > summary::after {
+  content: '收起';
+}
+
+.qq-simulator-config-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 18px;
+  align-items: start;
+  padding: 16px 18px 18px;
+}
+
+.qq-simulator-config-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.qq-simulator-config-column .panel-inner {
+  padding: 14px;
+  border: 1px solid var(--sim-border);
+  border-radius: 12px;
+  background: var(--sim-surface-2);
+  box-shadow: none;
+}
+
+.qq-simulator-config-column .panel-inner > h2 {
+  margin: 0 0 10px;
+  color: var(--sim-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.qq-simulator-config-drawer .sandbox-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.qq-simulator-config-drawer .sandbox-panel-head h2 {
+  margin: 0;
+  color: var(--sim-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.qq-simulator-config-drawer #qq-simulator-status {
+  margin: 0;
+  color: var(--sim-text-3);
+  font-size: 12px;
+}
+
+.qq-simulator-config-drawer #qq-simulator-status.tone-success {
+  color: var(--sim-success);
+}
+
+.qq-simulator-config-drawer #qq-simulator-status.tone-error {
+  color: var(--sim-danger);
+}
+
+.qq-simulator-config-drawer .sandbox-group {
+  overflow: hidden;
+  border: 1px solid var(--sim-border);
+  border-radius: 12px;
+  background: var(--sim-surface-2);
+  box-shadow: none;
+}
+
+.qq-simulator-config-drawer .sandbox-group summary {
+  position: relative;
+  padding: 11px 14px;
+  color: var(--sim-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+  list-style: none;
+}
+
+.qq-simulator-config-drawer .sandbox-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.qq-simulator-config-drawer .sandbox-group summary::after {
+  content: '+';
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  color: var(--sim-text-3);
+  font-size: 15px;
+  font-weight: 400;
+  transform: translateY(-50%);
+}
+
+.qq-simulator-config-drawer .sandbox-group[open] summary {
+  border-bottom: 1px solid var(--sim-border);
+}
+
+.qq-simulator-config-drawer .sandbox-group[open] summary::after {
+  content: '−';
+}
+
+.qq-simulator-config-drawer .sandbox-group-body {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+
+.qq-simulator-config-drawer .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.qq-simulator-config-drawer input,
+.qq-simulator-config-drawer select,
+.qq-simulator-config-drawer textarea {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--sim-border-strong);
+  border-radius: 8px;
+  background: var(--sim-surface);
+  color: var(--sim-text);
+  font-size: 12.5px;
+  box-shadow: none;
+}
+
+.qq-simulator-config-drawer input,
+.qq-simulator-config-drawer select {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 10px;
+  line-height: 1.2;
+}
+
+.qq-simulator-config-drawer select {
+  padding-right: 26px;
+}
+
+.qq-simulator-config-drawer textarea {
+  padding: 9px 11px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.qq-simulator-config-drawer input:focus-visible,
+.qq-simulator-config-drawer select:focus-visible,
+.qq-simulator-config-drawer textarea:focus-visible {
+  border-color: rgba(22, 119, 255, 0.55);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.10);
+}
+
+.qq-simulator-config-drawer .toolbar input,
+.qq-simulator-config-drawer .toolbar select {
+  flex: 1 1 140px;
+  width: auto;
+}
+
+.qq-simulator-config-drawer .qq-simulator-scenario-toolbar input {
+  flex: 1 1 190px;
+}
+
+.qq-simulator-config-drawer .qq-simulator-scenario-toolbar select {
+  flex: 0 0 128px;
+}
+
+.qq-simulator-page .qq-simulator-config-drawer .toolbar button,
+.qq-simulator-page .qq-simulator-config-drawer .actions button,
+.qq-simulator-page .qq-simulator-config-drawer .mini-btn,
+.qq-simulator-page .qq-simulator-config-drawer .qq-simulator-file-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  height: 34px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--sim-border-strong) !important;
+  border-radius: 8px;
+  background: var(--sim-surface) !important;
+  color: var(--sim-text-2) !important;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.qq-simulator-page .qq-simulator-config-drawer .toolbar button:hover,
+.qq-simulator-page .qq-simulator-config-drawer .actions button:hover,
+.qq-simulator-page .qq-simulator-config-drawer .mini-btn:hover,
+.qq-simulator-page .qq-simulator-config-drawer .qq-simulator-file-btn:hover {
+  border-color: rgba(22, 119, 255, 0.45) !important;
+  background: var(--sim-primary-soft) !important;
+  color: var(--sim-primary) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.qq-simulator-page .qq-simulator-config-drawer button:disabled,
+.qq-simulator-page .qq-simulator-config-drawer .qq-simulator-file-btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.qq-simulator-config-drawer .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.qq-simulator-config-drawer .setting-help {
+  color: var(--sim-text-3);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.qq-simulator-config-drawer .risk-box {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sim-border);
+  border-radius: 10px;
+  background: var(--sim-surface-2);
+  color: var(--sim-text-3);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+/* 抽屉内主操作与危险操作 */
+
+.qq-simulator-page .qq-simulator-config-drawer #qq-simulator-send-message-btn,
+.qq-simulator-page .qq-simulator-config-drawer #qq-simulator-save-scenario-btn {
+  border-color: transparent !important;
+  background: var(--sim-primary) !important;
+  color: #ffffff !important;
+}
+
+.qq-simulator-page .qq-simulator-config-drawer #qq-simulator-send-message-btn:hover,
+.qq-simulator-page .qq-simulator-config-drawer #qq-simulator-save-scenario-btn:hover {
+  border-color: transparent !important;
+  background: var(--sim-primary-hover) !important;
+  color: #ffffff !important;
+}
+
+.qq-simulator-page .qq-simulator-config-drawer .danger,
+.qq-simulator-page .qq-simulator-config-drawer #qq-simulator-clear-btn {
+  border-color: rgba(220, 38, 38, 0.32) !important;
+  background: var(--sim-surface) !important;
+  color: var(--sim-danger) !important;
+}
+
+.qq-simulator-page .qq-simulator-config-drawer .danger:hover,
+.qq-simulator-page .qq-simulator-config-drawer #qq-simulator-clear-btn:hover {
+  border-color: rgba(220, 38, 38, 0.5) !important;
+  background: rgba(220, 38, 38, 0.08) !important;
+  color: var(--sim-danger) !important;
+}
+
+/* 场景库 */
 
 .qq-simulator-scenario-list {
   display: grid;
-  gap: 10px;
-  margin-top: 12px;
-  color: var(--muted-text);
+  gap: 8px;
+  margin-top: 2px;
+  color: var(--sim-text-3);
 }
 
 .qq-simulator-scenario-card {
@@ -115,20 +1459,15 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
-  padding: 10px;
-  border: 1px solid var(--border);
+  padding: 10px 12px;
+  border: 1px solid var(--sim-border);
   border-radius: 10px;
-  background: var(--panel-bg);
-}
-
-.qq-simulator-scenario-empty {
-  padding: 10px 0;
-  color: var(--muted-text);
+  background: var(--sim-surface);
 }
 
 .qq-simulator-scenario-main {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
@@ -142,21 +1481,477 @@
 }
 
 .qq-simulator-scenario-main strong {
-  color: var(--text);
-  font-size: 13px;
+  color: var(--sim-text);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .qq-simulator-scenario-main span {
-  color: var(--muted-text);
-  font-size: 12px;
+  color: var(--sim-text-3);
+  font-size: 11.5px;
 }
 
 .qq-simulator-scenario-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 6px;
+}
+
+.qq-simulator-page .qq-simulator-config-drawer .qq-simulator-scenario-actions .mini-btn {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
+
+.qq-simulator-scenario-empty {
+  padding: 14px 10px;
+  border: 1px dashed var(--sim-border-strong);
+  border-radius: 10px;
+  color: var(--sim-text-3);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* 消息段构造器 */
+
+.qq-simulator-segment-builder {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 11px;
+  border: 1px solid var(--sim-border);
+  border-radius: 11px;
+  background: var(--sim-surface);
+}
+
+.qq-simulator-segment-toolbar {
+  gap: 8px;
+  margin: 0;
+}
+
+.qq-simulator-segment-toolbar input {
+  flex: 1 1 160px;
+}
+
+.qq-simulator-segment-buttons {
+  gap: 6px;
+  margin: 0;
+}
+
+.qq-simulator-page .qq-simulator-config-drawer .qq-simulator-segment-buttons button {
+  flex: 1 1 88px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+
+.qq-simulator-segment-preview {
+  display: grid;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid var(--sim-border);
+  border-radius: 10px;
+  background: var(--sim-surface-2);
+}
+
+.qq-simulator-segment-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.qq-simulator-segment-preview-head strong {
+  color: var(--sim-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.qq-simulator-segment-preview-head span {
+  color: var(--sim-text-3);
+  font-size: 11px;
+}
+
+.qq-simulator-segment-preview pre {
+  max-height: 220px;
+  margin: 0;
+  padding: 9px 10px;
+  overflow: auto;
+  border: 1px solid var(--sim-border);
+  border-radius: 8px;
+  background: var(--sim-surface);
+  color: var(--sim-text-2);
+  font-family: Consolas, "SFMono-Regular", ui-monospace, monospace;
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.qq-simulator-config-drawer .sandbox-input {
+  width: 100%;
+  min-height: 74px;
+}
+
+.qq-simulator-config-drawer .qq-simulator-history-input {
+  min-height: 140px;
+  font-family: Consolas, "SFMono-Regular", ui-monospace, monospace;
+  font-size: 12px;
+}
+
+/* 附件 */
+
+.qq-simulator-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+}
+
+.qq-simulator-page .qq-simulator-config-drawer .qq-simulator-file-btn {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.qq-simulator-file-btn input {
+  display: none;
+}
+
+.qq-simulator-attachment-list {
+  display: grid;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px dashed var(--sim-border-strong);
+  border-radius: 10px;
+  background: var(--sim-surface);
+  color: var(--sim-text-3);
+  font-size: 11.5px;
+}
+
+.qq-simulator-attachment-card {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  color: var(--sim-text);
+  font-size: 12px;
+  word-break: break-word;
+}
+
+.qq-simulator-attachment-card audio {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.qq-simulator-preview-image {
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--sim-border);
+  border-radius: 9px;
+  background: var(--sim-surface-2);
+  object-fit: cover;
+}
+
+/* 右侧排查列：时间线 / 动作 / 日志 / 错误 / 报告 */
+
+.qq-simulator-event-list {
+  display: grid;
+  gap: 8px;
+  max-height: 240px;
+  overflow: auto;
+  color: var(--sim-text-3);
+  font-size: 11.5px;
+}
+
+.qq-simulator-config-column .list-item {
+  padding: 9px 10px;
+  border: 1px solid var(--sim-border);
+  border-radius: 9px;
+  background: var(--sim-surface);
+  color: var(--sim-text-2);
+  box-shadow: none;
+}
+
+.qq-simulator-config-column .list-item h3 {
+  margin: 0 0 4px;
+  color: var(--sim-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.qq-simulator-config-column .list-item div {
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.qq-simulator-timeline-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+  padding: 9px 10px;
+  border: 1px solid var(--sim-border);
+  border-radius: 9px;
+  background: var(--sim-surface);
+}
+
+.qq-simulator-timeline-marker {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--sim-surface-3);
+  color: var(--sim-text-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.qq-simulator-timeline-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.qq-simulator-timeline-body strong {
+  overflow: hidden;
+  color: var(--sim-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qq-simulator-timeline-body small {
+  color: var(--sim-text-3);
+  font-size: 11px;
+}
+
+.qq-simulator-timeline-body pre {
+  margin: 4px 0 0;
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: var(--sim-surface-2);
+  color: var(--sim-text-2);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.qq-simulator-timeline-item.tone-matched .qq-simulator-timeline-marker,
+.qq-simulator-timeline-item.tone-action .qq-simulator-timeline-marker,
+.qq-simulator-timeline-item.tone-success .qq-simulator-timeline-marker {
+  background: rgba(22, 163, 74, 0.14);
+  color: var(--sim-success);
+}
+
+.qq-simulator-timeline-item.tone-skipped .qq-simulator-timeline-marker {
+  background: var(--sim-surface-3);
+  color: var(--sim-text-3);
+}
+
+.qq-simulator-timeline-item.tone-warn .qq-simulator-timeline-marker,
+.qq-simulator-timeline-item.tone-warning .qq-simulator-timeline-marker {
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--sim-warning);
+}
+
+.qq-simulator-timeline-item.tone-error .qq-simulator-timeline-marker {
+  background: rgba(220, 38, 38, 0.14);
+  color: var(--sim-danger);
+}
+
+.qq-simulator-panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.qq-simulator-panel-title h2 {
+  margin: 0;
+}
+
+.qq-simulator-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.qq-simulator-page .qq-simulator-report-actions select {
+  width: auto;
+  min-width: 112px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 24px 0 9px;
+  border: 1px solid var(--sim-border-strong);
+  border-radius: 8px;
+  background: var(--sim-surface);
+  color: var(--sim-text-2);
+  font-size: 11.5px;
+}
+
+.qq-simulator-page .qq-simulator-config-drawer .qq-simulator-report-actions .mini-btn {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+
+.qq-simulator-batch-report {
+  display: grid;
+  gap: 10px;
+  color: var(--sim-text-3);
+  font-size: 12px;
+}
+
+.qq-simulator-report-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 7px;
+}
+
+.qq-simulator-report-summary > div {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--sim-border);
+  border-radius: 9px;
+  background: var(--sim-surface);
+}
+
+.qq-simulator-report-summary span {
+  color: var(--sim-text-3);
+  font-size: 10.5px;
+}
+
+.qq-simulator-report-summary strong {
+  color: var(--sim-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.qq-simulator-report-list {
+  display: grid;
+  gap: 8px;
+  max-height: 320px;
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.qq-simulator-report-item {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--sim-border);
+  border-left: 3px solid var(--sim-border-strong);
+  border-radius: 9px;
+  background: var(--sim-surface);
+}
+
+.qq-simulator-report-item.status-success {
+  border-left-color: var(--sim-success);
+}
+
+.qq-simulator-report-item.status-failed {
+  border-left-color: var(--sim-danger);
+}
+
+.qq-simulator-report-item.status-skipped {
+  border-left-color: var(--sim-text-3);
+}
+
+.qq-simulator-report-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 8px;
 }
+
+.qq-simulator-report-head strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sim-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qq-simulator-report-head span {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sim-surface-3);
+  color: var(--sim-text-2);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.qq-simulator-report-item.status-success .qq-simulator-report-head span {
+  background: rgba(22, 163, 74, 0.12);
+  color: var(--sim-success);
+}
+
+.qq-simulator-report-item.status-failed .qq-simulator-report-head span {
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--sim-danger);
+}
+
+.qq-simulator-report-meta {
+  color: var(--sim-text-3);
+  font-size: 11px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.qq-simulator-report-item pre {
+  margin: 0;
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: var(--sim-surface-2);
+  color: var(--sim-text-2);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.qq-simulator-report-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.qq-simulator-page #qq-simulator-debug {
+  max-height: 260px;
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid var(--sim-border);
+  border-radius: 9px;
+  background: var(--sim-surface);
+  color: var(--sim-text-2);
+  font-family: Consolas, "SFMono-Regular", ui-monospace, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---------- 弹窗补充 ---------- */
 
 .qq-simulator-modal-card {
   width: min(680px, 100%);
@@ -178,1165 +1973,23 @@
   overflow: auto;
 }
 
-.qq-simulator-backup-item {
+.qq-simulator-page .qq-simulator-backup-item {
+  display: block;
   width: 100%;
   text-align: left;
   box-shadow: none;
 }
 
 .qq-simulator-backup-item.is-selected {
-  border-color: rgba(59, 130, 246, 0.55);
-  background: color-mix(in srgb, var(--soft-bg) 80%, #3b82f6 20%);
+  border-color: rgba(22, 119, 255, 0.55);
+  background: var(--sim-primary-soft);
 }
 
-.qq-simulator-page button:disabled,
-.qq-simulator-page .link-btn[aria-disabled="true"] {
-  cursor: not-allowed;
-  opacity: 0.55;
-  transform: none;
-  box-shadow: none;
-}
-
-.qq-simulator-file-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 42px;
-  padding: 0 14px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--secondary-bg);
-  color: var(--secondary-text);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.qq-simulator-file-btn input {
-  display: none;
-}
-
-.qq-simulator-attachment-list {
-  display: grid;
-  gap: 10px;
-  min-height: 42px;
-  margin-top: 10px;
-  padding: 10px;
-  border: 1px dashed var(--border);
-  border-radius: 14px;
-  color: var(--muted-text);
-  background: var(--panel-bg);
-}
-
-.qq-simulator-attachment-card {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-  color: var(--text);
-  word-break: break-word;
-}
-
-.qq-simulator-attachment-card audio {
-  grid-column: 1 / -1;
-  width: 100%;
-}
-
-.qq-simulator-preview-image {
-  width: 72px;
-  height: 72px;
-  object-fit: cover;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--soft-bg);
-}
-
-.qq-simulator-bubble-media {
-  margin-top: 12px;
-}
-
-.qq-simulator-message-body {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.qq-simulator-inline-token {
-  display: inline-flex;
-  align-items: center;
-  min-height: 22px;
-  margin: 0 3px;
-  padding: 0 7px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--soft-bg);
-  color: var(--secondary-text);
-  font-size: 12px;
-  font-weight: 700;
-  vertical-align: baseline;
-}
-
-.qq-simulator-segment-card {
-  margin-top: 8px;
-}
-
-.qq-simulator-media-card {
-  display: grid;
-  gap: 8px;
-}
-
-.qq-simulator-right-column {
-  gap: 16px;
-}
-
-.qq-simulator-qq-shell {
-  padding: 0;
-  overflow: hidden;
-  background: var(--soft-bg);
-}
-
-.qq-simulator-window {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  min-height: min(76vh, 760px);
-  background:
-    linear-gradient(180deg, rgba(75, 148, 255, 0.10), transparent 220px),
-    var(--soft-bg);
-}
-
-.qq-simulator-window-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 76px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(12px);
-}
-
-.qq-simulator-group-avatar,
-.qq-simulator-message-avatar,
-.qq-simulator-member-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  border-radius: 14px;
-  background: #4b94ff;
-  color: #fff;
-  font-weight: 800;
-}
-
-.qq-simulator-group-avatar {
-  width: 48px;
-  height: 48px;
-  font-size: 18px;
-}
-
-.qq-simulator-group-info {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.qq-simulator-group-info h2 {
-  margin: 0 0 4px;
-  font-size: 18px;
-}
-
-.qq-simulator-chat-meta {
-  color: var(--muted-text);
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qq-simulator-head-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.qq-simulator-pill {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--panel-bg);
-  color: var(--soft-text);
-  font-size: 12px;
-  font-weight: 700;
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qq-simulator-window-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 276px;
-  min-height: 0;
-}
-
-.qq-simulator-chat-pane {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  min-width: 0;
-  min-height: 0;
-  border-right: 1px solid var(--border);
-}
-
-.qq-simulator-chat-flow {
-  max-height: none;
-  height: min(58vh, 560px);
-  min-height: 420px;
-  padding: 22px 20px;
-  overflow: auto;
-  background:
-    radial-gradient(circle at top left, rgba(75, 148, 255, 0.10), transparent 280px),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.18));
-}
-
-.qq-simulator-chat-flow:empty::before {
-  content: '暂无群消息';
-  display: grid;
-  place-items: center;
-  min-height: 220px;
-  color: var(--muted-text);
-}
-
-.qq-simulator-chat-flow .sandbox-bubble-row {
-  gap: 10px;
-  align-items: flex-start;
-  margin-bottom: 18px;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble-row.user {
-  flex-direction: row-reverse;
-}
-
-.qq-simulator-message-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  font-size: 13px;
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
-}
-
-.qq-simulator-message-avatar.assistant {
-  background: #4b94ff;
-}
-
-.qq-simulator-message-avatar.user {
-  background: #18a058;
-}
-
-.qq-simulator-message-stack {
-  display: grid;
-  gap: 6px;
-  max-width: min(72%, 680px);
-  min-width: 0;
-}
-
-.sandbox-bubble-row.user .qq-simulator-message-stack {
-  justify-items: end;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble-title {
-  margin: 0;
-  color: var(--soft-text);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble {
-  max-width: 100%;
-  border-radius: 8px;
-  padding: 11px 13px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  line-height: 1.6;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
-}
-
-.qq-simulator-chat-flow .sandbox-bubble.user {
-  background: #d7f7bf;
-  color: #162312;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble.assistant {
-  background: rgba(255, 255, 255, 0.96);
-  color: var(--text);
-}
-
-.qq-simulator-chat-flow .sandbox-bubble-time {
-  margin-top: 0;
-  color: var(--muted-text);
-  font-size: 11px;
-}
-
-.qq-simulator-composer {
-  display: grid;
-  gap: 10px;
-  padding: 12px 16px 16px;
-  background: rgba(255, 255, 255, 0.76);
-  border-top: 1px solid var(--border);
-}
-
-.qq-simulator-composer-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted-text);
-  font-size: 12px;
-}
-
-.qq-simulator-composer-tools span {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--soft-bg);
-  border: 1px solid var(--border);
-}
-
-#qq-simulator-composer-tip {
-  margin-left: auto;
-  background: transparent;
-  border-color: transparent;
-}
-
-.qq-simulator-chat-input {
-  min-height: 82px;
-  max-height: 160px;
-  resize: vertical;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px;
-  background: var(--panel-bg);
-  color: var(--text);
-  line-height: 1.6;
-}
-
-.qq-simulator-composer-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-.qq-simulator-side-pane {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  min-width: 0;
-  padding: 14px;
-  background: rgba(255, 255, 255, 0.42);
-}
-
-.qq-simulator-side-card {
-  min-width: 0;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 12px;
-}
-
-.qq-simulator-side-card:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.qq-simulator-side-card h3 {
-  margin: 0 0 10px;
-  font-size: 13px;
-  color: var(--soft-text);
-}
-
-.qq-simulator-member-list {
-  display: grid;
-  gap: 10px;
-}
-
-.qq-simulator-member-row {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: 9px;
-  align-items: center;
-  min-width: 0;
-}
-
-.qq-simulator-member-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  font-size: 12px;
-}
-
-.qq-simulator-member-avatar.user {
-  background: #18a058;
-}
-
-.qq-simulator-member-avatar.group {
-  background: #7c3aed;
-}
-
-.qq-simulator-member-row strong,
-.qq-simulator-member-row span {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qq-simulator-member-row strong {
-  color: var(--text);
-  font-size: 13px;
-}
-
-.qq-simulator-member-row span {
-  color: var(--muted-text);
-  font-size: 12px;
-}
-
-.qq-simulator-side-box {
-  max-height: 170px;
-  overflow: auto;
-  font-size: 12px;
-}
-
-.qq-simulator-event-panel {
-  display: grid;
-  gap: 14px;
-}
-
-.qq-simulator-panel-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.qq-simulator-panel-title h2 {
-  margin: 0;
-}
-
-.qq-simulator-report-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.qq-simulator-report-actions select {
-  min-height: 32px;
-  width: auto;
-  min-width: 112px;
-  padding: 0 28px 0 10px;
-  border-radius: 8px;
-  font-size: 12px;
-}
-
-.qq-simulator-batch-report {
-  display: grid;
-  gap: 12px;
-  color: var(--muted-text);
-}
-
-.qq-simulator-report-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 8px;
-}
-
-.qq-simulator-report-summary > div {
-  display: grid;
-  gap: 3px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--soft-bg);
-}
-
-.qq-simulator-report-summary span {
-  color: var(--muted-text);
-  font-size: 12px;
-}
-
-.qq-simulator-report-summary strong {
-  color: var(--text);
-  font-size: 15px;
-}
-
-.qq-simulator-report-list {
-  display: grid;
-  gap: 10px;
-  max-height: 320px;
-  overflow: auto;
-  padding-right: 4px;
-}
-
-.qq-simulator-report-item {
-  display: grid;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--panel-bg);
-}
-
-.qq-simulator-report-item.status-success {
-  border-left-color: #22c55e;
-}
-
-.qq-simulator-report-item.status-failed {
-  border-left-color: #ef4444;
-}
-
-.qq-simulator-report-item.status-skipped {
-  border-left-color: #94a3b8;
-}
-
-.qq-simulator-report-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.qq-simulator-report-head strong {
-  min-width: 0;
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qq-simulator-report-head span {
-  flex: 0 0 auto;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--soft-bg);
-  color: var(--soft-text);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.qq-simulator-report-item.status-success .qq-simulator-report-head span {
-  color: #15803d;
-  background: rgba(34, 197, 94, 0.16);
-}
-
-.qq-simulator-report-item.status-failed .qq-simulator-report-head span {
-  color: #dc2626;
-  background: rgba(239, 68, 68, 0.14);
-}
-
-.qq-simulator-report-meta {
-  color: var(--muted-text);
-  font-size: 12px;
-  line-height: 1.45;
-  word-break: break-word;
-}
-
-.qq-simulator-report-item pre {
-  margin: 0;
-  padding: 8px;
-  border-radius: 8px;
-  background: var(--soft-bg);
-  color: var(--soft-text);
-  font-size: 12px;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.qq-simulator-report-card-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.qq-simulator-report-card-actions button {
-  box-shadow: none;
-}
-
-.qq-simulator-event-list {
-  max-height: 220px;
-  overflow: auto;
-}
-
-.qq-simulator-timeline-item {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 10px;
-  align-items: flex-start;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--panel-bg);
-}
-
-.qq-simulator-timeline-marker {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  background: var(--secondary-bg);
-  color: var(--secondary-text);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.qq-simulator-timeline-body {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.qq-simulator-timeline-body strong,
-.qq-simulator-timeline-body small {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qq-simulator-timeline-body small {
-  color: var(--muted-text);
-  font-size: 12px;
-}
-
-.qq-simulator-timeline-body pre {
-  margin: 4px 0 0;
-  padding: 8px;
-  border-radius: 8px;
-  background: var(--soft-bg);
-  color: var(--soft-text);
-  font-size: 12px;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.qq-simulator-timeline-item.tone-matched .qq-simulator-timeline-marker,
-.qq-simulator-timeline-item.tone-action .qq-simulator-timeline-marker,
-.qq-simulator-timeline-item.tone-success .qq-simulator-timeline-marker {
-  background: rgba(34, 197, 94, 0.16);
-  color: #15803d;
-}
-
-.qq-simulator-timeline-item.tone-skipped .qq-simulator-timeline-marker {
-  background: rgba(148, 163, 184, 0.18);
-  color: var(--muted-text);
-}
-
-.qq-simulator-timeline-item.tone-warn .qq-simulator-timeline-marker,
-.qq-simulator-timeline-item.tone-warning .qq-simulator-timeline-marker {
-  background: rgba(245, 158, 11, 0.18);
-  color: #b45309;
-}
-
-.qq-simulator-timeline-item.tone-error .qq-simulator-timeline-marker {
-  background: rgba(239, 68, 68, 0.16);
-  color: #dc2626;
-}
-
-.qq-simulator-debug-panel summary {
-  cursor: pointer;
-  font-weight: 800;
-}
-
-:root[data-theme='dark'] .qq-simulator-window,
-:root[data-theme='dark'] .qq-simulator-chat-flow {
-  background:
-    radial-gradient(circle at top left, rgba(75, 148, 255, 0.18), transparent 280px),
-    var(--soft-bg);
-}
-
-:root[data-theme='dark'] .qq-simulator-window-head,
-:root[data-theme='dark'] .qq-simulator-composer,
-:root[data-theme='dark'] .qq-simulator-side-pane {
-  background: rgba(15, 23, 42, 0.72);
-}
-
-:root[data-theme='dark'] .qq-simulator-chat-flow .sandbox-bubble.assistant {
-  background: rgba(30, 41, 59, 0.96);
-}
-
-:root[data-theme='dark'] .qq-simulator-chat-flow .sandbox-bubble.user {
-  background: rgba(34, 197, 94, 0.22);
-  color: var(--text);
-}
-
-@media (max-width: 1180px) {
-  .qq-simulator-window-body {
-    grid-template-columns: 1fr;
-  }
-
-  .qq-simulator-chat-pane {
-    border-right: 0;
-  }
-
-  .qq-simulator-side-pane {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid var(--border);
-  }
-
-  .qq-simulator-side-card {
-    border-bottom: 0;
-    padding-bottom: 0;
-  }
-}
-
-@media (max-width: 760px) {
-  .qq-simulator-window {
-    min-height: 640px;
-  }
-
-  .qq-simulator-window-head {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .qq-simulator-head-actions {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .qq-simulator-chat-flow {
-    min-height: 360px;
-    height: 52vh;
-    padding: 16px 12px;
-  }
-
-  .qq-simulator-message-stack {
-    max-width: calc(100% - 48px);
-  }
-
-  .qq-simulator-side-pane {
-    grid-template-columns: 1fr;
-  }
-
-  #qq-simulator-composer-tip {
-    width: 100%;
-    margin-left: 0;
-    padding-left: 0;
-  }
-}
-
-.qq-simulator-page .page {
-  max-width: 1540px;
-}
-
-.qq-simulator-hero {
-  margin-bottom: 16px;
-}
-
-.qq-simulator-desktop {
-  display: grid;
-  grid-template-columns: 268px minmax(0, 1fr) 306px;
-  height: min(78vh, 820px);
-  min-height: 680px;
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  border-radius: 10px;
-  overflow: hidden;
-  background: #f4f6fa;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
-}
-
-.qq-simulator-session-pane {
-  display: grid;
-  grid-template-rows: auto auto auto auto minmax(0, 1fr);
-  min-width: 0;
-  background: #edf1f7;
-  border-right: 1px solid rgba(15, 23, 42, 0.10);
-}
-
-.qq-simulator-client-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 48px;
-  padding: 0 14px;
-  color: #334155;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-}
-
-.qq-simulator-window-dots {
-  display: flex;
-  gap: 6px;
-}
-
-.qq-simulator-window-dots span {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  background: #cbd5e1;
-}
-
-.qq-simulator-window-dots span:first-child {
-  background: #ff5f57;
-}
-
-.qq-simulator-window-dots span:nth-child(2) {
-  background: #febc2e;
-}
-
-.qq-simulator-window-dots span:nth-child(3) {
-  background: #28c840;
-}
-
-.qq-simulator-self-card {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-  padding: 16px 14px 12px;
-}
-
-.qq-simulator-self-avatar {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: #2563eb;
-  color: #fff;
-  font-weight: 800;
-}
-
-.qq-simulator-self-card strong,
-.qq-simulator-self-card span {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qq-simulator-self-card strong {
-  color: #111827;
-  font-size: 14px;
-}
-
-.qq-simulator-self-card span {
-  color: #64748b;
-  font-size: 12px;
-}
-
-.qq-simulator-search-box {
-  margin: 0 14px 14px;
-  min-height: 34px;
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  border-radius: 7px;
-  background: #dfe5ee;
-  color: #64748b;
-  font-size: 13px;
-}
-
-.qq-simulator-session-label {
-  padding: 0 14px 8px;
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.qq-simulator-session-item {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-  min-height: 66px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #111827;
-  box-shadow: none;
-  text-align: left;
-  cursor: pointer;
-}
-
-.qq-simulator-session-item:hover,
-.qq-simulator-session-item.is-active {
-  transform: none;
-  box-shadow: none;
-  background: rgba(255, 255, 255, 0.72);
-}
-
-.qq-simulator-session-avatar {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: #2563eb;
-  color: #fff;
-  font-weight: 800;
-}
-
-.qq-simulator-session-avatar.request {
-  background: #f97316;
-}
-
-.qq-simulator-session-avatar.join {
-  background: #16a34a;
-}
-
-.qq-simulator-session-avatar.poke {
-  background: #7c3aed;
-}
-
-.qq-simulator-session-main {
-  min-width: 0;
-}
-
-.qq-simulator-session-main strong,
-.qq-simulator-session-main small,
-.qq-simulator-session-item time {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 窄会话列表（160px 档）：时间戳改右上角标，标题/摘要列占满剩余宽度 */
-.qq-simulator-session-item {
-  position: relative;
-}
-
-.qq-simulator-session-item time {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  max-width: 72px;
-  font-size: 10px;
-}
-
-.qq-simulator-session-main strong {
-  padding-right: 40px;
-}
-
-.qq-simulator-session-main strong {
-  color: #111827;
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.qq-simulator-session-main small,
-.qq-simulator-session-item time {
-  color: #64748b;
-  font-size: 12px;
-}
-
-.qq-simulator-chat-card {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  min-width: 0;
-  min-height: 0;
-  background: #f2f3f5;
-}
-
-.qq-simulator-chat-card .qq-simulator-window-head {
-  min-height: 68px;
-  padding: 12px 18px;
-  background: #f9fafc;
-}
-
-.qq-simulator-chat-card .qq-simulator-group-avatar {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-}
-
-.qq-simulator-chat-card .qq-simulator-chat-flow {
-  height: auto;
-  min-height: 0;
-  max-height: none;
-  padding: 24px 24px 18px;
-  background: #f2f3f5;
-}
-
-.qq-simulator-chat-card .qq-simulator-composer {
-  background: #fff;
-  padding: 10px 14px 14px;
-}
-
-.qq-simulator-composer-tools button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 0;
-  background: transparent;
-  color: #475569;
-  box-shadow: none;
-  font-size: 13px;
-}
-
-.qq-simulator-composer-tools button:hover {
-  transform: none;
-  background: #edf2f7;
-  box-shadow: none;
-}
-
-.qq-simulator-chat-card .qq-simulator-chat-input {
-  min-height: 96px;
-  border: 0;
-  border-radius: 0;
-  background: #fff;
-  box-shadow: none;
-  padding: 6px 2px;
-}
-
-.qq-simulator-chat-card .qq-simulator-chat-input:focus {
-  outline: none;
-}
-
-.qq-simulator-profile-pane {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  min-width: 0;
-  padding: 14px;
-  background: #f8fafc;
-  border-left: 1px solid rgba(15, 23, 42, 0.10);
-  overflow: auto;
-}
-
-.qq-simulator-profile-card {
-  overflow: hidden;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 8px;
-  background: #fff;
-}
-
-.qq-simulator-profile-cover {
-  height: 76px;
-  background:
-    linear-gradient(135deg, rgba(37, 99, 235, 0.95), rgba(20, 184, 166, 0.78)),
-    #2563eb;
-}
-
-.qq-simulator-profile-body {
-  position: relative;
-  padding: 34px 14px 14px;
-}
-
-.qq-simulator-profile-avatar {
-  position: absolute;
-  top: -26px;
-  left: 14px;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border: 3px solid #fff;
-  border-radius: 14px;
-  background: #2563eb;
-  color: #fff;
-  font-weight: 800;
-}
-
-.qq-simulator-profile-body h2 {
-  margin: 0 0 4px;
-  font-size: 16px;
-}
-
-.qq-simulator-profile-body p {
-  margin: 0;
-  color: #64748b;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.qq-simulator-profile-pane .qq-simulator-side-card {
-  padding: 0 0 14px;
-}
-
-.qq-simulator-profile-pane .detail-box {
-  background: #fff;
-}
-
-.qq-simulator-config-drawer {
-  margin-top: 18px;
-}
-
-.qq-simulator-config-drawer > summary {
-  cursor: pointer;
-  font-weight: 800;
-}
-
-.qq-simulator-config-layout {
-  display: grid;
-  grid-template-columns: minmax(360px, 1fr) minmax(360px, 0.9fr);
-  gap: 18px;
-  margin-top: 16px;
-}
-
-.qq-simulator-config-column {
-  min-width: 0;
-}
-
-:root[data-theme='dark'] .qq-simulator-desktop {
-  background: #111827;
-  border-color: rgba(148, 163, 184, 0.24);
-}
-
-:root[data-theme='dark'] .qq-simulator-session-pane,
-:root[data-theme='dark'] .qq-simulator-profile-pane {
-  background: #111827;
-  border-color: rgba(148, 163, 184, 0.18);
-}
-
-:root[data-theme='dark'] .qq-simulator-client-head,
-:root[data-theme='dark'] .qq-simulator-self-card strong,
-:root[data-theme='dark'] .qq-simulator-session-main strong {
-  color: #e5e7eb;
-}
-
-:root[data-theme='dark'] .qq-simulator-search-box,
-:root[data-theme='dark'] .qq-simulator-session-item:hover,
-:root[data-theme='dark'] .qq-simulator-session-item.is-active {
-  background: rgba(30, 41, 59, 0.88);
-}
-
-:root[data-theme='dark'] .qq-simulator-chat-card,
-:root[data-theme='dark'] .qq-simulator-chat-card .qq-simulator-chat-flow {
-  background: #0f172a;
-}
-
-:root[data-theme='dark'] .qq-simulator-chat-card .qq-simulator-window-head,
-:root[data-theme='dark'] .qq-simulator-chat-card .qq-simulator-composer,
-:root[data-theme='dark'] .qq-simulator-chat-card .qq-simulator-chat-input,
-:root[data-theme='dark'] .qq-simulator-profile-card,
-:root[data-theme='dark'] .qq-simulator-profile-pane .detail-box {
-  background: #1e293b;
-}
-
-:root[data-theme='dark'] .qq-simulator-profile-body p,
-:root[data-theme='dark'] .qq-simulator-session-main small,
-:root[data-theme='dark'] .qq-simulator-session-item time {
-  color: #94a3b8;
-}
+/* ---------- 响应式 ---------- */
 
-@media (max-width: 1220px) {
+@media (max-width: 1280px) {
   .qq-simulator-desktop {
-    grid-template-columns: 230px minmax(0, 1fr);
+    grid-template-columns: 240px minmax(0, 1fr);
   }
 
   .qq-simulator-profile-pane {
@@ -1344,141 +1997,152 @@
   }
 }
 
-@media (max-width: 860px) {
-  .qq-simulator-page .page {
-    padding: 10px;
+@media (max-width: 980px) {
+  .qq-simulator-desktop {
+    grid-template-columns: 214px minmax(0, 1fr);
   }
 
-  .qq-simulator-hero {
-    gap: 10px;
-    margin-bottom: 10px;
-    padding: 12px;
-    border-radius: 12px;
+  .qq-simulator-head-actions .qq-simulator-pill {
+    max-width: 86px;
   }
 
-  .qq-simulator-hero h1 {
-    font-size: 20px;
-    line-height: 1.18;
-    letter-spacing: 0;
+  .qq-simulator-config-layout {
+    grid-template-columns: 1fr;
   }
+}
 
-  .qq-simulator-hero p {
+@media (max-width: 900px) {
+  .qq-simulator-head-actions .qq-simulator-pill,
+  .qq-simulator-head-divider {
     display: none;
   }
+}
 
-  .qq-simulator-hero > .actions {
-    width: 100%;
-    padding: 8px;
-    border-radius: 10px;
-  }
-
-  .qq-simulator-hero > .actions > button,
-  .qq-simulator-hero > .actions > .link-btn {
-    flex: 1 1 96px;
-    min-height: 38px;
-    padding: 0 10px;
-    white-space: nowrap;
-  }
-
+@media (max-width: 900px) and (max-height: 480px) {
   .qq-simulator-desktop {
-    display: grid;
+    min-height: 0;
+  }
+
+  .qq-simulator-chat-flow .qq-simulator-chat-empty {
+    min-height: auto;
+    padding: 12px 16px;
+  }
+
+  .qq-simulator-chat-card .qq-simulator-chat-input {
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 760px) {
+  .qq-simulator-desktop {
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
-    height: calc(100svh - 146px);
-    min-height: 560px;
-    max-height: 820px;
-    border-radius: 8px;
+    height: 100svh;
+    min-height: 0;
   }
 
   .qq-simulator-session-pane {
-    display: flex;
-    gap: 8px;
-    min-width: 0;
-    padding: 8px;
+    display: block;
+    padding: 8px 10px;
     overflow-x: auto;
     overflow-y: hidden;
     border-right: 0;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.10);
-    scrollbar-width: thin;
+    border-bottom: 1px solid var(--sim-border);
+    scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
 
-  .qq-simulator-client-head,
-  .qq-simulator-self-card,
-  .qq-simulator-search-box,
+  .qq-simulator-session-pane::-webkit-scrollbar {
+    display: none;
+  }
+
+  .qq-simulator-search-row,
+  .qq-simulator-pane-status,
   .qq-simulator-session-label {
     display: none;
   }
 
-  .qq-simulator-session-item {
-    flex: 0 0 172px;
-    grid-template-columns: 36px minmax(0, 1fr);
-    min-height: 58px;
+  .qq-simulator-session-list {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    overflow: visible;
+    padding: 0;
+    scroll-snap-type: x proximity;
+  }
+
+  .qq-simulator-page .qq-simulator-session-item {
+    flex: 0 0 152px;
     width: auto;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.48);
+    min-height: 52px;
+    padding: 7px 9px;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 8px;
+    border-radius: 10px;
+    background: var(--sim-surface-2) !important;
+    scroll-snap-align: start;
   }
 
-  .qq-simulator-session-item.is-active {
-    background: #fff;
+  .qq-simulator-page .qq-simulator-session-item.is-active {
+    background: var(--sim-primary-soft) !important;
+    box-shadow: inset 0 0 0 1px rgba(22, 119, 255, 0.25) !important;
   }
 
-  .qq-simulator-session-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-    font-size: 13px;
-  }
-
-  .qq-simulator-session-main strong {
-    font-size: 13px;
-  }
-
-  .qq-simulator-session-main small {
-    font-size: 11px;
-  }
-
-  .qq-simulator-session-item time {
+  .qq-simulator-session-item.is-active::before {
     display: none;
   }
 
-  .qq-simulator-chat-card {
-    min-height: 0;
+  .qq-simulator-session-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 12px;
+  }
+
+  .qq-simulator-session-main strong {
+    padding-right: 0;
+    font-size: 12.5px;
+  }
+
+  .qq-simulator-session-main small {
+    display: none;
+  }
+
+  .qq-simulator-session-tag {
+    display: none;
   }
 
   .qq-simulator-chat-card .qq-simulator-window-head {
-    align-items: center;
-    gap: 10px;
-    min-height: 58px;
-    padding: 9px 10px;
+    min-height: 50px;
+    gap: 8px;
+    padding: 8px 10px;
   }
 
   .qq-simulator-chat-card .qq-simulator-group-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-    font-size: 14px;
+    display: none;
   }
 
   .qq-simulator-group-info h2 {
-    margin-bottom: 2px;
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .qq-simulator-chat-meta {
-    font-size: 11px;
+    display: none;
   }
 
   .qq-simulator-head-actions {
-    gap: 5px;
-    max-width: 38%;
+    gap: 2px;
+    margin-left: auto;
   }
 
-  .qq-simulator-pill {
-    min-height: 24px;
-    max-width: 108px;
-    padding: 0 7px;
+  .qq-simulator-head-actions .qq-simulator-pill,
+  .qq-simulator-head-divider {
+    display: none;
+  }
+
+  .qq-simulator-page .qq-simulator-title-btn {
+    height: 28px;
+    padding: 0 6px;
     font-size: 11px;
   }
 
@@ -1488,68 +2152,85 @@
 
   .qq-simulator-chat-flow .sandbox-bubble-row {
     gap: 8px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
 
   .qq-simulator-message-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    font-size: 12px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 11px;
   }
 
   .qq-simulator-message-stack {
-    max-width: calc(100% - 44px);
+    max-width: calc(100% - 42px);
   }
 
-  .qq-simulator-chat-flow .sandbox-bubble {
-    padding: 9px 11px;
-    line-height: 1.55;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
-
-  .qq-simulator-chat-card .qq-simulator-composer {
-    gap: 8px;
-    padding: 8px 10px 10px;
+  .qq-simulator-page .qq-simulator-chat-card .qq-simulator-composer {
+    gap: 4px;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
   }
 
   .qq-simulator-composer-tools {
-    gap: 6px;
+    gap: 0;
+    overflow-x: auto;
+    padding: 0 2px;
+    scrollbar-width: none;
   }
 
-  .qq-simulator-composer-tools button {
-    min-height: 32px;
-    padding: 0 10px;
-    font-size: 13px;
+  .qq-simulator-composer-tools::-webkit-scrollbar {
+    display: none;
+  }
+
+  .qq-simulator-page .qq-simulator-composer-tools button {
+    padding: 0 6px;
   }
 
   #qq-simulator-composer-tip {
     display: none;
   }
 
-  .qq-simulator-chat-card .qq-simulator-chat-input {
-    min-height: 66px;
-    max-height: 116px;
-    padding: 6px 0;
+  .qq-simulator-page .qq-simulator-chat-card .qq-simulator-chat-input {
+    min-height: 58px;
+    padding: 8px 10px 2px;
     font-size: 16px;
-    line-height: 1.5;
+    line-height: 1.45;
   }
 
   .qq-simulator-composer-actions {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
+    padding: 4px 8px 8px;
   }
 
-  .qq-simulator-composer-actions > button {
-    min-height: 38px;
-    width: 100%;
+  .qq-simulator-page .qq-simulator-composer-actions > button {
+    height: 34px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  .qq-simulator-config-drawer.panel {
+    margin: 8px;
+    border-radius: 12px;
+  }
+
+  .qq-simulator-config-drawer > summary {
+    padding: 12px 14px;
   }
 
   .qq-simulator-config-layout {
     grid-template-columns: 1fr;
     gap: 12px;
+    padding: 12px 14px 14px;
+  }
+
+  .qq-simulator-config-drawer .qq-simulator-scenario-toolbar input,
+  .qq-simulator-config-drawer .qq-simulator-scenario-toolbar select {
+    flex: 1 1 100%;
+  }
+
+  .qq-simulator-config-drawer .qq-simulator-segment-toolbar input,
+  .qq-simulator-page .qq-simulator-config-drawer .qq-simulator-segment-buttons button {
+    flex: 1 1 100%;
   }
 
   .qq-simulator-scenario-card {
@@ -1566,1137 +2247,120 @@
   }
 
   .qq-simulator-panel-title {
-    align-items: stretch;
     flex-direction: column;
+    align-items: stretch;
   }
 
   .qq-simulator-report-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    justify-content: stretch;
   }
 
   .qq-simulator-report-actions > button,
   .qq-simulator-report-actions > select {
     width: 100%;
   }
-
-  .qq-simulator-segment-toolbar input,
-  .qq-simulator-segment-buttons button {
-    flex: 1 1 100%;
-    width: 100%;
-  }
 }
 
 @media (max-width: 520px) {
-  .qq-simulator-page .page {
-    padding: 8px;
+  .qq-simulator-page .qq-simulator-session-item {
+    flex-basis: 140px;
   }
 
-  .qq-simulator-hero {
-    display: grid;
-    gap: 8px;
-    margin-bottom: 8px;
-    padding: 10px;
-  }
-
-  .qq-simulator-hero > div:first-child {
-    gap: 0;
-  }
-
-  .qq-simulator-hero h1 {
-    margin-bottom: 0;
-    font-size: 18px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .qq-simulator-hero .hero-badge {
-    display: none;
-  }
-
-  .qq-simulator-hero > .actions {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    margin-top: 0;
-    padding: 6px;
-  }
-
-  .qq-simulator-hero > .actions > button,
-  .qq-simulator-hero > .actions > .link-btn {
-    min-width: 0;
-    min-height: 34px;
-    padding: 0 8px;
-    font-size: 12px;
-  }
-
-  .qq-simulator-desktop {
-    height: clamp(460px, calc(100svh - 184px), 720px);
-    min-height: 0;
-    border-radius: 0;
-  }
-
-  .qq-simulator-session-pane {
-    padding: 7px;
-  }
-
-  .qq-simulator-session-item {
-    flex-basis: 134px;
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 8px;
-    min-height: 52px;
-  }
-
-  .qq-simulator-session-avatar {
-    width: 32px;
-    height: 32px;
-  }
-
-  .qq-simulator-session-main small {
-    display: none;
-  }
-
-  .qq-simulator-chat-card .qq-simulator-window-head {
-    min-height: 54px;
-  }
-
-  .qq-simulator-chat-card .qq-simulator-group-avatar {
-    width: 34px;
-    height: 34px;
-  }
-
-  .qq-simulator-head-actions {
-    max-width: 100%;
-  }
-
-  .qq-simulator-head-actions .qq-simulator-pill:first-child {
-    display: none;
-  }
-
-  .qq-simulator-pill {
-    max-width: 96px;
-  }
-
-  .qq-simulator-chat-card .qq-simulator-chat-flow {
-    padding: 12px 8px 10px;
-  }
-
-  .qq-simulator-message-avatar {
-    width: 32px;
-    height: 32px;
-  }
-
-  .qq-simulator-message-stack {
-    max-width: calc(100% - 40px);
-  }
-
-  .qq-simulator-bubble-media {
-    max-width: min(260px, 100%);
-  }
-
-  .qq-simulator-composer-tools button {
-    flex: 1 1 28%;
-  }
-
-  .qq-simulator-config-drawer {
-    margin-top: 10px;
+  .qq-simulator-page .qq-simulator-title-btn-primary {
+    padding: 0 6px;
   }
 }
 
-/* QQ desktop style refresh */
-body.qq-simulator-page {
-  background: #e9edf3;
-}
-
-body.qq-simulator-page::before,
-body.qq-simulator-page::after {
-  display: none;
-}
-
-body.qq-simulator-page .page {
-  width: 100%;
-  max-width: none !important;
-  max-width: none;
-  min-height: 100svh;
-  margin: 0 !important;
-  padding: 0;
-}
-
-.qq-simulator-desktop {
-  grid-template-columns: 48px 184px minmax(420px, 1fr) 210px;
-  width: 100%;
-  height: 100svh;
-  min-height: 620px;
-  max-height: none;
-  border: 0;
-  border-radius: 0;
-  background: #f3f4f7;
-  color: #1f2937;
-  box-shadow: none;
-}
-
-.qq-simulator-nav-rail {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 12px;
-  min-width: 0;
-  padding: 20px 7px 16px;
-  background: #f7f9fc;
-  color: #1f2937;
-  border-right: 1px solid rgba(15, 23, 42, 0.08);
-}
-
-.qq-simulator-rail-avatar {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin: 0 auto;
-  border-radius: 10px;
-  background:
-    radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.92), transparent 34%),
-    linear-gradient(135deg, #5b8cff, #8b5cf6);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 800;
-  box-shadow: 0 8px 16px rgba(37, 99, 235, 0.20);
-}
-
-.qq-simulator-rail-avatar::after {
-  content: '';
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 9px;
-  height: 9px;
-  border: 2px solid #f7f9fc;
-  border-radius: 999px;
-  background: #ff8a00;
-}
-
-.qq-simulator-rail-nav {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 12px;
-}
-
-.qq-simulator-rail-nav {
-  margin-top: 8px;
-}
-
-.qq-simulator-rail-item,
-.qq-simulator-title-btn {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: #475569;
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1;
-  text-decoration: none;
-  box-shadow: none;
-}
-
-.qq-simulator-title-btn {
-  width: auto;
-  min-width: 48px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 4px;
-  background: #eef1f5;
-  color: #475569;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.qq-simulator-title-btn:hover {
-  background: #dfe7f1;
-  color: #1f2937;
-}
-
-.qq-simulator-rail-item.is-active {
-  background: #1677ff;
-  color: #fff;
-  transform: none;
-}
-
-.qq-simulator-session-pane {
-  grid-template-rows: auto auto auto minmax(0, 1fr);
-  background: #f9fafc;
-  color: #1f2937;
-  border-right: 1px solid rgba(15, 23, 42, 0.08);
-}
-
-.qq-simulator-search-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 28px;
-  gap: 8px;
-  align-items: center;
-  min-height: 58px;
-  padding: 16px 10px 8px;
-}
-
-.qq-simulator-search-box {
-  min-height: 28px;
-  margin: 0;
-  padding: 0 10px 0 30px;
-  border-radius: 2px;
-  background:
-    radial-gradient(circle at 13px 50%, transparent 5px, #8a95a3 5.6px, #8a95a3 6.6px, transparent 7.2px),
-    linear-gradient(45deg, transparent calc(50% - 0.8px), #8a95a3 calc(50% - 0.8px), #8a95a3 calc(50% + 0.8px), transparent calc(50% + 0.8px)) 20px 18px / 7px 7px no-repeat,
-    #eef1f5;
-  color: #687386;
-  font-size: 12px;
-}
-
-.qq-simulator-add-session {
-  width: 28px;
-  height: 28px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: #2f3a4a;
-  font-size: 22px;
-  font-weight: 400;
-  box-shadow: none;
-}
-
-.qq-simulator-add-session:hover {
-  background: #edf1f6;
-  transform: none;
-}
-
-.qq-simulator-todo-row {
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr);
-  gap: 8px;
-  align-items: center;
-  min-height: 48px;
-  padding: 6px 10px 8px;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
-}
-
-.qq-simulator-todo-icon {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin: 0 auto;
-  border: 1px solid #8b96a6;
-  border-radius: 999px;
-  color: #1f2937;
-  font-size: 14px;
-}
-
-.qq-simulator-todo-row strong,
-.qq-simulator-todo-row span {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qq-simulator-todo-row strong {
-  color: #1f2937;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.qq-simulator-todo-row span {
-  color: #8a95a3;
-  font-size: 11px;
-}
-
-.qq-simulator-session-label {
-  padding: 9px 12px 4px;
-  color: #8a95a3;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.qq-simulator-session-item {
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-  gap: 9px;
-  min-height: 64px;
-  padding: 9px 9px 9px 12px;
-  border-radius: 0;
-  background: transparent;
-  color: #1f2937;
-}
-
-.qq-simulator-session-item:hover,
-.qq-simulator-session-item.is-active {
-  background: #e9e9e9;
-}
-
-.qq-simulator-session-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
-  background: #1677ff;
-  font-size: 14px;
-}
-
-.qq-simulator-session-avatar.request {
-  background: #ff8a00;
-}
-
-.qq-simulator-session-avatar.join {
-  background: #22a06b;
-}
-
-.qq-simulator-session-avatar.poke {
-  background: #8b5cf6;
-}
-
-.qq-simulator-session-main strong {
-  color: #1f2937;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.qq-simulator-session-main small,
-.qq-simulator-session-item time {
-  color: #8a95a3;
-  font-size: 11px;
-}
-
-.qq-simulator-chat-card {
-  background: #f3f4f7;
-  color: #1f2937;
-}
-
-.qq-simulator-chat-card .qq-simulator-window-head {
-  min-height: 68px;
-  padding: 0 16px 0 24px;
-  border-bottom: 1px solid #e2e5ea;
-  background: #f7f8fa;
-}
-
-.qq-simulator-chat-card .qq-simulator-group-avatar {
-  display: none;
-}
-
-.qq-simulator-group-info h2 {
-  margin: 0 0 3px;
-  color: #111827;
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.qq-simulator-chat-meta {
-  color: #8a95a3;
-  font-size: 12px;
-}
-
-.qq-simulator-head-actions {
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 8px;
-}
-
-.qq-simulator-pill {
-  min-height: 24px;
-  max-width: 118px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 4px;
-  background: #eef2f7;
-  color: #687386;
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.qq-simulator-head-icon {
-  display: grid;
-  place-items: center;
-  min-width: 34px;
-  height: 28px;
-  padding: 0 7px;
-  border-radius: 5px;
-  color: #1f2937;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.qq-simulator-head-icon:hover {
-  background: #edf1f6;
-}
-
-.qq-simulator-chat-card .qq-simulator-chat-flow {
-  padding: 16px 28px 18px;
-  background: #f3f4f7;
-}
-
-.qq-simulator-chat-flow:empty::before {
-  min-height: 280px;
-  color: #9aa5b5;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble-row {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble-row.user {
-  flex-direction: row-reverse;
-}
-
-.qq-simulator-message-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 7px;
-  background: #1677ff;
-  box-shadow: none;
-}
-
-.qq-simulator-message-avatar.user {
-  background: linear-gradient(135deg, #6aa6ff, #8b5cf6);
-}
-
-.qq-simulator-message-avatar.assistant {
-  background: linear-gradient(135deg, #1677ff, #14b8a6);
-}
-
-.qq-simulator-message-stack {
-  gap: 4px;
-  max-width: min(72%, 680px);
-}
-
-.qq-simulator-chat-flow .sandbox-bubble-title {
-  color: #8a95a3;
-  font-size: 11px;
-  font-weight: 400;
-}
-
-.sandbox-bubble-row.user .sandbox-bubble-title,
-.sandbox-bubble-row.user .sandbox-bubble-time {
-  text-align: right;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble {
-  position: relative;
-  max-width: 100%;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 4px;
-  line-height: 1.58;
-  box-shadow: none;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble.user {
-  background: #1677ff;
-  color: #fff;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble.assistant {
-  background: #fff;
-  color: #1f2937;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble::before {
-  content: '';
-  position: absolute;
-  top: 10px;
-  width: 0;
-  height: 0;
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble.assistant::before {
-  left: -5px;
-  border-right: 5px solid #fff;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble.user::before {
-  right: -5px;
-  border-left: 5px solid #1677ff;
-}
-
-.qq-simulator-chat-flow .sandbox-bubble-time {
-  color: #9aa5b5;
-  font-size: 10px;
-}
-
-.qq-simulator-chat-card .qq-simulator-composer {
-  gap: 0;
-  padding: 0;
-  border-top: 1px solid #dfe3e9;
-  background: #fff;
-}
-
-.qq-simulator-composer-tools {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 8px;
-  min-height: 38px;
-  padding: 6px 14px 0;
-  color: #687386;
-}
-
-.qq-simulator-composer-tools button {
-  min-height: 28px;
-  padding: 0 8px;
-  border-radius: 4px;
-  color: #2f3a4a;
-  font-size: 12px;
-}
-
-.qq-simulator-composer-tools button:hover {
-  background: #edf1f6;
-}
-
-#qq-simulator-composer-tip {
-  min-height: 28px;
-  margin-left: auto;
-  padding: 0 4px;
-  border: 0;
-  color: #9aa5b5;
-  font-size: 11px;
-}
-
-.qq-simulator-chat-card .qq-simulator-chat-input {
-  min-height: 86px;
-  max-height: 150px;
-  padding: 4px 16px;
-  border: 0;
-  background: #fff;
-  color: #111827;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.qq-simulator-composer-actions {
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 46px;
-  padding: 0 14px 10px;
-}
-
-.qq-simulator-composer-actions > button {
-  min-height: 32px;
-  padding: 0 15px;
-  border-radius: 4px;
-  box-shadow: none;
-}
-
-#qq-simulator-chat-cancel-btn {
-  border: 1px solid #d8dde6;
-  background: #fff;
-  color: #687386;
-}
-
-#qq-simulator-chat-send-btn {
-  border: 0;
-  background: #1677ff;
-  color: #fff;
-}
-
-#qq-simulator-chat-send-btn:hover {
-  background: #0f6ad8;
-}
-
-.qq-simulator-profile-pane {
-  gap: 0;
-  padding: 0 14px;
-  background: #f7f8fa;
-  color: #1f2937;
-  border-left: 1px solid #e2e5ea;
-}
-
-.qq-simulator-profile-pane .qq-simulator-side-card {
-  padding: 14px 0;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.qq-simulator-side-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 9px;
-}
-
-.qq-simulator-side-title h3 {
-  margin: 0;
-  color: #111827;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.qq-simulator-side-title h3 span,
-.qq-simulator-side-title > span {
-  color: #687386;
-  font-weight: 400;
-}
-
-.qq-simulator-notice-card h2 {
-  margin: 0 0 8px;
-  color: #2f3a4a;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.qq-simulator-notice-card p {
-  margin: 0 0 8px;
-  color: #687386;
-  font-size: 12px;
-  line-height: 1.58;
-}
-
-.qq-simulator-member-search {
-  display: flex;
-  align-items: center;
-  min-height: 28px;
-  margin-bottom: 10px;
-  padding: 0 9px;
-  border-radius: 3px;
-  background: #eef1f5;
-  color: #9aa5b5;
-  font-size: 12px;
-}
-
-.qq-simulator-member-list {
-  gap: 8px;
-}
-
-.qq-simulator-member-row {
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 8px;
-}
-
-.qq-simulator-member-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 5px;
-  background: #1677ff;
-  font-size: 11px;
-}
-
-.qq-simulator-member-row strong {
-  color: #2f3a4a;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.qq-simulator-member-row span {
-  color: #8a95a3;
-  font-size: 11px;
-}
-
-.qq-simulator-profile-pane .detail-box {
-  padding: 8px;
-  border: 1px solid #e1e5eb;
-  border-radius: 4px;
-  background: #fff;
-  color: #475569;
-}
-
-.qq-simulator-side-box {
-  max-height: 142px;
-  font-size: 11px;
-  line-height: 1.55;
-}
-
-.qq-simulator-config-drawer {
-  margin: 14px;
-}
-
-:root[data-theme='dark'] .qq-simulator-page {
-  background: #111827;
-}
-
-:root[data-theme='dark'] .qq-simulator-desktop,
-:root[data-theme='dark'] .qq-simulator-chat-card,
-:root[data-theme='dark'] .qq-simulator-chat-card .qq-simulator-chat-flow {
-  background: #111827;
-}
-
-:root[data-theme='dark'] .qq-simulator-nav-rail,
-:root[data-theme='dark'] .qq-simulator-session-pane,
-:root[data-theme='dark'] .qq-simulator-profile-pane,
-:root[data-theme='dark'] .qq-simulator-chat-card .qq-simulator-window-head {
-  background: #182233;
-  border-color: rgba(148, 163, 184, 0.16);
-}
-
-:root[data-theme='dark'] .qq-simulator-chat-card .qq-simulator-composer,
-:root[data-theme='dark'] .qq-simulator-chat-card .qq-simulator-chat-input {
-  background: #1f2937;
-  color: #e5e7eb;
-}
-
-:root[data-theme='dark'] .qq-simulator-group-info h2,
-:root[data-theme='dark'] .qq-simulator-session-main strong,
-:root[data-theme='dark'] .qq-simulator-todo-row strong,
-:root[data-theme='dark'] .qq-simulator-side-title h3 {
-  color: #e5e7eb;
-}
-
-:root[data-theme='dark'] .qq-simulator-search-box,
-:root[data-theme='dark'] .qq-simulator-member-search,
-:root[data-theme='dark'] .qq-simulator-pill,
-:root[data-theme='dark'] .qq-simulator-profile-pane .detail-box {
-  background: #111827;
-  border-color: rgba(148, 163, 184, 0.18);
-  color: #94a3b8;
-}
-
-:root[data-theme='dark'] .qq-simulator-chat-flow .sandbox-bubble.assistant {
-  background: #263244;
-  color: #e5e7eb;
-}
-
-:root[data-theme='dark'] .qq-simulator-chat-flow .sandbox-bubble.assistant::before {
-  border-right-color: #263244;
-}
-
-:root[data-theme='dark'] .qq-simulator-profile-pane .qq-simulator-side-card {
-  border-color: rgba(148, 163, 184, 0.16);
-}
-
-body.qq-simulator-page .console-floating-tools {
-  display: none !important;
-}
-
-:root[data-theme='dark'] body.qq-simulator-page {
-  background: #e9edf3;
-}
-
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-desktop,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-chat-card,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-chat-card .qq-simulator-chat-flow {
-  background: #f3f4f7;
-  color: #1f2937;
-}
-
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-nav-rail,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-session-pane,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-profile-pane,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-chat-card .qq-simulator-window-head {
-  background: #f7f9fc;
-  color: #1f2937;
-  border-color: rgba(15, 23, 42, 0.08);
-}
-
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-chat-card .qq-simulator-composer,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-chat-card .qq-simulator-chat-input {
-  background: #fff;
-  color: #111827;
-}
-
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-group-info h2,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-session-main strong,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-todo-row strong,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-side-title h3 {
-  color: #111827;
-}
-
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-chat-meta,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-session-main small,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-session-item time,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-todo-row span,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-notice-card p,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-member-row span {
-  color: #687386;
-}
-
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-search-box,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-member-search,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-pill,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-profile-pane .detail-box {
-  background: #eef1f5;
-  border-color: #e1e5eb;
-  color: #687386;
-}
-
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-session-item:hover,
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-session-item.is-active {
-  background: #e9e9e9;
-}
-
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-chat-flow .sandbox-bubble.assistant {
-  background: #fff;
-  color: #1f2937;
-}
-
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-chat-flow .sandbox-bubble.assistant::before {
-  border-right-color: #fff;
-}
-
-:root[data-theme='dark'] body.qq-simulator-page .qq-simulator-profile-pane .qq-simulator-side-card {
-  border-color: #e5e7eb;
-}
-
-@media (max-width: 1100px) {
-  .qq-simulator-desktop {
-    grid-template-columns: 48px 176px minmax(0, 1fr);
-  }
-
-  .qq-simulator-profile-pane {
-    display: none;
-  }
-}
-
-@media (max-width: 760px) {
-  .qq-simulator-page .page {
-    padding: 0;
-  }
-
-  .qq-simulator-desktop {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-    height: 100svh;
-    min-height: 0;
-  }
-
-  .qq-simulator-nav-rail {
-    display: none;
-  }
-
-  .qq-simulator-session-pane {
-    display: flex;
-    gap: 8px;
-    padding: 8px;
-    overflow-x: auto;
-    border-right: 0;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-  }
-
-  .qq-simulator-search-row,
-  .qq-simulator-todo-row,
-  .qq-simulator-session-label {
-    display: none;
-  }
-
-  .qq-simulator-session-item {
-    flex: 0 0 150px;
-    grid-template-columns: 34px minmax(0, 1fr);
-    min-height: 54px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.62);
-  }
-
-  .qq-simulator-session-avatar {
-    width: 34px;
-    height: 34px;
-  }
-
-  .qq-simulator-session-item time {
-    display: none;
-  }
-
-  .qq-simulator-chat-card .qq-simulator-window-head {
-    min-height: 56px;
-    padding: 0 10px;
-  }
-
-  .qq-simulator-head-icon,
-  .qq-simulator-head-actions .qq-simulator-pill:first-child {
-    display: none;
-  }
-
-  .qq-simulator-head-actions {
-    max-width: 100%;
-  }
-
-  .qq-simulator-chat-card .qq-simulator-chat-flow {
-    padding: 12px 10px;
-  }
-
-  .qq-simulator-message-stack {
-    max-width: calc(100% - 42px);
-  }
-
-  .qq-simulator-composer-tools {
-    overflow-x: auto;
-    padding: 6px 10px 0;
-  }
-
-  #qq-simulator-composer-tip {
-    display: none;
-  }
-
-  .qq-simulator-chat-card .qq-simulator-chat-input {
-    min-height: 74px;
-    padding: 4px 10px;
-    font-size: 16px;
-  }
-
-  .qq-simulator-composer-actions {
-    display: flex;
-    min-height: 44px;
-    padding: 0 10px 8px;
-  }
-
-  .qq-simulator-composer-actions > button {
-    width: auto;
-  }
-
-  .qq-simulator-config-drawer {
-    margin: 8px;
-  }
-}
-
-/* ===== UI 打磨：对齐控制台 Art Design Pro 视觉语言（覆盖追加，不动结构）===== */
-
-/* 会话列表：内缩圆角项 + 选中主色条，替代贴边直角 */
-.qq-simulator-session-pane {
-  background: #f7f8fb;
-  padding: 6px 8px;
-}
-.qq-simulator-session-item {
-  border-radius: 10px;
-  margin-bottom: 2px;
-}
-.qq-simulator-session-item:hover {
-  background: rgba(58, 109, 240, 0.06);
-}
-.qq-simulator-session-item.is-active {
-  background: rgba(58, 109, 240, 0.10);
-}
-.qq-simulator-session-item.is-active::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 26px;
-  border-radius: 999px;
-  background: var(--primary, #3a6df0);
-}
-/* 头像渐变与 rail-avatar 同语言，圆角统一 12px */
-.qq-simulator-session-avatar,
-.qq-simulator-chat-card .qq-simulator-group-avatar {
-  border-radius: 12px;
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.18);
-}
-.qq-simulator-session-avatar {
-  background: linear-gradient(135deg, #5b8cff, #8b5cf6);
-}
-.qq-simulator-session-avatar.request { background: linear-gradient(135deg, #fb923c, #f97316); }
-.qq-simulator-session-avatar.join { background: linear-gradient(135deg, #34d399, #16a34a); }
-.qq-simulator-session-avatar.poke { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
-.qq-simulator-session-avatar.private { background: linear-gradient(135deg, #38bdf8, #2563eb); }
-
-/* 会话面板背景与待办卡 */
-.qq-simulator-todo-row {
-  border-radius: 10px;
-}
-
-/* 顶栏按钮：白底描边 pill，hover 主色 */
-.qq-simulator-pill {
-  border-radius: 8px;
-  background: var(--dash-card-bg, #fff);
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
-}
-.qq-simulator-pill:hover {
-  border-color: var(--primary, #3a6df0);
-  color: var(--primary, #3a6df0);
-  background: rgba(58, 109, 240, 0.06);
-}
-
-/* 聊天窗头部与气泡圆角 */
-.qq-simulator-chat-card .qq-simulator-window-head {
-  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
-}
-.qq-simulator-chat-flow .sandbox-bubble {
-  border-radius: 12px;
-}
-
-/* 右侧栏：白卡 + 分隔标题，卡片圆角统一 */
-.qq-simulator-profile-pane {
-  gap: 12px;
-}
-.qq-simulator-side-card,
-.qq-simulator-profile-card {
-  border-radius: 10px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-}
-.qq-simulator-side-card .qq-simulator-panel-title h2 {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text);
-}
-.qq-simulator-side-box {
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: 8px;
-  background: #f8fafc;
-  padding: 8px 10px;
-}
-:root[data-theme='dark'] .qq-simulator-side-box {
-  background: rgba(255, 255, 255, 0.03);
-  border-color: rgba(148, 163, 184, 0.14);
-}
-
-/* 输入区工具链接：hover 主色 */
-.qq-simulator-composer-tools button:hover {
-  color: var(--primary, #3a6df0);
-  background: rgba(58, 109, 240, 0.06);
-}
-
-/* 空状态居中淡色 */
-.qq-simulator-chat-flow .chat-empty,
-.qq-simulator-chat-flow .empty-tip {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  color: var(--muted-text, #889);
-}
-
-:root[data-theme='dark'] .qq-simulator-session-pane { background: #131720; }
-:root[data-theme='dark'] .qq-simulator-session-item.is-active { background: rgba(99, 140, 255, 0.12); }
-:root[data-theme='dark'] .qq-simulator-session-item:hover { background: rgba(99, 140, 255, 0.07); }
-:root[data-theme='dark'] .qq-simulator-pill { background: rgba(255, 255, 255, 0.04); }
-
-/* 空状态居中 */
-.qq-simulator-chat-flow .qq-simulator-chat-empty {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  height: 100%;
-  gap: 6px;
-  color: var(--muted-text, #889);
-}
-.qq-simulator-chat-flow .qq-simulator-chat-empty strong { color: var(--text); font-size: 15px; }
-.qq-simulator-chat-flow .qq-simulator-chat-empty span { font-size: 12px; }
-/* 会话标题截断放宽一点 */
-.qq-simulator-session-main strong { font-size: 13px; padding-right: 34px; }
-
-/* 手机：标题按钮不折行，头部徽标横排滚动 */
+/* styles.css 在 <=560px 用高特异性 :not() 链把所有 button 拉成 100% 宽、42px 高；
+   这里用 !important 把本页按钮尺寸收回到各自的设计值。 */
 @media (max-width: 560px) {
-  body.qq-simulator-page .qq-simulator-title-btn {
+  .qq-simulator-page .qq-simulator-title-btn {
     width: auto !important;
-    min-height: 28px !important;
-    height: 28px;
-    padding: 0 8px !important;
-    white-space: nowrap;
-    font-size: 12px;
+    min-height: 0 !important;
+    height: 28px !important;
+    padding: 0 6px !important;
   }
 
-  body.qq-simulator-page .qq-simulator-head-actions {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+  .qq-simulator-page .qq-simulator-composer-tools button {
+    width: auto !important;
+    min-height: 0 !important;
+    height: 30px !important;
+    padding: 0 6px !important;
   }
 
-  body.qq-simulator-page .qq-simulator-pill {
-    white-space: nowrap;
+  .qq-simulator-page .qq-simulator-composer-actions > button {
+    width: auto !important;
+    min-height: 0 !important;
+    height: 36px !important;
+    padding: 0 16px !important;
+  }
+
+  .qq-simulator-page .qq-simulator-composer-actions #qq-simulator-chat-send-btn {
+    flex: 1 1 auto;
+  }
+
+  .qq-simulator-page .qq-simulator-session-item {
+    width: auto !important;
+    min-height: 52px !important;
+    padding: 7px 9px !important;
+  }
+
+  .qq-simulator-page .qq-simulator-empty-btn {
+    width: auto !important;
+    min-height: 0 !important;
+    height: 30px !important;
+    padding: 0 12px !important;
+  }
+
+  .qq-simulator-page .qq-simulator-config-drawer .toolbar button,
+  .qq-simulator-page .qq-simulator-config-drawer .actions button,
+  .qq-simulator-page .qq-simulator-config-drawer .mini-btn,
+  .qq-simulator-page .qq-simulator-config-drawer .qq-simulator-file-btn {
+    width: auto !important;
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 0 10px !important;
+  }
+
+  .qq-simulator-page .qq-simulator-config-drawer .toolbar > * {
+    flex: 1 1 140px;
+    width: auto !important;
+  }
+
+  .qq-simulator-page .qq-simulator-config-drawer .qq-simulator-scenario-toolbar #qq-simulator-scenario-name,
+  .qq-simulator-page .qq-simulator-config-drawer .qq-simulator-scenario-toolbar #qq-simulator-scenario-search {
+    flex: 1 1 100%;
+  }
+
+  .qq-simulator-page .qq-simulator-config-drawer .actions > * {
+    flex: 1 1 140px;
+  }
+
+  .qq-simulator-page .qq-simulator-config-drawer .qq-simulator-segment-buttons button {
+    flex: 1 1 28% !important;
+    width: auto !important;
+  }
+
+  .qq-simulator-page .qq-simulator-config-drawer .qq-simulator-scenario-actions > button {
+    flex: 1 1 72px;
+  }
+
+  .qq-simulator-page .qq-simulator-report-actions > button,
+  .qq-simulator-page .qq-simulator-report-actions > select {
+    width: 100% !important;
+  }
+
+  .qq-simulator-page .qq-simulator-modal-actions .mini-btn {
+    width: auto !important;
+    min-height: 0 !important;
+    height: 34px !important;
+    padding: 0 14px !important;
+  }
+
+  .qq-simulator-page .qq-simulator-backup-item {
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 10px 12px !important;
   }
 }
