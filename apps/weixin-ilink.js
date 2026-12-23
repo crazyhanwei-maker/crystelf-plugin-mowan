@@ -130,6 +130,41 @@ function splitTextChunks(text, limit = 1000) {
   return chunks;
 }
 
+// 适配器上报的自身消息（OneBot message_sent）不能当作用户输入：
+// 部分适配器/框架会把自身消息转成普通 message 事件分发（raw 里仍保留 post_type=message_sent），
+// 若不过滤，机器人自己发出的回执/通知会被 qqFollowUp 当成主人的跟进而回一句"已加入队列"，
+// 这句回复又被上报回来，形成无限刷屏。命中以下任一特征即视为自身消息。
+export function isSelfQqEvent(e = {}) {
+  if (!e) return false;
+  if (e.isSelf === true) return true;
+  if (String(e.post_type || '') === 'message_sent') return true;
+  if (e.raw) {
+    let rawValue = e.raw;
+    // raw 可能是 JSON 字符串，也可能被框架再包一层字符串，最多解开两层
+    for (let depth = 0; depth < 2 && typeof rawValue === 'string'; depth += 1) {
+      try {
+        rawValue = JSON.parse(rawValue);
+      } catch {
+        break;
+      }
+    }
+    if (rawValue && typeof rawValue === 'object') {
+      // 能解析成对象时以对象字段为准，不扫消息正文避免误判
+      if (rawValue.post_type === 'message_sent') return true;
+    } else if (typeof e.raw === 'string' && /["'\\]*post_type["'\\]*\s*[:=]\s*["'\\]*message_sent/.test(e.raw)) {
+      return true;
+    }
+  }
+  const selfId = String(e.self_id ?? e.bot?.uin ?? e.bot_id ?? '').trim();
+  const userId = String(e.user_id ?? '').trim();
+  const senderId = String(e.sender?.user_id ?? '').trim();
+  if (selfId && (userId === selfId || senderId === selfId)) return true;
+  const botUins = globalThis.Bot?.uin;
+  const uinList = Array.isArray(botUins) ? botUins : [botUins];
+  if (userId && uinList.some(uin => uin !== undefined && uin !== null && String(uin).trim() === userId)) return true;
+  return false;
+}
+
 function extractIncomingMessage(update = {}) {  // 官方结构：WeixinMessage 平铺（无 msg 包裹层），文本在 item_list
   const content = extractTextFromMessage(update).trim();
   const senderId = String(update?.from_user_id || '').trim();
@@ -1154,6 +1189,7 @@ export class weixinIlink extends plugin {
   // ── QQ 侧管理指令 ──
 
   async startLogin(e) {
+    if (isSelfQqEvent(e)) return false;
     // 登录二维码等同登录凭证：只允许在私聊使用，群里不受理（也彻底杜绝把码发进群）。
     // 私聊里全程用当前会话回复，不依赖各 Yunzai 分支的私聊接口差异（pickUser/pickFriend）
     if (e?.isGroup) {
@@ -1203,6 +1239,7 @@ export class weixinIlink extends plugin {
   }
 
   async logout(e) {
+    if (isSelfQqEvent(e)) return false;
     clearCredentials();
     this.pollerRunning = false;
     pollerState.running = false;  // 让轮询循环自然退出，下次登录 ensurePoller 能干净重启
@@ -1213,6 +1250,7 @@ export class weixinIlink extends plugin {
   }
 
   async bridgeStatus(e) {
+    if (isSelfQqEvent(e)) return false;
     const credentials = this.getCredentials();
     const bridgeState = getBridgeState();
     const allowed = resolveAllowedWeixinIds(readConfig());
@@ -1231,6 +1269,7 @@ export class weixinIlink extends plugin {
   // #微信机器人诊断：一条命令把登录链路上所有可能卡住的地方挨个验一遍。
   // 只在私聊受理（结果里含路径/版本等运维信息），群里只回一句提示。
   async diagnose(e) {
+    if (isSelfQqEvent(e)) return false;
     if (e?.isGroup) {
       await e.reply('请在私聊中使用。');
       return true;
@@ -1283,6 +1322,7 @@ export class weixinIlink extends plugin {
   // QQ 侧斜杠指令：与微信桥共用 handleSlashCommand（含 /模型 供应商透传），
   // 执行期间把 sendTo 改道到 e.reply；/新建任务 的黏性任务模式不适用于群聊，改为引导
   async qqSlashCommand(e) {
+    if (isSelfQqEvent(e)) return false;
     // 群聊里只有 #重置会话/#重置对话 属于 AI 群聊（清群历史），桥必须放行给 ai.js；
     // 其余桥指令（#模型/#压缩/#进展…）在群里仍然可用，但仅限主人。
     // 不能靠规则上的 permission:master 拦截：内核遇到非主人会先回“暂无权限”并中断分发。
@@ -1328,6 +1368,9 @@ export class weixinIlink extends plugin {
   // 群聊与主人校验都在函数内完成（规则是 catch-all，不能交给内核 permission 判定）；
   // 窗口外返回 false 把消息交还给其他插件
   async qqFollowUp(e) {
+    // 自身消息（适配器上报的机器人发出消息）不是主人的跟进指令，必须先于 master 判定过滤掉，
+    // 否则机器人发出的回执/通知文本会被当成跟进消息反复入队（见 isSelfQqEvent）。
+    if (isSelfQqEvent(e)) return false;
     if (!e.isMaster) return false;
     if (e?.isGroup) return false;
     const senderKey = `qq:${e.user_id}`;
@@ -1377,6 +1420,7 @@ export class weixinIlink extends plugin {
 
   // QQ 侧模型提问作答：#回答 编号/自定义答案，#回答 跳过 = 拒绝（模型自行决定）
   async answerQuestion(e) {
+    if (isSelfQqEvent(e)) return false;
     const senderKey = `qq:${e.user_id}`;
     const raw = String(e.msg || '').trim();
     const isSkip = /^#跳过/.test(raw);
@@ -1428,6 +1472,7 @@ export class weixinIlink extends plugin {
   }
 
   async toggleAgent(e) {
+    if (isSelfQqEvent(e)) return false;
     const next = !getBridgeState().enabled;
     setBridgeEnabled(next);
     await e.reply(`Agent 桥已${next ? '开启' : '关闭'}。`);
@@ -1437,6 +1482,7 @@ export class weixinIlink extends plugin {
   // 设定桥任务的默认工作区：不带参数列出可选工作区，带参数切换
   // 切换后清空会话锚点——不同工作区的会话不能续接
   async setAgentWorkspace(e) {
+    if (isSelfQqEvent(e)) return false;
     try {
       const requested = String(e.msg || '').replace(/^#agent工作区/i, '').trim();
       // 工作区 id 不含空白：带多余参数时给用法提示，而不是静默忽略整条消息
@@ -1475,6 +1521,7 @@ export class weixinIlink extends plugin {
 
   // 切换 #agent 后端（OpenCode ↔ ZCode）：共享桥状态全局生效，会话锚点随切换清零（两后端会话互不兼容）
   async switchAgentProvider(e) {
+    if (isSelfQqEvent(e)) return false;
     try {
       const rest = String(e.msg || '').replace(/^#切换agent/i, '').trim().toLowerCase();
       const current = getBridgeProvider();
@@ -1507,6 +1554,7 @@ export class weixinIlink extends plugin {
   }
 
   async stopAgent(e) {
+    if (isSelfQqEvent(e)) return false;
     const bridge = this.getBridge(`qq:${e.user_id}`);
     const stopped = await bridge.cancelActive();
     await e.reply(stopped ? '已发送取消请求。' : '当前没有运行中的桥接任务。');
@@ -1514,6 +1562,7 @@ export class weixinIlink extends plugin {
   }
 
   async runAgentTask(e) {
+    if (isSelfQqEvent(e)) return false;
     const promptText = String(e.msg || '').replace(/^#agent\s+/i, '').trim();
     if (!promptText) {
       await e.reply('用法：#agent <任务描述>，例如 #agent 检查 rssCache 的过期清理逻辑');

@@ -705,6 +705,8 @@
               </div>
               <div class="agent-settings-subgroup">
                 <div class="agent-settings-group-head"><strong>外部通知</strong><span>通过主人通知通道推送工作台关键事件；同一事件只提醒一次</span></div>
+                <label class="agent-setting-check"><input id="agent-notify-private-enabled" type="checkbox" /><span><strong>开启私聊通知</strong><small>总开关：关闭后不再向主人私聊推送审批、问答与任务结果通知</small></span></label>
+                <label class="agent-compact-field"><span>通知对象</span><select id="agent-notify-recipient-scope"><option value="all">全部主人</option><option value="sender">仅发送任务的本人</option></select><small class="agent-settings-note">「仅发送任务的本人」：灵晶桥 QQ 发起的任务只通知发指令的那位主人；控制台直接创建的任务仍通知全部主人</small></label>
                 <label class="agent-setting-check"><input id="agent-notify-approval" type="checkbox" /><span><strong>等待审批时通知</strong><small>ZCode/OpenCode 请求权限时推送给主人</small></span></label>
                 <label class="agent-setting-check"><input id="agent-notify-question" type="checkbox" /><span><strong>等待回答时通知</strong><small>Agent 提问后立即提醒，避免任务长时间挂起</small></span></label>
                 <label class="agent-setting-check"><input id="agent-notify-failure" type="checkbox" /><span><strong>任务失败/取消时通知</strong><small>仅推送任务状态和任务 ID</small></span></label>
