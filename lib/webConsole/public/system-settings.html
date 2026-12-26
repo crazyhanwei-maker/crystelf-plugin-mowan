@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/storage-cleanup.css" />
   <link rel="stylesheet" href="/settings-density.css" />
+  <link rel="stylesheet" href="/system-settings.css" />
 </head>
 <body class="system-settings-page auth-guarded-page">
   <div class="page auth-guarded-content">
@@ -28,93 +29,111 @@
       </div>
     </header>
 
-    <section class="panel">
-      <div class="section-head">
-        <div>
-          <h2>配置备份与恢复</h2>
-          <div class="setting-help">“一键备份配置”会导出当前插件配置；“从备份恢复”会覆盖现有配置，恢复前请确认备份来源可信。</div>
-        </div>
-      </div>
-      <div class="actions hero-actions-grid">
-        <button id="sys-backup-btn" type="button">一键备份配置</button>
-        <button id="sys-restore-btn" type="button">从备份恢复</button>
-      </div>
-      <input id="sys-restore-input" class="hidden" type="file" accept="application/json" />
-    </section>
+    <nav class="sys-view-tabs" role="tablist" aria-label="系统设置分区">
+      <button type="button" class="sys-view-tab is-active" role="tab" aria-selected="true" aria-controls="sys-view-backup" data-sys-view="backup">备份与存储</button>
+      <button type="button" class="sys-view-tab" role="tab" aria-selected="false" aria-controls="sys-view-console" data-sys-view="console">控制台设置</button>
+      <button type="button" class="sys-view-tab" role="tab" aria-selected="false" aria-controls="sys-view-nav" data-sys-view="nav">导航设置</button>
+    </nav>
 
-    <section class="panel">
-      <div class="section-head">
-        <div>
-          <h2>Agent 会话数据备份</h2>
-          <div class="setting-help">定时备份会同时快照 Agent 任务库、消息与附件。恢复前必须先停止所有运行中/排队任务；恢复前会自动保存一份当前数据安全副本。</div>
-        </div>
-      </div>
-      <div class="actions hero-actions-grid">
-        <select id="agent-backup-select" aria-label="选择 Agent 会话备份">
-          <option value="">加载中...</option>
-        </select>
-        <button id="agent-backup-refresh-btn" type="button">刷新备份列表</button>
-        <button id="agent-backup-restore-btn" type="button">恢复所选会话数据</button>
-      </div>
-      <div id="agent-backup-status" class="setting-status" role="status"></div>
-    </section>
+    <div class="sys-view-panels">
+      <div id="sys-view-backup" class="sys-view-panel" role="tabpanel" aria-label="备份与存储">
+        <div class="sys-backup-grid">
+          <section class="panel sys-backup-card">
+            <div class="section-head">
+              <div>
+                <h2>配置备份与恢复</h2>
+                <div class="setting-help">导出当前插件配置；恢复会覆盖现有配置，恢复前请确认备份来源可信。</div>
+              </div>
+            </div>
+            <div class="actions sys-card-actions">
+              <button id="sys-backup-btn" type="button">一键备份配置</button>
+              <button id="sys-restore-btn" type="button">从备份恢复</button>
+            </div>
+            <input id="sys-restore-input" class="hidden" type="file" accept="application/json" />
+          </section>
 
-    <section class="panel" id="storage-cleanup-panel">
-      <div class="section-head">
-        <div>
-          <h2>日志与存储</h2>
-          <div class="setting-help">清理超过保留期的插件调试日志和临时文件。只处理白名单目录；最近 10 分钟内还在写入的文件会自动跳过。清理前先预览，确认后才执行。</div>
+          <section class="panel sys-backup-card">
+            <div class="section-head">
+              <div>
+                <h2>Agent 会话数据备份</h2>
+                <div class="setting-help">快照任务库、消息与附件。恢复前须停止运行中的任务，恢复前会自动保存当前数据副本。</div>
+              </div>
+            </div>
+            <div class="sys-agent-backup-controls">
+              <select id="agent-backup-select" aria-label="选择 Agent 会话备份">
+                <option value="">加载中...</option>
+              </select>
+              <div class="sys-card-actions">
+                <button id="agent-backup-refresh-btn" type="button">刷新列表</button>
+                <button id="agent-backup-restore-btn" type="button">恢复所选</button>
+              </div>
+            </div>
+            <div id="agent-backup-status" class="setting-status" role="status"></div>
+          </section>
         </div>
-        <div class="actions">
-          <button id="storage-refresh-btn" type="button">刷新占用</button>
-        </div>
-      </div>
-      <div id="storage-cleanup-box" class="storage-cleanup-list">加载中...</div>
-    </section>
 
-    <section class="panel config-history-panel collapsible-panel collapsed">
-      <h2 class="collapsible-head">配置变更历史<span class="collapsible-toggle-mark" aria-hidden="true">▾</span></h2>
-      <div class="setting-help">这里记录最近的配置保存动作，遇到设置错误时可以回滚到保存前状态；展开时自动加载最新记录。</div>
-      <div id="config-history-box" class="config-history-list collapsible-body">展开后自动加载最近记录。</div>
-    </section>
+        <section class="panel" id="storage-cleanup-panel">
+          <div class="section-head">
+            <div>
+              <h2>日志与存储</h2>
+              <div class="setting-help">清理超过保留期的插件调试日志和临时文件。只处理白名单目录；最近 10 分钟内还在写入的文件会自动跳过。清理前先预览，确认后才执行。</div>
+            </div>
+            <div class="actions">
+              <button id="storage-refresh-btn" type="button">刷新占用</button>
+            </div>
+          </div>
+          <div id="storage-cleanup-box" class="storage-cleanup-list">加载中...</div>
+        </section>
 
-    <section class="panel">
-      <div class="section-head">
-        <div>
-          <h2>本地控制台设置</h2>
-          <div class="setting-help">设置控制台访问方式、安全策略、展示数量，以及常用超时和提示文案。</div>
-        </div>
+        <section class="panel config-history-panel collapsible-panel collapsed">
+          <h2 class="collapsible-head">配置变更历史<span class="collapsible-toggle-mark" aria-hidden="true">▾</span></h2>
+          <div class="setting-help">这里记录最近的配置保存动作，遇到设置错误时可以回滚到保存前状态；展开时自动加载最新记录。</div>
+          <div id="config-history-box" class="config-history-list collapsible-body">展开后自动加载最近记录。</div>
+        </section>
       </div>
-      <div id="plugin-settings-console-box" class="console-settings-stack">加载中...</div>
-      <div class="actions" style="margin-top: 14px;">
-        <button id="sys-console-save-btn" type="button">保存控制台设置</button>
-        <span id="sys-console-save-status" class="setting-status"></span>
-      </div>
-    </section>
 
-    <section class="panel" id="plugin-settings-nav-panel">
-      <div class="section-head">
-        <div>
-          <h2>导航设置</h2>
-          <div class="setting-help">控制侧边栏显示哪些导航项，并添加自定义外部链接；保存后所有设备生效。</div>
-        </div>
+      <div id="sys-view-console" class="sys-view-panel" role="tabpanel" aria-label="控制台设置" hidden>
+        <section class="panel sys-console-panel">
+          <div class="section-head">
+            <div>
+              <h2>本地控制台设置</h2>
+              <div class="setting-help">设置控制台访问方式、安全策略、展示数量，以及常用超时和提示文案。点击分组标题展开/收起。</div>
+            </div>
+          </div>
+          <div id="plugin-settings-console-box" class="console-settings-stack">加载中...</div>
+          <div class="actions sys-save-bar">
+            <button id="sys-console-save-btn" type="button">保存控制台设置</button>
+            <span id="sys-console-save-status" class="setting-status"></span>
+          </div>
+        </section>
       </div>
-      <div class="settings-grid">
-        <div style="grid-column: 1 / -1;">
-          <div class="kv-label">侧边栏显示项（取消勾选即隐藏；当前页入口会保留以防迷路）</div>
-          <div id="plugin-settings-nav-items" style="display: flex; flex-direction: column; gap: 10px;">加载中...</div>
-        </div>
-        <div style="grid-column: 1 / -1;">
-          <div class="kv-label">自定义链接（最多 30 个，仅支持 http/https，新窗口打开）</div>
-          <div id="plugin-settings-nav-custom-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
-          <button id="plugin-settings-nav-custom-add" type="button" class="mini-btn" style="margin-top: 6px;">＋ 添加链接</button>
-        </div>
-        <div class="plugin-settings-nav-save-row" style="grid-column: 1 / -1;">
-          <button id="plugin-settings-nav-save" type="button" class="mini-btn">保存导航设置</button>
-          <span id="plugin-settings-nav-status" class="setting-status"></span>
-        </div>
+
+      <div id="sys-view-nav" class="sys-view-panel hidden" role="tabpanel" aria-label="导航设置">
+        <section class="panel" id="plugin-settings-nav-panel">
+          <div class="section-head">
+            <div>
+              <h2>导航设置</h2>
+              <div class="setting-help">控制侧边栏显示哪些导航项，并添加自定义外部链接；保存后所有设备生效。</div>
+            </div>
+          </div>
+          <div class="settings-grid">
+            <div class="sys-nav-section">
+              <div class="kv-label">侧边栏显示项（取消勾选即隐藏；当前页入口会保留以防迷路）</div>
+              <div id="plugin-settings-nav-items" class="sys-nav-items">加载中...</div>
+            </div>
+            <div class="sys-nav-section">
+              <div class="kv-label">自定义链接（最多 30 个，仅支持 http/https，新窗口打开）</div>
+              <div id="plugin-settings-nav-custom-list" class="sys-nav-custom-list"></div>
+              <button id="plugin-settings-nav-custom-add" type="button" class="mini-btn sys-nav-add-btn">＋ 添加链接</button>
+            </div>
+            <div class="plugin-settings-nav-save-row sys-save-bar">
+              <button id="plugin-settings-nav-save" type="button">保存导航设置</button>
+              <span id="plugin-settings-nav-status" class="setting-status"></span>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
   </div>
 
   <dialog id="modal-mask" class="modal-card system-settings-dialog" aria-labelledby="modal-title">

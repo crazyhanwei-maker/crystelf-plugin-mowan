@@ -163,10 +163,13 @@
 
 .command-center-source-item strong {
   min-width: 0;
-  overflow: hidden;
   color: var(--text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* 扫描目录是长路径：允许在路径分隔符处折行完整显示，不再只露出前半截目录前缀 */
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  font-size: 13px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
 .command-center-source-note {

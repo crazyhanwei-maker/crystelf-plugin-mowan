@@ -302,7 +302,10 @@
 
 .api-settings-source-card {
   display: grid;
+  /* minmax(0,1fr) 锁死列宽：防止内部长英文 key 胶囊把隐式 auto 轨道撑宽导致溢出卡片 */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
   padding: 14px;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -343,30 +346,75 @@
   font-size: 12px;
 }
 
+/* align-items: flex-start / center 防止 flex 子项在 grid 行轨道里被纵向拉成 100px 高的竖椭圆 */
 .api-settings-source-counts,
 .api-settings-source-diff-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  align-content: flex-start;
+  gap: 6px 8px;
+  align-self: start;
 }
 
-.api-settings-source-counts span,
-.api-settings-source-diff-item {
+.api-settings-source-counts span {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
+  align-self: center;
   gap: 6px;
+  height: auto;
+  min-height: 24px;
+  width: fit-content;
   max-width: 100%;
-  padding: 5px 8px;
+  padding: 3px 9px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--panel-bg);
   color: var(--muted-text);
   font-size: 12px;
   line-height: 1.3;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+/* 差异项可能是很长的英文 key（如 tools.agentWorkbench.customApi.apiProtocol）：
+   用 block+ellipsis 让超宽胶囊按卡片宽度省略截断，悬停 title 可看完整 key。 */
+.api-settings-source-diff-item {
+  display: block;
+  flex: 0 1 auto;
+  align-self: center;
+  height: auto;
+  min-height: 24px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-text);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+/* 计数胶囊：数字用主题色强调，0 值弱化 */
+.api-settings-source-counts span {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 已修改差异胶囊：淡蓝底色区分于普通说明，内部敏感提示允许省略并附 title */
+.api-settings-source-diff-item {
+  background: rgba(59, 130, 246, 0.08);
+  border-color: rgba(59, 130, 246, 0.2);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .api-settings-source-diff-item em {
   color: var(--muted-text);
+  font-size: 11px;
   font-style: normal;
 }
 
@@ -1028,9 +1076,11 @@
     margin: 0 -2px;
     padding: 6px 2px 8px;
     overflow-x: auto;
-    background: var(--bg);
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    /* 右端渐隐暗示可继续横滑（纯 CSS，不占布局空间） */
+    -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 88%, transparent 100%);
   }
 
   .api-settings-nav::-webkit-scrollbar {

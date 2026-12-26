@@ -701,8 +701,30 @@
     max-width: none;
   }
 
-  .plugin-catalog-floating-name {
-    max-width: none;
+  .plugin-catalog-floating-bar .plugin-catalog-floating-name {
+    max-width: 100%;
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .plugin-catalog-floating-info {
+    flex: 1 1 auto;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* 全局 input{min-width:220px} 在 360px 手机窄屏里会把标签/按钮压重叠：浮动条输入框必须局部放开 */
+  .plugin-catalog-floating-bar .plugin-catalog-floating-sub {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .plugin-catalog-floating-bar .plugin-catalog-floating-sub input {
+    width: auto !important;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   /* styles.css 560px 规则会把 button 拉成 100% 宽，浮动条内必须恢复内容宽度避免溢出。

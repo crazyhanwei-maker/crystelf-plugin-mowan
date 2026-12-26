@@ -1,0 +1,406 @@
+/* 系统设置页（system-settings.html）专用排版与视觉样式。
+   只作用于 .system-settings-page，不影响同样引用 settings-density.css 的 plugin-settings / api-settings。 */
+
+/* ===== 顶部分区 Tab：替代 6 块面板纵向堆 3800~4600px 的长滚动 ===== */
+.system-settings-page .sys-view-tabs {
+  position: sticky;
+  top: 62px;
+  z-index: 11;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin: 0 0 14px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+.system-settings-page .sys-view-tab {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 34px !important;
+  padding: 6px 18px !important;
+  border: 0 !important;
+  border-radius: 8px;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--muted-text) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.system-settings-page .sys-view-tab:hover {
+  background: var(--soft-bg) !important;
+  color: var(--text) !important;
+}
+
+.system-settings-page .sys-view-tab.is-active {
+  background: var(--primary) !important;
+  color: #fff !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22) !important;
+}
+
+.system-settings-page .sys-view-panels {
+  display: grid;
+  gap: 14px;
+}
+
+.system-settings-page .sys-view-panel {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.system-settings-page .sys-view-panel.hidden,
+.system-settings-page .sys-view-panel[hidden] {
+  display: none !important;
+}
+
+/* ===== 备份与存储：两卡并排（手机单列） ===== */
+.system-settings-page .sys-backup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.system-settings-page .sys-backup-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+
+.system-settings-page .sys-backup-card .sys-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.system-settings-page .sys-backup-card .sys-card-actions > button:not(.plugin-settings-switch),
+.system-settings-page .sys-backup-card .sys-card-actions > button {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 36px !important;
+  padding: 6px 16px !important;
+  font-size: 13px !important;
+  flex: 0 0 auto !important;
+}
+
+.system-settings-page .sys-agent-backup-controls {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.system-settings-page #agent-backup-select {
+  width: 100%;
+  min-width: 0 !important;
+  min-height: 38px;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+.system-settings-page #agent-backup-status {
+  margin-top: 10px;
+  min-height: 0;
+}
+
+.system-settings-page #agent-backup-status:empty {
+  display: none;
+}
+
+/* ===== 日志与存储：紧凑分类行，手机端「保留 N 天 + 预览」同行 ===== */
+.system-settings-page .storage-category {
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.system-settings-page .storage-category .setting-help {
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  margin-top: 3px;
+}
+
+.system-settings-page .storage-category .actions {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.system-settings-page .storage-category .inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.system-settings-page .storage-category .inline-check select,
+.system-settings-page .storage-category select[data-storage-retention] {
+  width: auto !important;
+  min-width: 92px !important;
+  min-height: 32px !important;
+  padding: 4px 8px !important;
+}
+
+.system-settings-page .storage-category button[data-storage-action] {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 32px !important;
+  padding: 4px 12px !important;
+  font-size: 12px !important;
+}
+
+.system-settings-page .storage-preview {
+  margin-top: 4px;
+}
+
+/* ===== 配置变更历史（折叠面板）：收起时只显示一行标题+箭头 ===== */
+.system-settings-page .config-history-panel > .setting-help {
+  margin: 6px 0 0;
+}
+
+.system-settings-page .config-history-panel.collapsed > .setting-help {
+  display: none;
+}
+
+.system-settings-page .config-history-panel.collapsed {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.system-settings-page .config-history-panel .collapsible-head {
+  cursor: pointer;
+  margin: 0;
+}
+
+/* ===== 本地控制台设置：去掉“面板套面板”双层边框，改成分隔线折叠组 ===== */
+.system-settings-page .console-settings-stack {
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  overflow: hidden;
+}
+
+.system-settings-page .console-settings-stack > .console-settings-group.panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.system-settings-page .console-settings-stack > .console-settings-group.panel:last-child {
+  border-bottom: 0;
+}
+
+.system-settings-page .console-settings-group > .section-head {
+  margin: 0 !important;
+  padding: 11px 14px !important;
+  border-radius: 0;
+  transition: background 0.15s ease;
+}
+
+.system-settings-page .console-settings-group > .section-head:hover {
+  background: var(--soft-bg);
+}
+
+.system-settings-page .console-settings-group > .section-head h2 {
+  font-size: 14px;
+}
+
+.system-settings-page .console-settings-group > .section-head .setting-help {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.system-settings-page .console-settings-group > .console-settings-list {
+  padding: 0 14px 6px;
+  border-top: 1px dashed var(--border);
+}
+
+.system-settings-page .sys-save-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.system-settings-page .sys-save-bar > button {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  padding: 6px 20px !important;
+  font-size: 13px !important;
+}
+
+/* 开关行始终「左标签说明、右开关」横排：不被 styles.css 900px 的 column 规则拆成上下两行。
+   文本/密码/数字输入行在窄屏仍保持上下排列（输入框整行宽更好输）。 */
+.system-settings-page .console-settings-item:has(.plugin-settings-switch) {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  padding: 10px 2px !important;
+}
+
+.system-settings-page .console-settings-item:has(.plugin-settings-switch) .console-settings-item-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.system-settings-page .console-settings-item:has(.plugin-settings-switch) .console-settings-item-control {
+  flex: 0 0 auto;
+}
+
+.system-settings-page .console-settings-item .plugin-settings-switch {
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 0 !important;
+  flex: 0 0 42px !important;
+}
+
+.system-settings-page .console-settings-item-control input[type='text'],
+.system-settings-page .console-settings-item-control input[type='password'],
+.system-settings-page .console-settings-item-control input[type='number'] {
+  max-width: 100%;
+}
+
+/* ===== 导航设置：勾选卡用 CSS 多列瀑布流排布（9 组高低不一也能紧凑无空洞） ===== */
+.system-settings-page .sys-nav-section {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.system-settings-page .sys-nav-section > .kv-label {
+  margin-bottom: 8px;
+}
+
+.system-settings-page #plugin-settings-nav-items.sys-nav-items {
+  display: block;
+  columns: 3;
+  column-gap: 12px;
+}
+
+/* plugin-settings-nav.js 给组卡片写了内联 padding/margin，这里用 !important 统一成紧凑小卡 */
+.system-settings-page #plugin-settings-nav-items > div {
+  display: inline-block !important;
+  width: 100% !important;
+  box-sizing: border-box;
+  margin: 0 0 10px !important;
+  padding: 9px 11px !important;
+  break-inside: avoid;
+  vertical-align: top;
+  background: var(--soft-bg);
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+}
+
+.system-settings-page #plugin-settings-nav-items > div > .kv-label {
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--muted-text);
+}
+
+.system-settings-page #plugin-settings-nav-items label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 3px 0 !important;
+  font-size: 12.5px !important;
+  line-height: 1.45;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.system-settings-page #plugin-settings-nav-items label input[type='checkbox'] {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+/* 勾选行里第三段是 /xxx.html 路径：勾选显隐只看名称即可，路径保留在 label title（见 JS）避免撑宽 */
+.system-settings-page #plugin-settings-nav-items label span:last-child {
+  display: none;
+}
+
+.system-settings-page #plugin-settings-nav-items label span:nth-of-type(1) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.system-settings-page .sys-nav-custom-list {
+  display: grid;
+  gap: 8px;
+}
+
+.system-settings-page #plugin-settings-nav-custom-list > div {
+  flex-wrap: wrap;
+}
+
+.system-settings-page #plugin-settings-nav-custom-list input {
+  min-width: 0 !important;
+  min-height: 34px !important;
+}
+
+.system-settings-page #plugin-settings-nav-custom-list button[data-nav-custom-remove] {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 34px !important;
+  padding: 4px 12px !important;
+}
+
+.system-settings-page .sys-nav-add-btn {
+  width: auto !important;
+  margin-top: 8px;
+}
+
+@media (max-width: 900px) {
+  .system-settings-page .sys-backup-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .system-settings-page #plugin-settings-nav-items.sys-nav-items {
+    columns: 2;
+  }
+}
+
+@media (max-width: 560px) {
+  .system-settings-page .sys-view-tabs {
+    position: sticky;
+    top: 58px;
+    display: flex;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+
+  .system-settings-page .sys-view-tab {
+    flex: 1 1 0 !important;
+    padding: 6px 8px !important;
+    font-size: 12.5px !important;
+  }
+
+  .system-settings-page .storage-category-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .system-settings-page .storage-category-head .actions {
+    justify-content: flex-start;
+  }
+
+  .system-settings-page .storage-category button[data-storage-action] {
+    flex: 0 0 auto !important;
+  }
+}

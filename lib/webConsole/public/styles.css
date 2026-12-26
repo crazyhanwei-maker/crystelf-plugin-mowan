@@ -8542,12 +8542,15 @@ body:has(#help-diy-save-btn) .hero .toolbar input {
   white-space: nowrap;
 }
 
-/* 输入列的「未命中(缓存命中)」：命中部分弱化，悬停有完整说明 */
-.usage-input-cached {
-  margin-left: 2px;
-  color: var(--muted-text);
-  font-size: 12px;
+/* 缓存输入列：命中部分用青绿色突出，无命中「—」弱化 */
+.usage-cached-value {
+  color: #0f766e;
+  font-weight: 600;
 }
+
+.usage-cached-none { color: var(--muted-text); }
+
+:root[data-theme='dark'] .usage-cached-value { color: #2dd4bf; }
 
 .usage-cell-detail {
   max-width: 280px;

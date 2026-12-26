@@ -206,6 +206,17 @@
   flex-wrap: wrap;
   gap: 2px 10px;
   min-width: 0;
+  justify-content: flex-end;
+}
+
+/* 外层已有「概览」小标题时，内部第一张胶囊卡的「记录概览」标题语义重复，视觉上去重（保留无障碍可读） */
+.panel.panel-two:has(#collection-summary) .config-summary-card:first-child h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .panel.panel-two:has(#collection-summary) .config-summary-row {
@@ -222,13 +233,65 @@
 }
 
 @media (max-width: 900px) {
-  /* 窄屏：两栏叠回单列，概览卡也回到单列，避免三张卡挤成一团 */
+  /* 窄屏：两栏叠回单列；三张概览卡改横向紧凑条（键值并排），避免「概览」标题独自占左、三张卡右挤成长竖排 */
   .panel.panel-two:has(#collection-summary) {
     grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .panel.panel-two:has(#collection-summary) > div {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  .panel.panel-two:has(#collection-summary) #refresh-status {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .panel.panel-two:has(#collection-summary) > div:last-child > h2 {
+    display: none;
   }
 
   .panel.panel-two:has(#collection-summary) .config-summary-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .panel.panel-two:has(#collection-summary) .config-summary-card {
+    display: grid;
+    gap: 3px;
+    padding: 7px 8px;
+    border-radius: 10px;
+  }
+
+  .panel.panel-two:has(#collection-summary) .config-summary-card h3 {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font-size: 11px;
+    color: var(--muted-text);
+  }
+
+  .panel.panel-two:has(#collection-summary) .config-summary-card:first-child h3 {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  .panel.panel-two:has(#collection-summary) .config-summary-list {
+    display: grid;
+    gap: 2px;
+    justify-content: start;
+  }
+
+  .panel.panel-two:has(#collection-summary) .config-summary-row {
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 11.5px;
   }
 }
 
@@ -542,11 +605,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 快捷筛选「失败」激活态：红调 */
-.mini-btn.tone-error.active {
-  border-color: color-mix(in srgb, #ef4444 45%, var(--border));
-  background: color-mix(in srgb, #ef4444 12%, var(--panel-bg));
-  color: #dc2626;
+/* 快捷筛选选中态：用实色蓝底白字（失败项为红底白字）+ 外圈高亮环，一眼看出当前筛选项。
+   注意 .console-app-shell .mini-btn（特异性 0,2,0）和更高阶 body/.console-app-shell 规则会把背景压成浅灰，
+   这里统一带上 body .console-app-shell / 双类选择器提权并 !important 背景。 */
+body .console-app-shell .mini-btn[data-usage-scene].active,
+body .usage-center-page .mini-btn[data-usage-scene].active,
+.usage-center-page .toolbar .mini-btn[data-usage-scene].active {
+  background: var(--primary, #2563eb) !important;
+  border-color: var(--primary, #2563eb) !important;
+  color: var(--primary-text, #fff) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #2563eb) 20%, transparent) !important;
+}
+
+body .console-app-shell .mini-btn.tone-error.active,
+body .usage-center-page .mini-btn.tone-error.active,
+.usage-center-page .toolbar .mini-btn.tone-error.active {
+  background: #ef4444 !important;
+  border-color: #ef4444 !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2) !important;
 }
 
 /* ===== AI 用量日志中心：手机端压缩筛选区 =====

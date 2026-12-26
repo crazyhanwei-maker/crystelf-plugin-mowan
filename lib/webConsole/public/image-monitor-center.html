@@ -29,22 +29,17 @@
       </div>
     </header>
 
-    <section class="panel">
-      <div class="dashboard-entry-card">
-        <div>
-          <h2>页面状态</h2>
-          <div id="refresh-status" class="setting-help">正在准备数据...</div>
-        </div>
-      </div>
-    </section>
+    <div class="im-status-line">
+      <span id="refresh-status" class="im-status-text setting-help">正在准备数据...</span>
+    </div>
 
     <section class="grid cards" id="image-monitor-summary-cards"></section>
 
     <section class="panel panel-two">
       <div>
-        <div class="section-head">
+        <div class="section-head im-section-head">
           <h2>图片监控日志</h2>
-          <div class="actions">
+          <div class="actions im-section-actions">
             <button id="export-review-btn" class="mini-btn">导出审核日志</button>
             <button id="cleanup-non-meme-btn" class="mini-btn danger">清理非表情包记录</button>
           </div>
@@ -59,33 +54,49 @@
           <label class="im-date-field"><span class="setting-help">开始</span><input id="image-monitor-log-start-at" type="datetime-local" /></label>
           <label class="im-date-field"><span class="setting-help">结束</span><input id="image-monitor-log-end-at" type="datetime-local" /></label>
         </div>
-        <div class="toolbar image-monitor-filter-toolbar">
-          <span class="setting-help">风险筛选</span>
-          <button class="mini-btn active" data-review-risk="">全部</button>
-          <button class="mini-btn" data-review-risk="high">高风险</button>
-          <button class="mini-btn" data-review-risk="medium">中风险</button>
-          <button class="mini-btn" data-review-risk="low">低风险</button>
+        <div class="toolbar image-monitor-filter-toolbar im-filter-group">
+          <span class="im-filter-label">风险筛选</span>
+          <div class="im-filter-chips">
+            <button class="mini-btn active" data-review-risk="">全部</button>
+            <button class="mini-btn" data-review-risk="high">高风险</button>
+            <button class="mini-btn" data-review-risk="medium">中风险</button>
+            <button class="mini-btn" data-review-risk="low">低风险</button>
+          </div>
         </div>
-        <div class="toolbar image-monitor-filter-toolbar">
-          <span class="setting-help">内容筛选</span>
-          <button class="mini-btn active" data-review-is-meme="">全部图片</button>
-          <button class="mini-btn" data-review-is-meme="true">仅表情包</button>
-          <button class="mini-btn" data-review-is-meme="false">排除表情包</button>
-          <button class="mini-btn active" data-review-alerted="">全部告警状态</button>
-          <button class="mini-btn" data-review-alerted="true">仅已告警</button>
-          <button class="mini-btn" data-review-alerted="false">仅未告警</button>
-          <button class="mini-btn active" data-review-recalled="">全部撤回状态</button>
-          <button class="mini-btn" data-review-recalled="true">仅已撤回</button>
-          <button class="mini-btn" data-review-recalled="false">仅未撤回</button>
+        <div class="im-filter-matrix">
+          <div class="toolbar image-monitor-filter-toolbar im-filter-group">
+            <span class="im-filter-label">图片类型</span>
+            <div class="im-filter-chips">
+              <button class="mini-btn active" data-review-is-meme="">全部图片</button>
+              <button class="mini-btn" data-review-is-meme="true">仅表情包</button>
+              <button class="mini-btn" data-review-is-meme="false">排除表情包</button>
+            </div>
+          </div>
+          <div class="toolbar image-monitor-filter-toolbar im-filter-group">
+            <span class="im-filter-label">告警状态</span>
+            <div class="im-filter-chips">
+              <button class="mini-btn active" data-review-alerted="">全部</button>
+              <button class="mini-btn" data-review-alerted="true">仅已告警</button>
+              <button class="mini-btn" data-review-alerted="false">仅未告警</button>
+            </div>
+          </div>
+          <div class="toolbar image-monitor-filter-toolbar im-filter-group">
+            <span class="im-filter-label">撤回状态</span>
+            <div class="im-filter-chips">
+              <button class="mini-btn active" data-review-recalled="">全部</button>
+              <button class="mini-btn" data-review-recalled="true">仅已撤回</button>
+              <button class="mini-btn" data-review-recalled="false">仅未撤回</button>
+            </div>
+          </div>
         </div>
         <div id="image-monitor-log-box" class="list">加载中...</div>
         <div id="image-monitor-log-pagination" class="pagination"></div>
       </div>
 
       <div>
-        <div class="section-head">
+        <div class="section-head im-section-head">
           <h2>表情包入库记录</h2>
-          <div class="actions">
+          <div class="actions im-section-actions">
             <button id="export-meme-btn" class="mini-btn">导出入库记录</button>
             <button id="cleanup-unmatched-meme-btn" class="mini-btn danger">清理未命中白名单</button>
           </div>
