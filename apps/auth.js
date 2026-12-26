@@ -6,6 +6,16 @@ import Message from '../lib/yunzai/message.js';
 import { handleJoinRequestAutoApprove } from '../lib/groupManagement/joinRequestAutoApprove.js';
 
 let pending = new Map();
+
+// groupKick 失败会抛错；auth 的事件回调与 setTimeout 均无外层 catch，这里兜底记日志并返回 false，避免未捕获异常
+async function safeGroupKick(e, userId, groupId) {
+  try {
+    return await Group.groupKick(e, userId, groupId, false);
+  } catch (error) {
+    globalThis.logger?.warn?.(`[carbon-auth] 踢人失败（用户 ${userId} 群 ${groupId}）：${error?.message || error}`);
+    return false;
+  }
+}
 export class CarbonAuth extends plugin {
   constructor() {
     super({
@@ -97,7 +107,7 @@ Bot.on?.('message.group', async (e) => {
       pending.delete(key);
       if (cfg.recall) await Message.deleteMsg(e, e.message_id);
       e.reply([segment.at(e.user_id), '验证失败，你答错次数过多。'], true);
-      return await Group.groupKick(e, e.user_id, e.group_id, false);
+      return await safeGroupKick(e, e.user_id, e.group_id);
     }
     if (cfg.recall) await Message.deleteMsg(e, e.message_id);
     return e.reply(
@@ -132,7 +142,7 @@ Bot.on?.('message.group', async (e) => {
       if (cfg.recall) await Message.deleteMsg(e, e.message_id);
       pending.delete(key);
       e.reply([segment.at(e.user_id), '验证失败，你答错次数过多。'], true);
-      return await Group.groupKick(e, e.user_id, e.group_id, false);
+      return await safeGroupKick(e, e.user_id, e.group_id);
     }
     if (cfg.recall) await Message.deleteMsg(e, e.message_id);
     return e.reply(
@@ -227,7 +237,7 @@ async function auth(e, group_id, user_id) {
     if (pending.has(key)) {
       pending.delete(key);
       await e.reply([segment.at(user_id), '验证超时，请重新申请入群。']);
-      await Group.groupKick(e, user_id, group_id, false);
+      await safeGroupKick(e, user_id, group_id);
     }
   }, groupCfg.timeout * 1000);
 }
