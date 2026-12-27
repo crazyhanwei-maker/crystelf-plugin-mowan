@@ -6,8 +6,9 @@
 .task-center-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 14px;
-  padding: 14px 16px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--soft-bg);
@@ -112,10 +113,16 @@
 }
 
 .task-center-card-actions {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-  justify-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.task-center-card-actions:empty {
+  display: none;
 }
 
 .task-center-card-actions .next-run {
@@ -280,17 +287,275 @@
   min-width: 16px;
 }
 
+/* ===== 页面级布局与壳层覆盖 ===== */
+body.task-center-page .console-app-shell .hero-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+body.task-center-page .console-app-shell .hero-action-label {
+  margin: 0;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+body.task-center-page .console-app-shell .hero-actions-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+body.task-center-page .console-app-shell .hero-actions-grid > button,
+body.task-center-page .console-app-shell .hero-actions-grid > .link-btn {
+  width: auto !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+}
+
+body.task-center-page .console-app-shell .task-center-run-btn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+
+body.task-center-page .console-app-shell .custom-task-panel .section-head .actions #custom-task-add-btn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+
+/* 自定义任务为 0 且未打开编辑器：整块压成单行紧凑横条 */
+body.task-center-page .console-app-shell .custom-task-panel.is-empty {
+  display: block;
+  padding: 10px 12px !important;
+  margin-bottom: 10px !important;
+  min-height: 0 !important;
+}
+
+.custom-task-panel.is-empty > .section-head {
+  display: flex !important;
+  grid-template-columns: none !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 0 !important;
+}
+
+.custom-task-panel.is-empty > .section-head > div:first-child {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 2px;
+  min-width: 0;
+}
+
+.custom-task-panel.is-empty h2 {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.custom-task-panel.is-empty h2::after {
+  content: '：';
+}
+
+.custom-task-panel.is-empty #custom-task-panel-help {
+  flex: 0 1 auto;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--soft-text);
+}
+
+.custom-task-panel.is-empty > .section-head .actions {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  margin: 0 !important;
+}
+
+.custom-task-panel.is-empty #custom-task-list {
+  display: none;
+}
+
+/* 有自定义任务时：新建按钮仍是标题右侧小按钮 */
+body.task-center-page .console-app-shell .custom-task-panel.has-custom-tasks .section-head {
+  align-items: center;
+}
+
+body.task-center-page .console-app-shell .custom-task-panel.has-custom-tasks .section-head .actions {
+  width: auto;
+  flex: 0 0 auto;
+}
+
 @media (max-width: 760px) {
-  .task-center-card {
-    grid-template-columns: 1fr;
+  body.task-center-page .console-app-shell .hero-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
   }
 
-  .task-center-card-actions {
-    justify-items: stretch;
+  body.task-center-page .console-app-shell .hero-actions-grid > button,
+  body.task-center-page .console-app-shell .hero-actions-grid > .link-btn {
+    width: 100% !important;
+  }
+
+  .task-center-page .custom-task-panel.is-empty > .section-head > div:first-child {
+    flex-wrap: nowrap;
+    align-items: baseline;
+  }
+
+  .task-center-page .custom-task-panel.is-empty #custom-task-panel-help {
+    white-space: normal;
+    word-break: keep-all;
+  }
+
+  .task-center-page .scheduled-task-panel,
+  .task-center-page .panel.scheduled-task-panel {
+    padding: 12px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .task-center-page .scheduled-task-panel .section-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+
+  .task-center-page .scheduled-task-panel .section-head h2 {
+    font-size: 17px;
+  }
+
+  .task-center-page .scheduled-task-panel .section-head .setting-help {
+    font-size: 12px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .task-center-list {
+    gap: 8px;
+  }
+
+  .task-center-card,
+  .task-center-page .task-center-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+
+  .task-center-card-main {
+    gap: 4px;
+  }
+
+  .task-center-card-head {
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .task-center-card-head strong {
+    flex: 0 0 auto;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .task-center-card-head .task-center-state {
+    flex: 0 0 auto;
+    padding: 2px 7px;
+    font-size: 11px;
+  }
+
+  .task-center-card-head > .task-center-meta-line {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 11.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-align: right;
+  }
+
+  .task-center-card-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .task-center-card-facts {
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow: hidden;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .task-center-recent {
+    padding-top: 4px;
+    font-size: 11px;
+    gap: 2px;
+  }
+
+  .task-center-card-actions,
+  body.task-center-page .console-app-shell .task-center-card-actions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
   }
 
   .task-center-card-actions .next-run {
-    white-space: normal;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 11.5px;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  body.task-center-page .console-app-shell .task-center-card-actions .task-center-run-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin-left: auto;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
   }
 
   .custom-task-row {
@@ -299,6 +564,14 @@
 
   .custom-task-row-actions {
     justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  body.task-center-page .console-app-shell .custom-task-row-actions .mini-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 30px !important;
   }
 
   .custom-task-field.custom-task-narrow {

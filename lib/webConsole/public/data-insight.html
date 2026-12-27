@@ -4,19 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>魔丸控制台 - 数据洞察</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233a6df0'/%3E%3Cpath d='M18 18h28v8H30v8h14v8H30v14H18Z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/data-lists.css" />
   <link rel="stylesheet" href="/memory-center.css" />
   <link rel="stylesheet" href="/data-insight.css" />
 </head>
-<body data-data-insight-page>
+<body data-data-insight-page class="list-polish-page insight-page">
   <div class="page">
     <header class="hero">
       <div class="hero-copy">
         <div class="hero-badge">魔丸控制台</div>
         <h1>数据洞察中心</h1>
-        <p id="page-meta">会话、画像、好感与记忆的统一入口，筛选联动。</p>
+        <p id="page-meta">会话、画像、好感与记忆统一筛选</p>
       </div>
       <div class="hero-actions-shell">
         <div class="hero-action-group">
@@ -30,29 +30,34 @@
       </div>
     </header>
 
-    <section class="panel">
-      <div class="section-head">
-        <div>
-          <h2>共享筛选</h2>
-          <div class="setting-help">群/会话、用户、关键词会联动下方四个视图；点击列表里的用户可快速切换筛选。</div>
+    <section class="panel insight-filter-panel">
+      <details id="insight-filter-details" class="filter-disclosure">
+        <summary class="filter-summary">
+          <span class="filter-summary-main">筛选条件<span id="insight-filter-count" class="filter-count"></span></span>
+          <span id="insight-status" class="filter-summary-extra">加载中...</span>
+        </summary>
+        <div class="filter-disclosure-body">
+          <div class="setting-help insight-filter-help">群号、用户、关键词联动下方四个视图；点击列表里的用户可快速设为筛选。</div>
+          <div class="toolbar memory-toolbar insight-filter-controls">
+            <input id="insight-filter-session" list="insight-session-list" placeholder="群号 / QQ / 关键词" aria-label="群号或会话筛选" />
+            <input id="insight-filter-user" placeholder="用户 QQ（可选）" aria-label="用户 QQ 筛选" />
+            <input id="insight-filter-query" placeholder="关键词（可选）" aria-label="关键词筛选" />
+            <div class="insight-filter-buttons">
+              <button id="insight-filter-apply" type="button" class="primary-btn">应用筛选</button>
+              <button id="insight-filter-clear" type="button" class="secondary-btn">清空</button>
+            </div>
+          </div>
         </div>
-        <span id="insight-status" class="setting-help">加载中...</span>
-      </div>
-      <div class="toolbar memory-toolbar">
-        <input id="insight-filter-session" list="insight-session-list" placeholder="群/会话，例如 group:123456" />
-        <input id="insight-filter-user" placeholder="用户 QQ（可选）" />
-        <input id="insight-filter-query" placeholder="关键词（可选）" />
-        <button id="insight-filter-apply">应用筛选</button>
-        <button id="insight-filter-clear" type="button" class="link-btn">清空</button>
-      </div>
+      </details>
       <datalist id="insight-session-list"></datalist>
     </section>
 
+    <div class="insight-workspace">
     <nav class="memory-tabs" aria-label="数据洞察分区">
-      <button type="button" class="memory-tab is-active" data-insight-tab="sessions">最近会话</button>
-      <button type="button" class="memory-tab" data-insight-tab="profiles">用户画像</button>
-      <button type="button" class="memory-tab" data-insight-tab="affinity">好感度</button>
-      <button type="button" class="memory-tab" data-insight-tab="memory">记忆</button>
+      <button type="button" class="memory-tab is-active" data-insight-tab="sessions" aria-pressed="true">最近会话</button>
+      <button type="button" class="memory-tab" data-insight-tab="profiles" aria-pressed="false">用户画像</button>
+      <button type="button" class="memory-tab" data-insight-tab="affinity" aria-pressed="false">好感度</button>
+      <button type="button" class="memory-tab" data-insight-tab="memory" aria-pressed="false">记忆</button>
     </nav>
 
     <section id="insight-tab-sessions" class="memory-tab-panel">
@@ -106,6 +111,7 @@
         <div id="insight-memory" class="list">加载中...</div>
       </section>
     </section>
+    </div>
   </div>
   <script src="/auth.js"></script>
   <script src="/data-insight.js"></script>

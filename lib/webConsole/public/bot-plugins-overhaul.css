@@ -1,0 +1,1040 @@
+/* 插件管理 / 插件市场首轮交互与首屏重构（专属覆盖层，不改动共享样式）。 */
+
+/* ── 1. 页面与 Tab 高亮 ── */
+body .console-app-shell .bot-plugins-page {
+  gap: 0 !important;
+  padding-bottom: 24px !important;
+}
+
+body .console-app-shell .bot-plugins-page.has-catalog-floating-bar {
+  padding-bottom: 152px !important;
+}
+
+body .console-app-shell .bot-plugins-page .bot-plugins-tab-nav-panel {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  margin: 0 0 10px !important;
+}
+
+body .console-app-shell .bot-plugins-page .bot-plugins-tab-nav-panel .tab-header,
+body .console-app-shell .bot-plugins-page .tab-header {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 560px !important;
+  gap: 6px !important;
+  padding: 4px !important;
+  margin: 0 !important;
+  border: 1px solid var(--console-glass-border, var(--border)) !important;
+  border-radius: 10px !important;
+  background: var(--soft-bg) !important;
+  box-shadow: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .tab-header .tab-btn,
+body .console-app-shell .bot-plugins-page button.tab-btn {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 5px 16px !important;
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--muted-text) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  white-space: nowrap !important;
+}
+
+body .console-app-shell .bot-plugins-page .tab-header .tab-btn:hover,
+body .console-app-shell .bot-plugins-page button.tab-btn:hover {
+  background: var(--console-control-hover, var(--soft-bg-strong)) !important;
+  color: var(--text) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .tab-header .tab-btn.active,
+body .console-app-shell .bot-plugins-page .tab-header .tab-btn.active:hover,
+body .console-app-shell .bot-plugins-page .tab-header .tab-btn.active:focus-visible,
+body .console-app-shell .bot-plugins-page button.tab-btn.active,
+body .bot-plugins-page .tab-header .tab-btn.active {
+  background: var(--primary) !important;
+  background-image: none !important;
+  color: var(--primary-text, #fff) !important;
+  border-color: var(--primary) !important;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 24%, transparent) !important;
+  transform: none !important;
+}
+
+/* ── 2. 顶部 Hero 与快捷入口紧凑化（保留全部入口，手机端 4 列一行不独占空行） ── */
+body .console-app-shell .bot-plugins-page > .hero {
+  margin: 0 0 8px !important;
+  padding: 6px 2px 10px !important;
+  gap: 12px !important;
+}
+
+body .console-app-shell .bot-plugins-page .hero-copy {
+  gap: 3px !important;
+}
+
+body .console-app-shell .bot-plugins-page .hero h1 {
+  margin: 0 0 3px !important;
+  font-size: 24px !important;
+  line-height: 1.2 !important;
+}
+
+body .console-app-shell .bot-plugins-page .hero p#bot-plugins-meta {
+  margin: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  color: var(--muted-text) !important;
+}
+
+body .console-app-shell .bot-plugins-page .hero-action-label {
+  display: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .hero-actions-shell {
+  min-width: 0 !important;
+  gap: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page .hero .hero-action-group {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .hero .hero-actions-grid {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+}
+
+body .console-app-shell .bot-plugins-page .hero .hero-actions-grid > button,
+body .console-app-shell .bot-plugins-page .hero .hero-actions-grid > .link-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+}
+
+/* ── 3. 面板间距、已装 Tab 恢复与路径防断词 ── */
+body .console-app-shell .bot-plugins-page .tab-panel {
+  gap: 10px !important;
+}
+
+body .console-app-shell .bot-plugins-page #installed-tab.tab-panel {
+  display: grid !important;
+}
+
+body .console-app-shell .bot-plugins-page #catalog-tab.tab-panel {
+  display: grid !important;
+}
+
+body .console-app-shell .bot-plugins-page #installed-tab.hidden,
+body .console-app-shell .bot-plugins-page #catalog-tab.hidden {
+  display: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .tab-panel > .panel,
+body .console-app-shell .bot-plugins-page .tab-panel > section.panel {
+  margin-bottom: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page #installed-tab > .panel {
+  padding: 14px 16px !important;
+}
+
+body .console-app-shell .bot-plugins-page #bot-plugins-status {
+  line-height: 1.5 !important;
+  overflow-wrap: break-word !important;
+}
+
+body .console-app-shell .bot-plugins-page #bot-plugins-status .bot-plugins-root-path {
+  display: inline-block !important;
+  word-break: keep-all !important;
+  overflow-wrap: normal !important;
+  white-space: nowrap !important;
+  font-weight: 600;
+}
+
+/* 市场 Tab 下绝不显示本地已装筛选项与根目录状态 */
+body .console-app-shell .bot-plugins-page #bot-plugins-type-filter.bot-plugins-installed-only[style*="display: none"],
+body .console-app-shell .bot-plugins-page #bot-plugins-git-filter.bot-plugins-installed-only[style*="display: none"] {
+  display: none !important;
+}
+
+/* ── 4. 市场紧凑 KPI 横条 ── */
+body .console-app-shell .bot-plugins-page #plugin-catalog-summary.grid.cards {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page #plugin-catalog-summary .bot-plugin-summary-card,
+body .console-app-shell .bot-plugins-page #plugin-catalog-summary .plugin-catalog-kpi-item {
+  min-height: 0 !important;
+  height: 46px !important;
+  padding: 8px 14px !important;
+  border-radius: 9px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  overflow: hidden !important;
+}
+
+body .console-app-shell .bot-plugins-page #plugin-catalog-summary .bot-plugin-summary-card::before,
+body .console-app-shell .bot-plugins-page #plugin-catalog-summary .bot-plugin-summary-card::after {
+  content: none !important;
+  display: none !important;
+}
+
+body .console-app-shell .bot-plugins-page #plugin-catalog-summary .bot-plugin-summary-card h3 {
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--muted-text) !important;
+  white-space: nowrap !important;
+}
+
+body .console-app-shell .bot-plugins-page #plugin-catalog-summary .bot-plugin-summary-card .value {
+  margin: 0 !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--text) !important;
+}
+
+body .console-app-shell .bot-plugins-page #plugin-catalog-summary .bot-plugin-summary-card .setting-help {
+  display: none !important;
+}
+
+/* ── 5. 市场筛选面板（统一 32px 控件高度，紧凑重置按钮） ── */
+body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel {
+  display: block !important;
+  padding: 11px 14px !important;
+  margin: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-toolbar-head {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 0 9px !important;
+  min-width: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-toolbar-head h2 {
+  margin: 0 !important;
+  font-size: 15px !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+}
+
+body .console-app-shell .bot-plugins-page #plugin-catalog-status {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+body .console-app-shell .bot-plugins-page button#plugin-catalog-refresh-btn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 52px !important;
+  min-height: 28px !important;
+  height: 28px !important;
+  padding: 2px 10px !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  border-radius: 7px !important;
+  background: var(--soft-bg-strong) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar input,
+body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar select,
+body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar button {
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  line-height: 22px !important;
+  border-radius: 7px !important;
+  box-sizing: border-box !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar #plugin-catalog-search {
+  flex: 1 1 240px !important;
+  min-width: 180px !important;
+  width: auto !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar #plugin-catalog-category-filter,
+body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar #plugin-catalog-state-filter {
+  flex: 0 1 165px !important;
+  min-width: 128px !important;
+  width: auto !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar button#plugin-catalog-clear-filter-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 4px 12px !important;
+  white-space: nowrap !important;
+  background: var(--soft-bg-strong) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+}
+
+/* ── 6. 市场商品列表紧随筛选，卡片干净紧凑 ── */
+body .console-app-shell .plugin-catalog-layout.plugin-catalog-layout,
+body .console-app-shell .bot-plugins-page .plugin-catalog-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr) !important;
+  gap: 14px !important;
+  align-items: start !important;
+  padding: 14px 16px !important;
+  margin: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-list-head {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin: 0 0 10px !important;
+  gap: 8px !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-list-title {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  flex-wrap: wrap !important;
+  gap: 4px 10px !important;
+  min-width: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-list-title h2 {
+  margin: 0 !important;
+  font-size: 15px !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page #plugin-catalog-list-meta {
+  margin: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-list-search.hidden {
+  display: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-layout #plugin-catalog-list {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding-right: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card {
+  width: 100% !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 7px !important;
+  padding: 12px 14px !important;
+  border-radius: 10px !important;
+  text-align: left !important;
+  color: var(--text) !important;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+  transform: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card:hover {
+  border-color: var(--primary) !important;
+  background: var(--console-control-hover, var(--soft-bg)) !important;
+  transform: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card.is-selected {
+  border-color: var(--primary) !important;
+  background: color-mix(in srgb, var(--primary) 8%, var(--panel-bg)) !important;
+  box-shadow: 0 0 0 1px var(--primary) inset !important;
+  outline: none !important;
+  transform: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card .bot-plugin-card-head {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card .plugin-catalog-card-title {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card h3 {
+  margin: 0 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  letter-spacing: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card .bot-plugin-card-path {
+  margin-top: 2px !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  color: var(--muted-text) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  word-break: normal !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card .detail-tags {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  gap: 4px !important;
+  max-width: 48%;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card .detail-tag {
+  margin: 0 !important;
+  padding: 2px 7px !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card .bot-plugin-card-desc {
+  margin: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+  color: var(--muted-text) !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  word-break: break-word !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card .plugin-catalog-card-footer {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card .plugin-catalog-card-dir {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  color: var(--muted-text) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card button.plugin-catalog-card-install-btn,
+body .console-app-shell .bot-plugins-page .plugin-catalog-card button.plugin-catalog-card-install-btn:hover {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 60px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 3px 12px !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card button.plugin-catalog-card-install-btn:not(:disabled),
+body .console-app-shell .bot-plugins-page .plugin-catalog-card button.plugin-catalog-card-install-btn:not(:disabled):hover {
+  background: var(--primary) !important;
+  background-image: none !important;
+  color: var(--primary-text, #fff) !important;
+  border-color: var(--primary) !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-card button.plugin-catalog-card-install-btn:disabled {
+  background: var(--soft-bg-strong) !important;
+  background-image: none !important;
+  color: var(--muted-text) !important;
+  border-color: var(--border) !important;
+  opacity: 0.75 !important;
+  cursor: default !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-detail-panel {
+  max-height: clamp(420px, calc(100vh - 220px), 820px) !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-detail-panel > h2 {
+  font-size: 15px !important;
+  line-height: 1.3 !important;
+  margin: 0 0 10px !important;
+}
+
+@media (min-width: 561px) and (max-width: 900px) {
+  body .console-main:has(> .bot-plugins-page) > .console-topbar {
+    margin-left: -8px !important;
+    margin-right: -8px !important;
+  }
+}
+
+/* ── 7. 安装任务与设置折叠区（位于商品列表下方，默认收起） ── */
+body .console-app-shell .bot-plugins-page details.plugin-catalog-task-panel {
+  margin: 0 !important;
+  padding: 10px 14px !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-task-summary {
+  list-style: none !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  color: var(--text) !important;
+  user-select: none;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-task-summary::-webkit-details-marker {
+  display: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-task-summary::before {
+  content: '▸';
+  display: inline-block;
+  color: var(--muted-text);
+  font-size: 12px;
+  transition: transform 0.15s ease;
+}
+
+body .console-app-shell .bot-plugins-page details.plugin-catalog-task-panel[open] .plugin-catalog-task-summary::before {
+  transform: rotate(90deg);
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-task-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 20px !important;
+  height: 20px !important;
+  padding: 0 6px !important;
+  border-radius: 999px !important;
+  background: var(--primary) !important;
+  color: var(--primary-text, #fff) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-task-badge.hidden {
+  display: none !important;
+}
+
+body .console-app-shell .bot-plugins-page .plugin-catalog-task-body {
+  margin-top: 12px !important;
+  display: grid !important;
+  gap: 10px !important;
+}
+
+body .console-app-shell .bot-plugins-page #plugin-catalog-task-meta {
+  margin: 0 !important;
+}
+
+body .console-app-shell .bot-plugins-page #plugin-catalog-install-panel {
+  margin: 0 !important;
+}
+
+/* ── 8. 悬浮安装条（仅显式选中后出现，不依赖滚动位置；两行紧凑结构不压左侧商品列） ── */
+body .plugin-catalog-floating-bar {
+  position: fixed !important;
+  left: auto !important;
+  right: 24px !important;
+  bottom: 20px !important;
+  z-index: 120 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto auto !important;
+  align-items: center !important;
+  gap: 6px 8px !important;
+  width: 352px !important;
+  max-width: calc(100vw - 32px) !important;
+  box-sizing: border-box !important;
+  padding: 8px 10px !important;
+  border: 1px solid var(--console-glass-border, var(--border)) !important;
+  border-radius: 12px !important;
+  background: var(--panel-bg) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.24) !important;
+  backdrop-filter: blur(16px) saturate(1.1);
+  -webkit-backdrop-filter: blur(16px) saturate(1.1);
+}
+
+body .plugin-catalog-floating-bar.hidden {
+  display: none !important;
+}
+
+body .plugin-catalog-floating-bar .plugin-catalog-floating-info {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: baseline !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+body .plugin-catalog-floating-bar .plugin-catalog-floating-eyebrow {
+  flex: 0 0 auto !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  color: var(--muted-text) !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+
+body .plugin-catalog-floating-bar .plugin-catalog-floating-name {
+  display: block !important;
+  flex: 0 1 auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  font-weight: 800 !important;
+  color: var(--text) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+body .plugin-catalog-floating-bar .plugin-catalog-floating-sub {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+body .plugin-catalog-floating-bar .plugin-catalog-floating-dir-label {
+  flex: 0 0 auto !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  color: var(--muted-text) !important;
+  white-space: nowrap !important;
+}
+
+body .plugin-catalog-floating-bar input.plugin-catalog-floating-dir {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 4px 8px !important;
+  font-size: 12px !important;
+  line-height: 22px !important;
+  border-radius: 7px !important;
+  box-sizing: border-box !important;
+}
+
+body .plugin-catalog-floating-bar button.plugin-catalog-floating-install,
+body .plugin-catalog-floating-bar button.plugin-catalog-floating-install:hover {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 60px !important;
+  max-width: none !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 4px 12px !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  border: 1px solid var(--primary) !important;
+  border-radius: 7px !important;
+  background: var(--primary) !important;
+  background-image: none !important;
+  color: var(--primary-text, #fff) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+body .plugin-catalog-floating-bar button.plugin-catalog-floating-close,
+body .plugin-catalog-floating-bar button.plugin-catalog-floating-close:hover {
+  grid-column: 3 !important;
+  grid-row: 2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: none !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--muted-text) !important;
+  font-size: 18px !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+body .plugin-catalog-floating-bar button.plugin-catalog-floating-close:hover {
+  background: var(--soft-bg-strong) !important;
+  color: var(--text) !important;
+}
+
+/* ── 9. 移动端紧凑流式布局 ── */
+@media (max-width: 960px) {
+  body .console-app-shell .bot-plugins-page .plugin-catalog-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  body .console-app-shell .bot-plugins-page > .hero,
+  body .console-app-shell .bot-plugins-page > .hero:not(:has(.hero-action-group-data)) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 4px 0 10px !important;
+    margin-bottom: 8px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .hero h1 {
+    font-size: 21px !important;
+    line-height: 1.2 !important;
+    margin-bottom: 2px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .hero p#bot-plugins-meta {
+    max-width: 100% !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .hero .hero-actions-shell,
+  body .console-app-shell .bot-plugins-page .hero:not(:has(.hero-action-group-data)) .hero-actions-shell {
+    width: 100% !important;
+    max-width: none !important;
+    justify-self: stretch !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .hero .hero-actions-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .hero .hero-actions-grid > button,
+  body .console-app-shell .bot-plugins-page .hero .hero-actions-grid > .link-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 30px !important;
+    height: 30px !important;
+    padding: 3px 2px !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    border-radius: 6px !important;
+    white-space: nowrap !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .bot-plugins-tab-nav-panel {
+    margin-bottom: 8px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .bot-plugins-tab-nav-panel .tab-header {
+    max-width: none !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .tab-header .tab-btn {
+    min-height: 34px !important;
+    height: 34px !important;
+    padding: 5px 8px !important;
+  }
+
+  /* 手机 KPI：4 列小字矮格，高度 50px（≤56px） */
+  body .console-app-shell .bot-plugins-page #plugin-catalog-summary.grid.cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page #plugin-catalog-summary .bot-plugin-summary-card {
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    height: 50px !important;
+    padding: 5px 2px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page #plugin-catalog-summary .bot-plugin-summary-card h3 {
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+  }
+
+  body .console-app-shell .bot-plugins-page #plugin-catalog-summary .bot-plugin-summary-card .value {
+    font-size: 16px !important;
+    line-height: 1.1 !important;
+  }
+
+  /* 筛选：搜索 + 重置一行，两个下拉并排小格，控件全部 32px */
+  body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel {
+    padding: 10px 12px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-toolbar-head {
+    margin-bottom: 8px !important;
+    gap: 8px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-toolbar-head h2 {
+    font-size: 14px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar {
+    display: grid !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar input,
+  body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar select,
+  body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar button {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    padding: 4px 8px !important;
+    font-size: 12px !important;
+    line-height: 22px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar #plugin-catalog-search {
+    grid-column: 1 / 10 !important;
+    grid-row: 1 !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar button#plugin-catalog-clear-filter-btn {
+    grid-column: 10 / 13 !important;
+    grid-row: 1 !important;
+    padding: 4px 4px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar #plugin-catalog-category-filter {
+    grid-column: 1 / 7 !important;
+    grid-row: 2 !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-filter-panel .plugin-catalog-toolbar #plugin-catalog-state-filter {
+    grid-column: 7 / 13 !important;
+    grid-row: 2 !important;
+  }
+
+  /* 商品列表去掉外层大卡套小卡与内嵌滚动条 */
+  body .console-app-shell .bot-plugins-page .plugin-catalog-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-list-head {
+    margin: 2px 0 6px !important;
+    padding: 0 2px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-list-title h2 {
+    font-size: 14px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-layout #plugin-catalog-list {
+    max-height: none !important;
+    overflow: visible !important;
+    gap: 8px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-card {
+    padding: 9px 11px !important;
+    gap: 5px !important;
+    border-radius: 10px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-card .bot-plugin-card-head {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 6px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-card h3 {
+    font-size: 13px !important;
+    line-height: 1.3 !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-card .bot-plugin-card-path {
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    margin-top: 1px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-card .detail-tag {
+    font-size: 11px !important;
+    padding: 1px 6px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-card .detail-tags {
+    max-width: 44%;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-card .bot-plugin-card-desc {
+    -webkit-line-clamp: 1 !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-card button.plugin-catalog-card-install-btn,
+  body .console-app-shell .bot-plugins-page .plugin-catalog-card button.plugin-catalog-card-install-btn:hover {
+    width: auto !important;
+    min-width: 56px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 2px 12px !important;
+    font-size: 12px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-detail-panel {
+    max-height: none !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-install-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-install-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+  }
+
+  body .console-app-shell .bot-plugins-page .plugin-catalog-install-actions > * {
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  /* 悬浮安装条手机版：两行紧凑网格，总高 ~72px（≤88px），不超出屏幕 */
+  body .plugin-catalog-floating-bar {
+    left: 10px !important;
+    right: 10px !important;
+    bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    max-width: calc(100vw - 20px) !important;
+  }
+
+  body .plugin-catalog-floating-bar button.plugin-catalog-floating-install {
+    min-width: 58px !important;
+  }
+}

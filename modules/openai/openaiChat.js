@@ -10,6 +10,7 @@ import {
   resolveAiProtocol,
 } from './protocolAdapter.js';
 import { lookupModelOutputLimit } from '../../lib/ai/modelCatalog.js';
+import { buildReasoningEffortPatch } from '../../lib/ai/reasoningEffort.js';
 
 const ALLOWED_MESSAGE_ROLES = new Set(['system', 'user', 'assistant', 'tool']);
 
@@ -233,7 +234,7 @@ class OpenaiChat {
 
   // 协议感知的单轮补全（aiCaller 的 direct/tool 补全路径用；重试由调用方的 withRetry 负责）
   // anthropic 时把 OpenAI 形态的请求/响应双向转换，调用方无感
-  async createChatCompletion({ model, messages, tools, temperature, max_tokens }) {
+  async createChatCompletion({ model, messages, tools, temperature, max_tokens, reasoningEffort }) {
     if (this.protocol !== 'anthropic') {
       const request = {
         model,
@@ -243,6 +244,17 @@ class OpenaiChat {
         ...(max_tokens ? { max_tokens } : {}),
         stream: false,
       };
+      const reasoningPatch = buildReasoningEffortPatch({
+        protocol: this.protocol,
+        reasoningEffort,
+        model: request.model,
+        hasTools: Array.isArray(tools) && tools.length > 0,
+        maxTokens: request.max_tokens,
+      });
+      Object.assign(request, reasoningPatch.params);
+      if (reasoningPatch.skippedReason) {
+        logger.warn(`[crystelf-ai] 思考参数已省略：${reasoningPatch.skippedReason}`);
+      }
       let completion = await this.openai.chat.completions.create(request);
       // 思考型模型（glm 雷霆思考等）可能把额度全花在 reasoning_content 上返回空正文：
       // 自动重试一次，大概率能拿到正文
@@ -264,6 +276,7 @@ class OpenaiChat {
       outputLimit: lookupModelOutputLimit(model),
       userAgentOptions: { userAgent: this.userAgent },
       tools,
+      reasoningEffort,
     });
     const parsed = await fetchAnthropicWithBudgetBoost(request);
     logger.info(`[crystelf-ai][anthropic] 响应 blocks=[${(parsed?.blockTypes || []).join(',')}] stop=${parsed?.stopReason} out_tokens=${parsed?.usage?.completion_tokens ?? '?'}`);

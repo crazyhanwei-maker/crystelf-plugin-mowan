@@ -4,11 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>魔丸控制台 - 最近会话</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233a6df0'/%3E%3Cpath d='M18 18h28v8H30v8h14v8H30v14H18Z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/data-lists.css" />
+  <link rel="stylesheet" href="/session-center.css" />
 </head>
-<body data-collection-page="sessions">
+<body data-collection-page="sessions" class="list-polish-page session-center-page">
   <div class="page">
     <header class="hero">
       <div class="hero-copy">
@@ -21,7 +22,6 @@
           <div class="hero-action-label">页面操作</div>
           <div class="actions hero-actions-grid">
             <button id="refresh-btn">刷新列表</button>
-            <button id="clear-filters-btn">清空筛选</button>
             <a class="link-btn" href="/index.html">返回首页</a>
             <button id="theme-toggle-btn" data-theme-toggle>深色主题</button>
           </div>
@@ -29,7 +29,7 @@
       </div>
     </header>
 
-    <section class="panel panel-two">
+    <section class="panel panel-two session-status-panel" aria-label="列表状态与概览">
       <div>
         <h2>列表状态</h2>
         <div id="refresh-status" class="setting-help">正在准备最近会话数据...</div>
@@ -40,18 +40,41 @@
       </div>
     </section>
 
-    <section class="panel">
-      <div class="section-head">
+    <section class="panel session-list-panel">
+      <div class="section-head session-list-section-head">
         <div>
           <h2>最近会话列表</h2>
-          <div class="setting-help">支持按会话、用户和消息内容筛选，也保留排查和重置操作。</div>
+          <div class="setting-help">输入停止约 0.3 秒自动筛选；回车或点「查询」立即生效。</div>
         </div>
       </div>
-      <div class="toolbar">
-        <input id="collection-search" placeholder="搜索会话 / 用户 / 最后一条消息" />
-        <input id="collection-filter-a" placeholder="按会话筛选，如 group:123" />
-        <input id="collection-filter-b" placeholder="按用户筛选，如 123456" />
-      </div>
+
+      <details id="session-filter-details" class="filter-disclosure session-filter-disclosure">
+        <summary class="filter-summary">
+          <span class="filter-summary-main">筛选会话<span id="session-filter-count" class="filter-count"></span></span>
+          <span class="filter-summary-extra">会话 / 用户 / 消息</span>
+        </summary>
+        <div class="filter-disclosure-body">
+          <div class="session-filter-fields">
+            <label class="session-filter-field" for="collection-search">
+              <span class="session-field-label">关键词</span>
+              <input id="collection-search" placeholder="会话/群号、昵称 QQ 或消息内容" />
+            </label>
+            <label class="session-filter-field" for="collection-filter-a">
+              <span class="session-field-label">会话 ID</span>
+              <input id="collection-filter-a" placeholder="会话 ID 片段，如 group:123" />
+            </label>
+            <label class="session-filter-field" for="collection-filter-b">
+              <span class="session-field-label">用户 QQ</span>
+              <input id="collection-filter-b" placeholder="参与者 QQ 精确匹配，如 123456" />
+            </label>
+          </div>
+          <div class="session-filter-actions">
+            <button id="session-filter-apply" type="button" class="primary-btn">查询</button>
+            <button id="clear-filters-btn" type="button" class="secondary-btn">清空筛选</button>
+          </div>
+        </div>
+      </details>
+
       <div id="collection-list" class="list">加载中...</div>
       <div id="collection-pagination" class="pagination"></div>
     </section>

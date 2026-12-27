@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>魔丸控制台 - 机器人插件管理</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/bot-plugins.css" />
+  <link rel="stylesheet" href="/bot-plugins-overhaul.css" />
 </head>
 <body>
   <div class="page bot-plugins-page plugin-catalog-merged-page">
@@ -29,10 +31,10 @@
       </div>
     </header>
 
-    <section class="panel">
-      <div class="tab-header">
-        <button class="tab-btn active" data-tab-target="installed-tab" type="button">已装插件</button>
-        <button class="tab-btn" data-tab-target="catalog-tab" type="button">插件目录</button>
+    <section class="panel bot-plugins-tab-nav-panel" aria-label="插件视图切换">
+      <div class="tab-header" role="group" aria-label="插件来源切换">
+        <button class="tab-btn active" data-tab-target="installed-tab" type="button" aria-pressed="true">已装插件</button>
+        <button class="tab-btn" data-tab-target="catalog-tab" type="button" aria-pressed="false">插件市场</button>
       </div>
     </section>
 
@@ -89,84 +91,83 @@
     </section>
 
     <section id="catalog-tab" class="tab-panel hidden">
-      <section class="panel">
-        <div class="dashboard-entry-card plugin-catalog-toolbar-card">
-          <div>
-            <h2>插件目录</h2>
-            <div id="plugin-catalog-status" class="setting-help">等待加载目录数据...</div>
-          </div>
-          <div class="bot-plugins-toolbar plugin-catalog-toolbar">
-            <button id="plugin-catalog-refresh-btn" type="button">刷新目录</button>
-            <input id="plugin-catalog-search" type="search" placeholder="搜索插件名 / 仓库 / 简介 / 标签" />
-            <select id="plugin-catalog-category-filter">
-              <option value="all">全部分类</option>
-            </select>
-            <select id="plugin-catalog-state-filter">
-              <option value="all">全部状态</option>
-              <option value="installed">已安装</option>
-              <option value="not-installed">未安装</option>
-              <option value="installable">可自动安装</option>
-            </select>
-            <button id="plugin-catalog-clear-filter-btn" type="button">清空筛选</button>
-          </div>
-        </div>
-      </section>
+      <section class="grid cards bot-plugins-summary plugin-catalog-summary-strip" id="plugin-catalog-summary" aria-label="市场统计摘要"></section>
 
-      <section class="grid cards bot-plugins-summary" id="plugin-catalog-summary"></section>
-
-      <section class="panel plugin-catalog-task-panel">
-        <div class="section-head">
-          <div>
-            <h2>安装任务</h2>
-            <div id="plugin-catalog-task-meta" class="setting-help">当前无进行中的插件安装任务。</div>
-          </div>
+      <section class="panel plugin-catalog-toolbar-card plugin-catalog-filter-panel">
+        <div class="plugin-catalog-toolbar-head">
+          <h2>插件市场</h2>
+          <div id="plugin-catalog-status" class="setting-help" title="正在加载插件市场数据">正在加载插件市场...</div>
+          <button id="plugin-catalog-refresh-btn" type="button" class="mini-btn plugin-catalog-refresh-btn" title="刷新插件市场索引">刷新</button>
         </div>
-        <div id="plugin-catalog-install-panel" class="setting-item plugin-catalog-install-panel hidden">
-          <div class="plugin-catalog-install-head">
-            <h3>安装设置</h3>
-            <div class="setting-help">安装前可先改目标目录名；默认仅克隆仓库，不执行第三方安装脚本。</div>
-          </div>
-          <div class="plugin-catalog-install-grid">
-            <label class="plugin-catalog-field">
-              <span class="plugin-catalog-field-label">目标目录名</span>
-              <input id="plugin-catalog-install-directory" type="text" placeholder="例如：foo-plugin" />
-            </label>
-            <label class="plugin-catalog-field">
-              <span class="plugin-catalog-field-label">安装依赖</span>
-              <select id="plugin-catalog-install-deps">
-                <option value="false">仅克隆仓库</option>
-                <option value="true">安装依赖（忽略脚本）</option>
-              </select>
-            </label>
-          </div>
-          <div class="actions plugin-catalog-install-actions">
-            <button id="plugin-catalog-install-btn" type="button">安装当前插件</button>
-            <button id="plugin-catalog-install-reset-btn" type="button" class="mini-btn">恢复默认</button>
-          </div>
-          <div id="plugin-catalog-install-hint" class="setting-help">选择左侧目录项后可执行安装。</div>
+        <div class="bot-plugins-toolbar plugin-catalog-toolbar" role="search" aria-label="市场筛选">
+          <input id="plugin-catalog-search" type="search" placeholder="搜索插件名 / 仓库 / 简介 / 标签" aria-label="搜索市场插件" />
+          <select id="plugin-catalog-category-filter" aria-label="市场分类筛选">
+            <option value="all">全部分类</option>
+          </select>
+          <select id="plugin-catalog-state-filter" aria-label="安装状态筛选">
+            <option value="all">全部状态</option>
+            <option value="installed">已安装</option>
+            <option value="not-installed">未安装</option>
+            <option value="installable">可自动安装</option>
+          </select>
+          <button id="plugin-catalog-clear-filter-btn" type="button" class="mini-btn plugin-catalog-reset-btn">重置筛选</button>
         </div>
-        <div id="plugin-catalog-task-list" class="list plugin-catalog-task-list"></div>
       </section>
 
       <section class="panel panel-two bot-plugins-layout plugin-catalog-layout">
-        <div>
-          <div class="section-head">
-            <div>
-              <h2>目录列表</h2>
+        <div class="plugin-catalog-list-column">
+          <div class="section-head plugin-catalog-list-head">
+            <div class="plugin-catalog-list-title">
+              <h2>市场插件</h2>
               <div id="plugin-catalog-list-meta" class="setting-help">加载中...</div>
             </div>
-            <div class="plugin-catalog-list-search">
-              <input id="plugin-catalog-list-search" type="search" placeholder="在当前目录中搜索插件 / 仓库 / 标签" />
-              <button id="plugin-catalog-list-clear-btn" type="button" class="mini-btn">清空</button>
+            <div class="plugin-catalog-list-search hidden" aria-hidden="true">
+              <input id="plugin-catalog-list-search" type="search" placeholder="在当前市场中搜索插件 / 仓库 / 标签" tabindex="-1" />
+              <button id="plugin-catalog-list-clear-btn" type="button" class="mini-btn" tabindex="-1">清空</button>
             </div>
           </div>
           <div id="plugin-catalog-list" class="list bot-plugins-list">加载中...</div>
         </div>
         <aside class="bot-plugins-detail-panel plugin-catalog-detail-panel">
-          <h2>目录详情</h2>
-          <div id="plugin-catalog-detail" class="detail-box">选择左侧插件查看详情。</div>
+          <h2>市场详情</h2>
+          <div id="plugin-catalog-detail" class="detail-box">点击市场卡片查看详情，或点击「安装」选择要安装的插件。</div>
         </aside>
       </section>
+
+      <details class="panel plugin-catalog-task-panel" id="plugin-catalog-task-details">
+        <summary class="plugin-catalog-task-summary">
+          <span class="plugin-catalog-task-summary-title">安装任务与安装设置</span>
+          <span id="plugin-catalog-active-task-badge" class="plugin-catalog-task-badge hidden" aria-label="进行中的安装任务数">0</span>
+        </summary>
+        <div class="plugin-catalog-task-body">
+          <div id="plugin-catalog-task-meta" class="setting-help plugin-catalog-task-meta">当前无进行中的插件安装任务。</div>
+          <div id="plugin-catalog-install-panel" class="setting-item plugin-catalog-install-panel hidden">
+            <div class="plugin-catalog-install-head">
+              <h3>安装设置</h3>
+              <div class="setting-help">安装前可先改目标目录名；默认仅克隆仓库，不执行第三方安装脚本。</div>
+            </div>
+            <div class="plugin-catalog-install-grid">
+              <label class="plugin-catalog-field">
+                <span class="plugin-catalog-field-label">目标目录名</span>
+                <input id="plugin-catalog-install-directory" type="text" placeholder="选择插件后自动填入，也可手动修改" />
+              </label>
+              <label class="plugin-catalog-field">
+                <span class="plugin-catalog-field-label">安装依赖</span>
+                <select id="plugin-catalog-install-deps">
+                  <option value="false">仅克隆仓库</option>
+                  <option value="true">安装依赖（忽略脚本）</option>
+                </select>
+              </label>
+            </div>
+            <div class="actions plugin-catalog-install-actions">
+              <button id="plugin-catalog-install-btn" type="button">安装当前插件</button>
+              <button id="plugin-catalog-install-reset-btn" type="button" class="mini-btn">恢复默认</button>
+            </div>
+            <div id="plugin-catalog-install-hint" class="setting-help">先从市场选择要安装的插件，再确认目标目录。</div>
+          </div>
+          <div id="plugin-catalog-task-list" class="list plugin-catalog-task-list"></div>
+        </div>
+      </details>
     </section>
   </div>
 

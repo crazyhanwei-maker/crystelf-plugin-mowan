@@ -25,3 +25,97 @@
 .update-log-version:not(.is-collapsed) .update-log-version-chevron {
   transform: rotate(180deg);
 }
+
+/* 去外层限宽内缩、补无 chip 条目的起始圆点、行内代码样式与小胶囊防通栏拉伸 */
+.update-log-page .update-log-timeline {
+  max-width: none !important;
+  margin: 0 !important;
+}
+.update-log-page .update-log-version {
+  grid-template-columns: 20px minmax(0, 1fr) !important;
+  gap: 10px !important;
+  padding-bottom: 16px !important;
+}
+.update-log-page .update-log-version:not(:last-child) .update-log-version-node::after {
+  left: 9px !important;
+}
+.update-log-page .update-log-version-body {
+  padding: 12px 14px !important;
+  border-radius: 12px !important;
+}
+.update-log-page .update-log-version-head {
+  margin-bottom: 10px !important;
+  padding-bottom: 8px !important;
+}
+.update-log-page .update-log-items {
+  gap: 9px !important;
+}
+.update-log-page .update-log-item {
+  line-height: 1.6 !important;
+}
+.update-log-page .update-log-item > span:last-child {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+.update-log-mini-dot {
+  flex: 0 0 auto !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 50% !important;
+  background: var(--primary) !important;
+  opacity: 0.75 !important;
+  margin-top: 8px !important;
+  margin-right: 8px !important;
+  align-self: flex-start !important;
+}
+.update-log-page .update-log-chip {
+  flex: 0 0 auto !important;
+  align-self: flex-start !important;
+  margin-top: 1px !important;
+}
+.update-log-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-size: 0.88em !important;
+  background: color-mix(in srgb, var(--primary) 11%, var(--panel-bg)) !important;
+  color: var(--primary) !important;
+  padding: 1px 5px !important;
+  border-radius: 5px !important;
+  word-break: break-word !important;
+  white-space: normal !important;
+}
+.update-log-page #update-log-version-tag,
+.update-log-page #update-log-update-badge:not(.hidden) {
+  width: auto !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+  align-self: center !important;
+  justify-self: start !important;
+  justify-content: flex-start !important;
+  display: inline-flex !important;
+  white-space: nowrap !important;
+}
+.update-log-page #update-log-update-badge.hidden {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  .update-log-page .update-log-version {
+    grid-template-columns: 14px minmax(0, 1fr) !important;
+    gap: 7px !important;
+    padding-bottom: 12px !important;
+  }
+  .update-log-page .update-log-version-dot {
+    width: 10px !important;
+    height: 10px !important;
+    border-width: 2px !important;
+  }
+  .update-log-page .update-log-version:not(:last-child) .update-log-version-node::after {
+    left: 6px !important;
+  }
+  .update-log-page .update-log-version-body {
+    padding: 10px 10px !important;
+  }
+  .update-log-page .update-log-item {
+    font-size: 12.5px !important;
+  }
+}

@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>魔丸控制台 - AI 用量日志中心</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233a6df0'/%3E%3Cpath d='M18 18h28v8H30v8h14v8H30v14H18Z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/dashboard.css" />
   <link rel="stylesheet" href="/data-lists.css" />
+  <link rel="stylesheet" href="/usage-center-polish.css" />
 </head>
 <body class="flarum-flat usage-center-page">
   <div class="page">
@@ -74,17 +75,19 @@
         </div>
       </div>
       <div class="collapsible-body">
-        <div class="toolbar">
-          <input id="usage-log-search" placeholder="搜索模型 / 场景 / 群号 / 用户 / 预览文本" />
-          <input id="usage-log-scene" placeholder="按场景筛选，例如 chat 或 poke_image_summary" />
+        <div class="toolbar usage-log-filter-inputs">
+          <input id="usage-log-search" placeholder="搜索模型 / 用户 / 关键词" />
+          <input id="usage-log-scene" placeholder="场景，如 chat" />
         </div>
-        <div class="toolbar">
-          <span class="setting-help">快捷筛选</span>
+        <div class="toolbar usage-log-filter-chips">
+          <span class="setting-help usage-filter-group-label">场景</span>
           <button class="mini-btn active" data-usage-scene="">全部场景</button>
           <button class="mini-btn" data-usage-scene="chat">普通对话</button>
           <button class="mini-btn" data-usage-scene="image_monitor_review">图片监控审核</button>
-          <button class="mini-btn" data-usage-scene="poke_image_summary">戳一戳图片摘要</button>          <span class="setting-help">·</span>
-          <button id="usage-log-error-btn" type="button" class="mini-btn">失败</button>
+          <button class="mini-btn" data-usage-scene="poke_image_summary">戳一戳图片摘要</button>
+          <span class="usage-filter-divider" aria-hidden="true"></span>
+          <span class="setting-help usage-filter-group-label">状态</span>
+          <button id="usage-log-error-btn" type="button" class="mini-btn">只看失败</button>
         </div>
         <div id="usage-log-box" class="list log-list">加载中...</div>
         <div id="usage-log-pagination" class="pagination"></div>

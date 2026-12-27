@@ -143,6 +143,25 @@
   font-size: 24px;
 }
 
+.agent-brand-mark {
+  width: 40px;
+  height: 40px;
+  background: transparent;
+}
+
+.agent-brand-mark img,
+.agent-empty-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.agent-empty-mark.agent-empty-logo {
+  background: transparent;
+}
+
 .agent-brand-kicker,
 .agent-eyebrow {
   color: var(--agent-muted);
@@ -2028,36 +2047,50 @@ body.agent-readonly :is(
 }
 
 .agent-work-report {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   border: 0;
-  border-bottom: 1px solid var(--agent-line);
+  border-bottom: 0;
   background: transparent;
 }
 
 .agent-work-report > summary,
 .agent-work-report-empty {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 32px;
-  padding: 6px 0;
-  color: var(--agent-muted);
-  font-size: 11px;
+  gap: 6px;
+  width: fit-content;
+  height: 27px;
+  min-height: 27px;
+  padding: 0 10px;
+  border: 1px solid var(--agent-line);
+  border-radius: 7px;
+  background: var(--agent-surface-soft);
+  color: var(--agent-ink);
+  font-size: 12px;
   font-weight: 500;
+  line-height: 1;
   list-style: none;
 }
 
 .agent-work-report > summary {
-  width: fit-content;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.agent-work-report > summary:hover {
+  background: var(--agent-surface-strong);
+  border-color: var(--agent-line-strong);
 }
 
 .agent-work-report > summary::-webkit-details-marker { display: none; }
+.agent-work-report > summary::marker { content: ''; }
 
 .agent-work-report-chevron {
-  display: inline-block;
+  display: inline-grid;
+  place-items: center;
+  margin-left: 2px;
   color: var(--agent-muted);
-  font-size: 17px;
+  font-size: 13px;
   line-height: 1;
   transition: transform 160ms ease;
 }
@@ -2076,6 +2109,201 @@ body.agent-readonly :is(
 .agent-work-report-body > .agent-event-card,
 .agent-work-report-body > .agent-usage-meta {
   margin-top: 0;
+}
+
+/* ZCode 式收纳：已工作面板内部的工具行列表与过程叙述分组 */
+.agent-work-report-body {
+  margin-left: 0;
+}
+.agent-work-report-subhead {
+  margin: 4px 0 0;
+  color: var(--agent-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.agent-work-report-body > .agent-tool-list {
+  gap: 6px;
+  padding: 0;
+  border-top: 0;
+}
+.agent-work-process-texts {
+  display: grid;
+  gap: 6px;
+}
+.agent-work-report-body .agent-work-process-texts .agent-message-bubble {
+  margin: 0;
+  padding: 2px 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--agent-ink);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+/* ZCode 式轻量执行时间线：去卡片化，思考/工具以单行摘要与正文按发生顺序交错 */
+.agent-work-report-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.agent-work-timeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 0 4px;
+}
+.agent-work-timeline > * {
+  min-width: 0;
+}
+.agent-work-timeline .agent-timeline-reasoning,
+.agent-work-timeline .agent-timeline-tool {
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible;
+}
+.agent-work-report .agent-work-timeline .agent-timeline-reasoning > summary,
+.agent-work-report .agent-work-timeline .agent-timeline-tool > summary {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  min-height: 24px;
+  margin: 0 !important;
+  padding: 2px 4px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--agent-muted) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.5;
+  cursor: pointer;
+  list-style: none;
+}
+.agent-work-report .agent-work-timeline .agent-timeline-reasoning > summary:hover,
+.agent-work-report .agent-work-timeline .agent-timeline-tool > summary:hover {
+  background: var(--agent-surface-soft) !important;
+}
+.agent-work-timeline summary::-webkit-details-marker { display: none; }
+.agent-work-timeline summary::marker { content: ''; }
+.agent-work-timeline .agent-timeline-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  opacity: 0.9;
+}
+.agent-work-timeline .agent-timeline-icon svg { width: 16px; height: 16px; display: block; }
+.agent-work-timeline .agent-timeline-reasoning-title {
+  color: var(--agent-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.agent-work-timeline .agent-timeline-reasoning-dur {
+  color: var(--agent-muted);
+  font-size: 12.5px;
+  opacity: 0.8;
+}
+.agent-work-timeline .agent-timeline-chevron {
+  margin-left: auto;
+  flex: 0 0 auto;
+  color: var(--agent-muted);
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.4;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.agent-work-timeline .agent-timeline-reasoning[open] > summary .agent-timeline-chevron,
+.agent-work-timeline .agent-timeline-tool[open] > summary .agent-timeline-chevron {
+  transform: rotate(90deg);
+  opacity: 0.8;
+}
+.agent-work-timeline .agent-timeline-reasoning-body {
+  margin: 4px 0 2px 8px;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--agent-line);
+  color: var(--agent-muted);
+  font-size: 12.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.agent-work-timeline .agent-timeline-tool > summary {
+  color: var(--agent-ink) !important;
+}
+.agent-work-timeline .agent-timeline-tool > summary .agent-timeline-icon {
+  color: var(--agent-muted);
+}
+.agent-work-timeline .agent-timeline-tool-label {
+  flex: 0 0 auto;
+  color: var(--agent-ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.agent-work-timeline .agent-timeline-tool-target {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--agent-muted);
+  font-family: ui-monospace, Consolas, "SFMono-Regular", monospace;
+  font-size: 12px;
+}
+.agent-work-timeline .agent-timeline-status {
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+.agent-work-timeline .agent-timeline-status.is-error { color: #dc2626; }
+.agent-work-timeline .agent-timeline-status.is-running { color: var(--agent-muted); }
+:root[data-theme='dark'] .agent-work-timeline .agent-timeline-status.is-error { color: #f87171; }
+.agent-work-timeline .agent-timeline-tool-body {
+  margin: 2px 0 6px;
+  padding: 0 0 2px 24px;
+}
+.agent-work-timeline .agent-timeline-tool-body:empty { display: none; }
+.agent-work-timeline .agent-timeline-tool-body .agent-tool-io:first-child { margin-top: 2px; }
+.agent-work-timeline .agent-timeline-tool-body .agent-tool-io,
+.agent-work-timeline .agent-timeline-tool-body .agent-tool-io pre {
+  max-width: 100%;
+  min-width: 0;
+}
+.agent-work-timeline .agent-timeline-tool-body .agent-tool-io pre {
+  overflow-x: auto;
+}
+.agent-work-timeline .agent-timeline-inspect-list {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 4px 24px;
+  padding-left: 10px;
+  border-left: 2px solid var(--agent-line);
+}
+.agent-work-timeline .agent-timeline-inspect-list .agent-timeline-tool-body {
+  padding-left: 0;
+}
+.agent-work-report .agent-work-timeline .agent-timeline-inspect-list .agent-timeline-tool > summary {
+  font-size: 12.5px !important;
+  min-height: 22px;
+}
+.agent-work-report-body .agent-work-timeline .agent-work-timeline-text,
+.agent-work-report-body .agent-work-timeline .agent-work-timeline-text.agent-message-bubble {
+  margin: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--agent-ink);
+  font-size: 14px;
+  line-height: 1.75;
 }
 
 /* 通用消息操作条（复制/重发）：所有会话可用，悬停浮现；触屏常显 */
@@ -4425,25 +4653,7 @@ body.agent-readonly :is(
   50% { opacity: 1; }
 }
 
-/* 轮次分隔：第 2 轮起在回复上方标出边界，长对话里避免多轮内容连成一片 */
-.agent-turn-divider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 980px;
-  margin: 4px auto 18px;
-  color: var(--agent-muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-.agent-turn-divider::before,
-.agent-turn-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--agent-line);
-}
+/* 轮次之间不显示「第 N 轮」编号标签与分隔竖线，每轮直接以「已工作」胶囊起始 */
 
 .agent-file-nav {
   display: flex;
@@ -6357,6 +6567,96 @@ body.agent-settings-modal-open { overflow: hidden; }
 }
 
 /* ===== 计划确认卡 ===== */
+/* ===== 顶栏美化 · 方案 A（ZCode 轻盈幽灵工具栏 + 圆点状态胶囊） ===== */
+.agent-topbar-meta { gap: 8px; }
+.agent-topbar .agent-topbar-meta .agent-state-badge {
+  min-height: 21px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--agent-surface-soft);
+  border-color: var(--agent-line);
+  color: var(--agent-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.agent-topbar .agent-topbar-meta .agent-state-badge::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex: 0 0 auto;
+}
+.agent-topbar .agent-topbar-meta .agent-state-badge.tone-success {
+  background: rgba(34, 197, 94, 0.07);
+  border-color: rgba(34, 197, 94, 0.2);
+  color: #15803d;
+}
+.agent-topbar .agent-topbar-meta .agent-state-badge.tone-success::before { background: #22c55e; }
+.agent-topbar .agent-topbar-meta .agent-state-badge.tone-warn {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.22);
+  color: #b45309;
+}
+.agent-topbar .agent-topbar-meta .agent-state-badge.tone-warn::before { background: #f59e0b; }
+.agent-topbar .agent-topbar-meta .agent-state-badge.tone-error {
+  background: var(--error-bg, rgba(239, 68, 68, 0.08));
+  border-color: rgba(239, 68, 68, 0.24);
+  color: var(--error-text, #dc2626);
+}
+.agent-topbar .agent-topbar-meta .agent-state-badge.tone-error::before { background: #ef4444; }
+:root[data-theme='dark'] .agent-topbar .agent-topbar-meta .agent-state-badge.tone-success { color: #86efac; background: rgba(34, 197, 94, 0.1); }
+:root[data-theme='dark'] .agent-topbar .agent-topbar-meta .agent-state-badge.tone-warn { color: #fcd34d; }
+.agent-topbar-meta > #agent-workbench-meta { flex: 0 1 auto; font-size: 12px; color: var(--agent-muted); }
+
+/* 分隔线与内联 SVG 在手机窄屏隐藏（手机端保持原有 ::before 字符图标按钮，不叠双图标） */
+.agent-topbar-actions .agent-btn-icon { display: inline-block; width: 14px; height: 14px; flex: 0 0 auto; }
+@media (max-width: 760px) {
+  .agent-topbar-actions .agent-btn-icon,
+  .agent-topbar-actions .agent-nav-sep { display: none !important; }
+}
+
+@media (min-width: 761px) {
+  .agent-topbar-actions { gap: 3px; }
+  .agent-topbar-actions > .hidden { display: none !important; }
+  .agent-topbar-actions .agent-quiet-btn:not(.hidden):not(.agent-mobile-panel-btn):not(#theme-toggle-btn),
+  .agent-topbar-actions a.agent-link-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 10px !important;
+    border: 1px solid transparent !important;
+    border-radius: 7px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--agent-muted) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .agent-topbar-actions .agent-quiet-btn:not(.hidden):not(.agent-mobile-panel-btn):not(#theme-toggle-btn):hover,
+  .agent-topbar-actions .agent-quiet-btn.is-active,
+  .agent-topbar-actions a.agent-link-btn:hover {
+    background: var(--agent-surface-soft) !important;
+    border-color: transparent !important;
+    color: var(--agent-ink) !important;
+  }
+  .agent-topbar-actions .agent-close-opencode-btn:hover { background: rgba(245, 158, 11, 0.09) !important; color: #b45309 !important; }
+  .agent-topbar-actions .agent-quiet-btn:disabled { opacity: 0.6; cursor: default; }
+  .agent-topbar-actions .agent-nav-sep { width: 1px; height: 18px; margin: 0 5px; background: var(--agent-line-strong); flex: 0 0 auto; }
+  .agent-topbar-actions a.agent-link-btn { color: var(--agent-ink) !important; }
+}
+
+/* 计划确认条 · 方案 A：干净白/深灰细边卡 + 线性对勾标 + 安全提示副文案 + 精致小按钮 */
 .agent-plan-confirm {
   display: flex;
   flex-wrap: wrap;
@@ -6364,63 +6664,86 @@ body.agent-settings-modal-open { overflow: hidden; }
   justify-content: space-between;
   gap: 10px 12px;
   margin: 14px 0 4px;
-  padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--agent-accent) 24%, transparent);
-  border-radius: 14px;
-  background: var(--agent-accent-soft);
+  padding: 10px 12px 10px 14px;
+  border: 1px solid rgba(13, 13, 13, 0.11);
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+:root[data-theme='dark'] .agent-plan-confirm {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #1a1d22;
+  box-shadow: none;
 }
 .agent-plan-confirm-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-/* 图标：.agent-plan-confirm-head span 会命中图标，这里用更高特异性恢复尺寸并加徽章底色 */
 .agent-plan-confirm .agent-plan-confirm-head .agent-plan-confirm-icon {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--agent-accent) 16%, transparent);
-  font-size: 16px;
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--agent-accent);
   line-height: 1;
 }
 .agent-plan-confirm-head div { display: grid; gap: 2px; min-width: 0; }
-.agent-plan-confirm-head strong { color: var(--agent-ink); font-size: 13px; font-weight: 700; }
+.agent-plan-confirm-head strong { color: var(--agent-ink); font-size: 13px; font-weight: 600; }
 .agent-plan-confirm-head div span { color: var(--agent-muted); font-size: 11.5px; line-height: 1.5; }
-/* 按钮按内容定宽，不撑满：它们是次要操作，尺寸不该压过标题 */
-.agent-plan-confirm-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
+.agent-plan-confirm-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 0 auto; }
 /* console-modern.css 的全局 .console-app-shell button:not(…) 特异性约 (0,11,1) 且后注入，
-   不加 !important 主按钮的主题色填充、圆角和字重都会被覆盖成灰色控件 */
+   不加 !important 按钮的填充、圆角和字重都会被覆盖成灰色控件 */
 .agent-plan-confirm .agent-plan-confirm-actions button {
-  min-height: 30px !important;
-  padding: 4px 12px !important;
-  border: 1px solid var(--agent-line-strong) !important;
-  border-radius: 8px !important;
-  background: var(--agent-surface) !important;
-  color: var(--agent-ink) !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto !important;
+  min-height: 28px !important;
+  height: 28px !important;
+  padding: 0 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: var(--agent-muted) !important;
   box-shadow: none !important;
   font-size: 12px !important;
-  font-weight: 700 !important;
+  font-weight: 500 !important;
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, filter 0.15s ease;
 }
 .agent-plan-confirm .agent-plan-confirm-actions button:hover {
-  border-color: var(--agent-accent) !important;
-  color: var(--agent-accent) !important;
+  background: rgba(128, 128, 128, 0.1) !important;
+  color: var(--agent-ink) !important;
+}
+.agent-plan-confirm .agent-plan-confirm-actions button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--agent-accent) 60%, transparent);
+  outline-offset: 2px;
 }
 .agent-plan-confirm .agent-plan-confirm-actions button.is-primary {
-  border-color: var(--agent-accent) !important;
-  background: var(--agent-accent) !important;
+  padding: 0 11px !important;
+  background: #14807a !important;
   color: #ffffff !important;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--agent-accent) 32%, transparent) !important;
 }
 .agent-plan-confirm .agent-plan-confirm-actions button.is-primary:hover {
-  filter: brightness(1.08);
+  background: #116e68 !important;
   color: #ffffff !important;
 }
-.agent-plan-confirm .agent-plan-confirm-actions button:active { transform: translateY(1px); }
+:root[data-theme='dark'] .agent-plan-confirm .agent-plan-confirm-actions button.is-primary {
+  background: #63d1c8 !important;
+  color: #072e2b !important;
+  font-weight: 600 !important;
+}
+:root[data-theme='dark'] .agent-plan-confirm .agent-plan-confirm-actions button.is-primary:hover {
+  background: #7adcd3 !important;
+  color: #072e2b !important;
+}
+.agent-plan-confirm .agent-plan-confirm-actions button:active { filter: brightness(0.96); }
 
 @media (max-width: 480px) {
-  /* 窄屏手机才让按钮等宽铺满，保证点按面积；700px 左右的分栏视口保持紧凑行内排布 */
+  /* 窄屏手机按钮等宽铺满，保证点按面积；宽屏保持紧凑行内排布 */
   .agent-plan-confirm { flex-direction: column; align-items: stretch; }
   .agent-plan-confirm-actions {
     display: grid;
@@ -6430,6 +6753,7 @@ body.agent-settings-modal-open { overflow: hidden; }
   .agent-plan-confirm .agent-plan-confirm-actions button {
     width: 100% !important;
     min-height: 34px !important;
+    height: 34px !important;
   }
 }
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>魔丸控制台 - 任务中心</title>
-  <link rel="icon" href="data:," />
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/task-center.css" />
 </head>
@@ -12,7 +12,7 @@
   <div class="page auth-guarded-content">
     <header class="hero">
       <div class="hero-copy">
-        <div class="hero-badge">调度总览</div>
+        <div class="hero-badge">任务调度</div>
         <h1>任务中心</h1>
         <p id="task-center-meta">正在读取插件内定时任务状态...</p>
       </div>
@@ -27,11 +27,11 @@
       </div>
     </header>
 
-    <section class="panel">
+    <section class="panel custom-task-panel" id="custom-task-panel">
       <div class="section-head">
         <div>
           <h2>自定义任务</h2>
-          <div class="setting-help">灵晶按计划自动执行：发送消息、内置命令、命令行或 Agent 任务。到点未在线的消息会自动排队重试；进程重启后错过的执行不补跑。</div>
+          <div class="setting-help" id="custom-task-panel-help">灵晶按计划自动执行：发送消息、内置命令、命令行或 Agent 任务。到点未在线的消息会自动排队重试；进程重启后错过的执行不补跑。</div>
         </div>
         <div class="actions">
           <button id="custom-task-add-btn" type="button">新建任务</button>
@@ -74,7 +74,7 @@
       </div>
     </section>
 
-    <section class="panel">
+    <section class="panel scheduled-task-panel">
       <div class="section-head">
         <div>
           <h2>定时任务</h2>

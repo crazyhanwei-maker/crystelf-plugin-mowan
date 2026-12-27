@@ -1,0 +1,231 @@
+/* 对话排查首轮重构专属样式：未选会话引导空态、禁用态、紧凑操作按钮与工作区恢复。 */
+
+body .console-app-shell .session-debug-page,
+body .session-debug-page {
+  padding-bottom: 28px !important;
+}
+
+/* 顶栏会话操作按钮：紧凑等高，保留主题/返回入口；不覆盖 danger 配色 */
+body .console-app-shell .session-debug-page > .hero {
+  margin-bottom: 10px !important;
+  padding-bottom: 10px !important;
+  gap: 14px !important;
+}
+
+body .console-app-shell .session-debug-page .hero > .actions {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  width: auto !important;
+  max-width: 560px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+body .console-app-shell .session-debug-page .hero > .actions > button,
+body .console-app-shell .session-debug-page .hero > .actions > .link-btn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 4px 11px !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+}
+
+body .console-app-shell .session-debug-page button:disabled,
+body .session-debug-page button:disabled,
+body .session-debug-page button:disabled:hover {
+  opacity: 0.42 !important;
+  cursor: not-allowed !important;
+  filter: saturate(0.35) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* 未选会话引导卡 */
+body .session-debug-page #session-debug-empty-guide[hidden],
+body .session-debug-page #session-debug-workspace[hidden] {
+  display: none !important;
+}
+
+body .console-app-shell .session-debug-page .session-debug-empty-guide,
+body .session-debug-page .session-debug-empty-guide {
+  max-width: 760px !important;
+  margin: 8px auto 0 !important;
+  padding: 38px 24px !important;
+  text-align: center !important;
+  border: 1px dashed var(--console-active-border, var(--border)) !important;
+  border-radius: 12px !important;
+  background: var(--panel-bg) !important;
+  background-image: none !important;
+}
+
+body .console-app-shell .session-debug-page .session-debug-empty-icon {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--primary) 13%, transparent);
+  color: var(--primary);
+  font-size: 24px;
+  line-height: 1;
+}
+
+body .console-app-shell .session-debug-page .session-debug-empty-guide h2 {
+  margin: 0 0 8px !important;
+  padding-left: 0 !important;
+  font-size: 20px !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0 !important;
+  color: var(--text) !important;
+}
+
+body .console-app-shell .session-debug-page .session-debug-empty-guide h2::before {
+  content: none !important;
+  display: none !important;
+}
+
+body .console-app-shell .session-debug-page .session-debug-empty-guide p {
+  max-width: 520px !important;
+  margin: 0 auto 20px !important;
+  font-size: 13px !important;
+  line-height: 1.65 !important;
+  color: var(--muted-text) !important;
+}
+
+body .console-app-shell .session-debug-page .session-debug-empty-actions {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  margin: 0 !important;
+}
+
+body .console-app-shell .session-debug-page .session-debug-empty-actions > a,
+body .console-app-shell .session-debug-page a.session-debug-empty-link,
+body .console-app-shell .session-debug-page a.session-debug-empty-link:hover {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  height: 38px !important;
+  padding: 8px 20px !important;
+  border: 1px solid var(--primary) !important;
+  border-radius: 8px !important;
+  background: var(--primary) !important;
+  background-image: none !important;
+  color: var(--primary-text, #fff) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* 有会话时工作区保持原布局节奏，修复浅色空盒视觉噪音 */
+body .console-app-shell .session-debug-page .session-debug-workspace > .panel:last-child {
+  margin-bottom: 0 !important;
+}
+
+body .console-app-shell .session-debug-page #session-debug-raw-panel .detail-box {
+  max-height: 560px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 900px) {
+  body .console-app-shell .session-debug-page > .hero,
+  body .console-app-shell .session-debug-page > .hero:not(:has(.hero-action-group-data)) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    padding: 4px 0 10px !important;
+    margin-bottom: 10px !important;
+  }
+
+  body .console-app-shell .session-debug-page .hero > .actions {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+    max-width: none !important;
+    justify-self: stretch !important;
+  }
+
+  body .console-app-shell .session-debug-page .hero > .actions > button,
+  body .console-app-shell .session-debug-page .hero > .actions > .link-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 4px 4px !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+
+  body .console-app-shell .session-debug-page .session-debug-empty-guide {
+    padding: 30px 18px !important;
+  }
+}
+
+@media (min-width: 561px) and (max-width: 900px) {
+  body .console-main:has(> .session-debug-page) > .console-topbar {
+    margin-left: -8px !important;
+    margin-right: -8px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  body .console-app-shell .session-debug-page #session-debug-cards.grid.cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin-bottom: 10px !important;
+  }
+
+  body .console-app-shell .session-debug-page #session-debug-cards .card {
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 11px 12px !important;
+    border-radius: 9px !important;
+  }
+
+  body .console-app-shell .session-debug-page #session-debug-cards .card::before {
+    height: 3px !important;
+  }
+
+  body .console-app-shell .session-debug-page #session-debug-cards .card::after {
+    display: none !important;
+  }
+
+  body .console-app-shell .session-debug-page #session-debug-cards .card h3 {
+    margin: 0 0 4px !important;
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+  }
+
+  body .console-app-shell .session-debug-page #session-debug-cards .card .value {
+    margin: 0 !important;
+    font-size: 22px !important;
+    line-height: 1.15 !important;
+  }
+}
+
+@media (max-width: 350px) {
+  body .console-app-shell .session-debug-page .hero > .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}

@@ -1,24 +1,48 @@
-/* 数据洞察中心：复用 memory-center 的 Tab/卡片体系，这里只放差异样式 */
+/* 数据洞察中心专属样式（仅 data-insight.html 引入） */
 .insight-user-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  max-width: 160px;
   border-radius: 999px;
   border: 1px solid var(--border, rgba(120, 130, 160, 0.25));
-  background: var(--panel-bg, #fff);
-  color: inherit;
-  font-size: 12px;
+  background: var(--soft-bg, #f7f9fc);
+  color: var(--soft-text);
+  font-size: 11.5px;
   cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.insight-user-chip:hover {
-  border-color: var(--accent, #3a6df0);
-  color: var(--accent, #3a6df0);
+.insight-page button.insight-user-chip {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 24px !important;
+  height: 24px !important;
+  flex: 0 1 auto !important;
+  padding: 1px 8px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 999px !important;
+  background: var(--soft-bg) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--soft-text) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  transform: none !important;
+}
+
+.insight-page button.insight-user-chip:hover {
+  border-color: var(--primary) !important;
+  background: var(--accent-soft) !important;
+  color: var(--primary) !important;
 }
 
 .insight-level {
   display: inline-block;
+  flex: 0 0 auto;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
@@ -30,11 +54,652 @@
 .insight-level.is-neutral { background: rgba(150, 150, 160, 0.18); }
 .insight-level.is-cold { background: rgba(240, 90, 90, 0.14); }
 
-@media (max-width: 560px) {
-  .memory-toolbar button,
-  .memory-toolbar .link-btn {
+/* 按钮：明确主次，压过壳层高特异性按钮规则 */
+.insight-page button.primary-btn {
+  background: var(--primary) !important;
+  background-image: none !important;
+  color: var(--primary-text) !important;
+  border: 1px solid var(--primary) !important;
+  box-shadow: none !important;
+}
+
+.insight-page button.primary-btn:hover {
+  background: var(--primary-hover) !important;
+  background-image: none !important;
+  color: var(--primary-text) !important;
+}
+
+.insight-page button.secondary-btn,
+.insight-page .memory-list-item a.link-btn {
+  background: var(--soft-bg) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border-strong) !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+}
+
+.insight-page button.secondary-btn:hover,
+.insight-page .memory-list-item a.link-btn:hover {
+  background: var(--muted-bg) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+  transform: none !important;
+}
+
+/* 折叠筛选面板 */
+.insight-filter-panel {
+  padding: 10px 14px !important;
+  margin-bottom: 10px !important;
+  border-radius: 10px !important;
+}
+
+.filter-disclosure {
+  min-width: 0;
+}
+
+.filter-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  border-radius: 6px;
+}
+
+.filter-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.filter-disclosure > summary::after {
+  content: '';
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin-left: 2px;
+  border-right: 1.5px solid var(--muted-text);
+  border-bottom: 1.5px solid var(--muted-text);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.filter-disclosure[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.filter-disclosure > summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.filter-summary-main {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.filter-count {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.filter-summary-extra {
+  margin-left: auto;
+  min-width: 0;
+  color: var(--muted-text);
+  font-size: 11.5px;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.insight-page .filter-summary-extra {
+  margin-top: 0;
+}
+
+.filter-disclosure-body {
+  padding-top: 10px;
+}
+
+.insight-filter-help {
+  margin: 0 0 8px !important;
+  font-size: 12px !important;
+  line-height: 1.45;
+}
+
+.insight-filter-controls {
+  display: grid !important;
+  grid-template-columns: minmax(190px, 1.3fr) minmax(150px, 1fr) minmax(150px, 1fr) auto;
+  align-items: center;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+
+.insight-filter-controls > input {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 4px 10px !important;
+  font-size: 12.5px !important;
+  border-radius: 7px !important;
+}
+
+.insight-filter-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.insight-page .insight-filter-buttons button {
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  flex: 0 0 auto !important;
+  padding: 4px 14px !important;
+  border-radius: 7px !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  transform: none !important;
+}
+
+/* 分段页签并入内容面板顶部 */
+.insight-workspace {
+  display: block;
+  min-width: 0;
+}
+
+body.insight-page .memory-tabs {
+  position: static !important;
+  top: auto !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  gap: 4px !important;
+  margin: 0 !important;
+  padding: 5px 8px !important;
+  border: 1px solid var(--border) !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 10px 10px 0 0 !important;
+  background: var(--soft-bg) !important;
+  box-shadow: none !important;
+}
+
+body.insight-page .memory-tabs .memory-tab {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  flex: 0 1 128px !important;
+  margin: 0 !important;
+  padding: 4px 12px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--muted-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+  transition: none !important;
+  transform: none !important;
+}
+
+body.insight-page .memory-tabs .memory-tab:hover {
+  background: var(--muted-bg) !important;
+  color: var(--text) !important;
+  transform: none !important;
+}
+
+body.insight-page .memory-tabs .memory-tab.is-active,
+body.insight-page .memory-tabs .memory-tab.is-active:hover,
+body.insight-page .memory-tabs .memory-tab.is-active:active {
+  background: var(--primary) !important;
+  background-image: none !important;
+  color: var(--primary-text) !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2) !important;
+}
+
+.insight-workspace .memory-tab-panel {
+  display: grid;
+  gap: 0;
+  margin: 0 !important;
+  min-width: 0;
+}
+
+.insight-workspace .memory-tab-panel.hidden {
+  display: none !important;
+}
+
+.insight-workspace .memory-tab-panel > .panel {
+  margin: 0 !important;
+  padding: 12px 14px 14px !important;
+  border: 1px solid var(--border) !important;
+  border-top: 0 !important;
+  border-radius: 0 0 10px 10px !important;
+  box-shadow: none !important;
+}
+
+.insight-workspace .section-head {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin-bottom: 10px !important;
+}
+
+.insight-workspace .section-head h2 {
+  margin: 0 !important;
+  font-size: 15px !important;
+  line-height: 1.3;
+}
+
+.insight-workspace .section-head .setting-help {
+  margin: 3px 0 0 !important;
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+
+.insight-workspace .section-head .actions {
+  width: auto !important;
+  margin: 0 !important;
+  flex: 0 0 auto;
+}
+
+.insight-page .insight-workspace .section-head a.link-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap;
+}
+
+/* 列表卡片与空态 */
+.insight-page .list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.insight-page .memory-list-item {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 11px 13px !important;
+  border: 1px solid var(--border) !important;
+  border-left: 3px solid var(--primary) !important;
+  border-radius: 8px !important;
+  background: var(--panel-bg) !important;
+}
+
+.insight-page .memory-list-item:hover {
+  transform: none !important;
+  border-color: var(--border-strong) !important;
+  border-left-color: var(--primary) !important;
+  box-shadow: none !important;
+}
+
+.insight-page .memory-list-head {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+
+.insight-page .memory-list-head .detail-tag {
+  flex: 0 0 auto;
+  font-size: 11.5px !important;
+}
+
+.insight-page .memory-list-content {
+  font-size: 13.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.insight-page .memory-list-meta {
+  margin: 0;
+  gap: 3px 12px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.insight-page .memory-list-item .setting-help {
+  margin: 2px 0 0 !important;
+  font-size: 11.5px !important;
+  line-height: 1.4;
+}
+
+.insight-page .memory-list-item .session-preview-block {
+  min-width: 0;
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--soft-bg);
+}
+
+.insight-page .memory-list-item .session-preview-label {
+  font-size: 11px;
+}
+
+.insight-page .memory-list-item .session-preview-text {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.insight-page .memory-list-item .actions {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.insight-page .memory-list-item .actions button,
+.insight-page .memory-list-item .actions a.link-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 28px !important;
+  height: 28px !important;
+  flex: 0 0 auto !important;
+  padding: 3px 10px !important;
+  font-size: 11.5px !important;
+  line-height: 1.2 !important;
+}
+
+.insight-page .web-console-state {
+  min-height: 0;
+  padding: 14px;
+  gap: 0;
+  border-radius: 8px;
+  background: var(--soft-bg);
+}
+
+.insight-page .web-console-state-empty .web-console-state-mark {
+  display: none !important;
+}
+
+.insight-page .web-console-state-title {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.insight-page .web-console-state-detail {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.insight-page .web-console-state-actions {
+  margin-top: 8px;
+}
+
+.insight-page .web-console-state-actions button.empty-clear-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 30px !important;
+  height: 30px !important;
+  flex: 0 0 auto !important;
+  padding: 4px 12px !important;
+  font-size: 12px !important;
+}
+
+@media (max-width: 900px) and (min-width: 761px) {
+  .insight-filter-controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .insight-filter-buttons {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 760px) {
+  .insight-page .console-app-shell .hero,
+  body.insight-page .console-app-shell .hero:not(:has(.hero-action-group-data)) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 0 8px !important;
+    padding: 2px 0 8px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--border) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .insight-page .hero-copy {
+    gap: 2px !important;
+    min-width: 0 !important;
+  }
+
+  .insight-page .hero h1,
+  body.insight-page .console-app-shell .hero h1,
+  body.insight-page .console-app-shell .hero:not(:has(.hero-action-group-data)) h1 {
+    margin: 0 !important;
+    font-size: 17px !important;
+    line-height: 1.3 !important;
+    white-space: nowrap;
+  }
+
+  .insight-page .hero p {
+    max-width: 100% !important;
+    margin: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .insight-page .hero-actions-shell {
     width: auto !important;
+    max-width: none !important;
+    justify-self: end !important;
+  }
+
+  .insight-page .hero-actions-grid {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    width: auto !important;
+  }
+
+  .insight-page .hero-actions-grid > button,
+  .insight-page .hero-actions-grid > .link-btn {
+    width: auto !important;
+    min-width: 0 !important;
+    height: 30px !important;
     min-height: 30px !important;
-    padding: 4px 10px;
+    margin: 0 !important;
+    padding: 3px 9px !important;
+    font-size: 11.5px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+
+  .insight-filter-panel {
+    padding: 5px 10px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .filter-disclosure > summary {
+    min-height: 30px;
+    font-size: 12.5px;
+  }
+
+  .filter-summary-extra {
+    max-width: 150px;
+    font-size: 10.5px;
+  }
+
+  .filter-disclosure-body {
+    padding-top: 8px;
+  }
+
+  .insight-filter-help {
+    display: none !important;
+  }
+
+  .insight-filter-controls {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .insight-filter-controls > * {
+    min-width: 0 !important;
+    flex: none !important;
+  }
+
+  .insight-filter-buttons {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .insight-page .insight-filter-buttons button {
+    width: 100% !important;
+    min-height: 32px !important;
+    height: 32px !important;
+  }
+
+  body.insight-page .memory-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    padding: 4px !important;
+    border-radius: 8px 8px 0 0 !important;
+  }
+
+  body.insight-page .memory-tabs .memory-tab {
+    width: 100% !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    flex: none !important;
+    padding: 3px 2px !important;
+    font-size: 12px !important;
+    border-radius: 6px !important;
+  }
+
+  .insight-workspace .memory-tab-panel > .panel {
+    padding: 9px 10px 11px !important;
+    border-radius: 0 0 8px 8px !important;
+  }
+
+  .insight-workspace .section-head {
+    margin-bottom: 8px !important;
+  }
+
+  .insight-workspace .section-head h2 {
+    font-size: 14px !important;
+  }
+
+  .insight-workspace .section-head .setting-help {
+    max-width: 235px;
+    margin-top: 2px !important;
+    font-size: 11px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .insight-page .insight-workspace .section-head a.link-btn {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 3px 8px !important;
+    font-size: 11px !important;
+  }
+
+  .insight-page .memory-list-item {
+    gap: 5px;
+    padding: 8px 10px !important;
+  }
+
+  .insight-page .memory-list-head {
+    align-items: center !important;
+  }
+
+  .insight-page .memory-list-content {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .insight-page .memory-list-item .setting-help {
+    margin-top: 1px !important;
+    font-size: 11px !important;
+    line-height: 1.3;
+  }
+
+  .insight-page .memory-list-meta {
+    gap: 2px 9px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .insight-page .memory-list-item .session-preview-block {
+    padding: 4px 7px;
+    gap: 6px;
+  }
+
+  .insight-page .memory-list-item .session-preview-label {
+    min-width: 0;
+    font-size: 10.5px;
+  }
+
+  .insight-page .memory-list-item .session-preview-text {
+    display: block;
+    font-size: 11.5px;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    word-break: normal;
+  }
+
+  .insight-page .insight-participants {
+    flex-wrap: nowrap !important;
+    max-height: 24px;
+    overflow: hidden;
+  }
+
+  .insight-page .memory-list-item .actions button,
+  .insight-page .memory-list-item .actions a.link-btn {
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 2px 9px !important;
+    font-size: 11px !important;
+  }
+
+  .insight-page .web-console-state {
+    padding: 12px;
   }
 }

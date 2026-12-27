@@ -12,6 +12,8 @@
   --border: #dbe4f0;
   --border-strong: #cbd5e1;
   --primary: #60a5fa;
+  --accent: var(--primary);
+  --accent-soft: color-mix(in srgb, var(--primary) 14%, transparent);
   --primary-hover: #3b82f6;
   --primary-text: #ffffff;
   --hero-bg: linear-gradient(135deg, #ffffff 0%, #eef4ff 48%, #f8fafc 100%);
@@ -5373,31 +5375,17 @@ body:not(.login-page) {
   text-decoration: none;
 }
 
-/* 品牌标记：亮色主题（青绿/琥珀）底色本身很亮，白字看不清，改用深色字 */
-:root[data-accent='emerald'] .console-brand-mark,
-:root[data-accent='amber'] .console-brand-mark {
-  color: #0b2e22;
-  text-shadow: none;
-}
-
-:root[data-theme='dark'][data-accent='emerald'] .console-brand-mark,
-:root[data-theme='dark'][data-accent='amber'] .console-brand-mark {
-  color: #ffffff;
-}
-
+/* 品牌标记：芙宁娜侧脸双色剪纸透明图标，直接融入侧栏背景 */
 .console-brand-mark {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 1px solid rgba(34, 211, 238, 0.36);
-  border-radius: 14px;
-  background:
-    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.36), transparent 28%),
-    linear-gradient(135deg, var(--console-accent-cyan), var(--console-accent-blue) 58%, var(--console-accent-violet));
-  color: #ffffff;
-  font-weight: 900;
-  box-shadow: 0 14px 30px rgba(37, 99, 235, 0.28);
+  display: block;
+  justify-self: center;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .console-brand-title,

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>魔丸控制台 - Bot 日志</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233a6df0'/%3E%3Cpath d='M18 18h28v8H30v8h14v8H30v8h14v8H18Z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/bot-logs.css" />
 </head>
@@ -21,12 +21,12 @@
           <div class="hero-action-label">日志操作</div>
           <div class="actions hero-actions-grid">
             <button id="bot-logs-refresh-btn" type="button">刷新</button>
-            <label class="bot-logs-toggle">
-              <input type="checkbox" id="bot-logs-auto-refresh" />
-              <span>自动刷新（3 秒）</span>
-            </label>
             <button id="bot-logs-older-btn" type="button" disabled>加载更早</button>
           </div>
+          <label class="bot-logs-toggle bot-logs-auto-toggle">
+            <input type="checkbox" id="bot-logs-auto-refresh" />
+            <span>自动刷新（3 秒）</span>
+          </label>
         </div>
       </div>
     </header>
@@ -50,7 +50,7 @@
         </label>
         <label class="bot-logs-field bot-logs-search-field">
           <span>搜索</span>
-          <input type="search" id="bot-logs-search-input" placeholder="关键字搜索（高亮匹配行）" autocomplete="off" />
+          <input type="search" id="bot-logs-search-input" placeholder="关键字搜索" autocomplete="off" />
         </label>
         <span id="bot-logs-filter-count" class="bot-logs-filter-count"></span>
       </div>

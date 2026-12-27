@@ -1,0 +1,789 @@
+/* 详情页错误与空态兜底样式（好感日志 / 用量日志 / 图片监控 / 好感度 / 用户画像详情页专用）。
+   仅在本包 5 个详情页 HTML 中引入，不修改共享 styles.css / console-modern.css / data-lists.css。
+   选择器带 .console-app-shell 前缀并提高特异性，避免被后注入的 console-modern.css 同优先级规则覆盖。 */
+
+.detail-state-root[hidden],
+.detail-content-root[hidden] {
+  display: none !important;
+}
+
+.detail-state-root {
+  margin: 4px 0 16px;
+}
+
+.dp-loading-state {
+  padding: 34px 20px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted-text, #64748b);
+  background: var(--panel-bg, #ffffff);
+  border: 1px solid var(--border, #dbe4f0);
+  border-radius: 14px;
+}
+
+/* ===== 统一状态卡（错误 / 404 / 空参引导 / 多候选选择） ===== */
+
+.console-app-shell .page .detail-state-card,
+.detail-state-card {
+  box-sizing: border-box;
+  margin: 4px 0 16px;
+  padding: 34px 28px 26px;
+  min-height: 0;
+  background: var(--panel-bg, #ffffff);
+  color: var(--text, #1f2937);
+  border: 1px solid var(--border, #dbe4f0);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.05);
+  text-align: center;
+  white-space: normal;
+}
+
+.detail-state-card .detail-state-icon {
+  box-sizing: border-box;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--soft-bg-strong, #eef3f8);
+  color: var(--primary, #2563eb);
+}
+
+.detail-state-card .detail-state-icon svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
+
+.detail-state-card.is-not-found .detail-state-icon,
+.detail-state-card.is-error .detail-state-icon {
+  background: var(--error-bg, #fef2f2);
+  color: var(--risk-text, #dc2626);
+}
+
+.detail-state-card .detail-state-pill {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  margin: 14px auto 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  font-weight: 600;
+  background: var(--soft-bg, #f8fafc);
+  border: 1px solid var(--border, #dbe4f0);
+  color: var(--muted-text, #64748b);
+}
+
+.detail-state-card.is-not-found .detail-state-pill,
+.detail-state-card.is-error .detail-state-pill {
+  background: var(--error-bg, #fef2f2);
+  border-color: var(--error-border, rgba(252, 165, 165, 0.5));
+  color: var(--risk-text, #b91c1c);
+}
+
+.console-app-shell .page .detail-state-title,
+.detail-state-title {
+  margin: 12px 0 0;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--text, #1f2937);
+}
+
+.console-app-shell .page .detail-state-desc,
+.detail-state-desc {
+  margin: 10px auto 0;
+  max-width: 580px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--muted-text, #64748b);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.detail-state-actions {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.console-app-shell .detail-state-card .detail-state-actions .detail-state-btn,
+.detail-state-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto !important;
+  min-width: 116px;
+  min-height: 40px !important;
+  margin: 0;
+  padding: 9px 22px !important;
+  border-radius: 9px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1.4;
+  text-decoration: none !important;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.console-app-shell .detail-state-card .detail-state-actions .detail-state-btn-primary,
+.detail-state-btn-primary {
+  background: var(--primary, #2563eb) !important;
+  border: 1px solid var(--primary, #2563eb) !important;
+  color: var(--primary-text, #ffffff) !important;
+}
+
+.console-app-shell .detail-state-card .detail-state-actions .detail-state-btn-primary:hover,
+.detail-state-btn-primary:hover {
+  background: var(--primary-hover, #1d4ed8) !important;
+  border-color: var(--primary-hover, #1d4ed8) !important;
+  color: var(--primary-text, #ffffff) !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+}
+
+.console-app-shell .detail-state-card .detail-state-actions .detail-state-btn-secondary,
+.detail-state-btn-secondary {
+  background: var(--console-control-bg, var(--panel-bg, #ffffff)) !important;
+  border: 1px solid var(--console-control-border, var(--border, #dbe4f0)) !important;
+  color: var(--text, #1f2937) !important;
+}
+
+.console-app-shell .detail-state-card .detail-state-actions .detail-state-btn-secondary:hover,
+.detail-state-btn-secondary:hover {
+  background: var(--console-control-hover, var(--soft-bg, #f8fafc)) !important;
+  border-color: var(--primary, #2563eb) !important;
+  color: var(--text, #1f2937) !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+}
+
+.detail-state-tech {
+  max-width: 580px;
+  margin: 24px auto 0;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border, #dbe4f0);
+  text-align: left;
+}
+
+.detail-state-tech > summary {
+  cursor: pointer;
+  width: fit-content;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted-text, #64748b);
+  user-select: none;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.detail-state-tech > summary:hover {
+  color: var(--text, #1f2937);
+}
+
+.detail-state-tech[open] > summary {
+  color: var(--text, #1f2937);
+}
+
+.detail-state-tech-pre {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #dbe4f0);
+  border-radius: 8px;
+  background: var(--soft-bg, #f8fafc);
+  color: var(--text, #1f2937);
+  font-size: 12px;
+  line-height: 1.6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-height: 200px;
+  overflow: auto;
+}
+
+/* 多候选记录选择列表 */
+.detail-state-options {
+  max-width: 560px;
+  margin: 20px auto 0;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+
+.console-app-shell .detail-state-card .detail-state-option,
+.detail-state-option {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--border, #dbe4f0);
+  border-radius: 10px;
+  background: var(--soft-bg, #f8fafc);
+  color: var(--text, #1f2937);
+  text-decoration: none !important;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: none !important;
+}
+
+.console-app-shell .detail-state-card .detail-state-option:hover,
+.detail-state-option:hover {
+  border-color: var(--primary, #2563eb);
+  background: var(--soft-bg-strong, #eef3f8);
+  color: var(--text, #1f2937);
+  text-decoration: none !important;
+}
+
+.detail-state-option-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.detail-state-option-sub {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted-text, #64748b);
+}
+
+/* ===== 画像 / 好感历史正常详情排版（拍平卡中套卡） ===== */
+
+.detail-page-body {
+  padding: 4px 0 0;
+  color: var(--text);
+  min-width: 0;
+}
+
+.dp-profile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.dp-profile-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dp-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  background: var(--soft-bg-strong, #eef3f8);
+  color: var(--primary, #2563eb);
+  border: 1px solid var(--border, #dbe4f0);
+}
+
+.dp-profile-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.dp-profile-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted-text);
+  overflow-wrap: anywhere;
+}
+
+.dp-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dp-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: var(--soft-bg, #f8fafc);
+  border: 1px solid var(--border, #dbe4f0);
+  color: var(--muted-text);
+}
+
+.dp-notice {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #dbe4f0);
+  background: var(--soft-bg-strong, #eef3f8);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.dp-inline-link {
+  color: var(--primary, #2563eb);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dp-section {
+  margin-top: 18px;
+  min-width: 0;
+}
+
+.dp-section:first-child {
+  margin-top: 0;
+}
+
+.dp-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dp-section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0;
+}
+
+.dp-section-hint {
+  font-size: 12px;
+  color: var(--muted-text);
+}
+
+.dp-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.dp-kv {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #dbe4f0);
+  border-radius: 10px;
+  background: var(--soft-bg, #f8fafc);
+}
+
+.dp-kv-label {
+  font-size: 12px;
+  color: var(--muted-text, #64748b);
+  margin-bottom: 4px;
+}
+
+.dp-kv-value {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text, #1f2937);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.dp-text-block {
+  padding: 11px 14px;
+  border: 1px solid var(--border, #dbe4f0);
+  border-radius: 10px;
+  background: var(--soft-bg, #f8fafc);
+  color: var(--text, #1f2937);
+  font-size: 13.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dp-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+.dp-chip-group {
+  min-width: 0;
+}
+
+.dp-chip-group-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted-text, #64748b);
+  margin-bottom: 8px;
+}
+
+.dp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dp-chip {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.6;
+  background: var(--soft-bg-strong, #eef3f8);
+  border: 1px solid var(--border, #dbe4f0);
+  color: var(--text, #1f2937);
+  overflow-wrap: anywhere;
+}
+
+.dp-muted {
+  color: var(--muted-text, #64748b);
+  font-size: 13px;
+}
+
+.dp-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.dp-stat {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border, #dbe4f0);
+  border-radius: 12px;
+  background: var(--soft-bg, #f8fafc);
+}
+
+.dp-stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-text, #64748b);
+}
+
+.dp-stat-value {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text, #1f2937);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.dp-stat.tone-success .dp-stat-value,
+.dp-delta.tone-success {
+  color: #16a34a;
+}
+
+.dp-stat.tone-error .dp-stat-value,
+.dp-delta.tone-error {
+  color: #dc2626;
+}
+
+:root[data-theme='dark'] .dp-stat.tone-success .dp-stat-value,
+:root[data-theme='dark'] .dp-delta.tone-success {
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .dp-stat.tone-error .dp-stat-value,
+:root[data-theme='dark'] .dp-delta.tone-error {
+  color: #f87171;
+}
+
+.dp-msg-list,
+.dp-history-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dp-msg-item {
+  padding: 10px 12px;
+  border: 1px solid var(--border, #dbe4f0);
+  border-radius: 10px;
+  background: var(--soft-bg, #f8fafc);
+  min-width: 0;
+}
+
+.dp-msg-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: 12px;
+  color: var(--muted-text, #64748b);
+}
+
+.dp-msg-content {
+  margin-top: 5px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text, #1f2937);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dp-history-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 11px 14px;
+  border: 1px solid var(--border, #dbe4f0);
+  border-radius: 12px;
+  background: var(--soft-bg, #f8fafc);
+  min-width: 0;
+}
+
+.dp-delta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 50px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--muted-bg, rgba(148, 163, 184, 0.14));
+  color: var(--muted-text);
+}
+
+.dp-delta.tone-success {
+  background: rgba(22, 163, 74, 0.1);
+}
+
+.dp-delta.tone-error {
+  background: rgba(220, 38, 38, 0.1);
+}
+
+.dp-history-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text, #1f2937);
+  overflow-wrap: anywhere;
+}
+
+.dp-history-meta,
+.dp-history-body {
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted-text, #64748b);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dp-history-body {
+  color: var(--text, #1f2937);
+}
+
+/* ===== 日志/图片详情正常分支的防溢出与移动端紧凑化加固 ===== */
+
+.detail-content-root #detail-main .kv-item,
+.detail-content-root #detail-main .kv-value,
+.detail-content-root .preview-box,
+.detail-content-root #detail-image-preview {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail-content-root .preview-box {
+  word-break: break-word;
+}
+
+#raw-json-box {
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+  overflow-wrap: anywhere;
+  max-height: 480px;
+  overflow: auto;
+}
+
+/* 修复 .detail-box（white-space: pre-wrap）包裹 HTML 模板时，
+   模板子 div 间的换行缩进被渲染成匿名空白行盒导致间隙异常大、外框套内框的问题 */
+.console-app-shell #linked-profile-summary,
+.console-app-shell #detail-preview,
+.console-app-shell #detail-actions-panel,
+.console-app-shell #detail-image-preview {
+  white-space: normal;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  border-radius: 0 !important;
+}
+
+.console-app-shell #linked-profile-summary .profile-summary-grid {
+  gap: 8px;
+}
+
+.console-app-shell #linked-profile-summary .summary-item {
+  white-space: normal;
+  min-height: 0 !important;
+  padding: 9px 12px !important;
+  border-radius: 10px !important;
+  background: var(--soft-bg, #f8fafc) !important;
+}
+
+.console-app-shell #linked-profile-summary .summary-label {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.console-app-shell #linked-profile-summary .summary-value {
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.console-app-shell #linked-profile-summary .summary-actions {
+  margin-top: 2px;
+}
+
+.console-app-shell #detail-preview .preview-section {
+  white-space: normal;
+}
+
+/* 图片监控 8 张统计项固定 4×2 紧凑排布（使用 detail-stat 样式而非大卡） */
+.console-app-shell #detail-cards.detail-cards-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+.console-app-shell #detail-preview .preview-section:last-child {
+  margin-bottom: 0;
+}
+
+/* 覆盖移动端全局 button{width:100%;min-height:42px} 对详情内「复制」小按钮的撑爆 */
+.console-app-shell .detail-content-root .kv-head .mini-btn,
+.console-app-shell .detail-content-root .preview-head .mini-btn {
+  flex: none;
+  width: auto !important;
+  min-height: 24px !important;
+  height: auto !important;
+  padding: 1px 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  border-radius: 6px !important;
+  background: var(--console-control-bg, var(--soft-bg)) !important;
+  border-color: var(--console-control-border, var(--border)) !important;
+  color: var(--muted-text, #64748b) !important;
+  box-shadow: none !important;
+}
+
+.console-app-shell .detail-content-root .kv-head .mini-btn:hover,
+.console-app-shell .detail-content-root .preview-head .mini-btn:hover {
+  color: var(--text) !important;
+  border-color: var(--primary, #2563eb) !important;
+}
+
+@media (max-width: 700px) {
+  .console-app-shell .detail-content-root .panel-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .console-app-shell .page .detail-state-card {
+    padding: 26px 16px 20px;
+    border-radius: 14px;
+  }
+
+  .detail-state-title {
+    font-size: 18px !important;
+  }
+
+  .detail-state-desc {
+    font-size: 13.5px !important;
+  }
+
+  .detail-state-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .console-app-shell .detail-state-card .detail-state-actions .detail-state-btn {
+    flex: 1 1 128px;
+    min-width: 0;
+    width: auto !important;
+    padding: 9px 14px !important;
+  }
+
+  .dp-chip-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dp-kv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .console-app-shell #detail-cards,
+  .console-app-shell #detail-cards.detail-cards-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+  }
+
+  .console-app-shell #detail-main.kv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .console-app-shell #detail-main .kv-item-wide {
+    grid-column: 1 / -1;
+  }
+
+  .console-app-shell .detail-content-root .preview-section-compact {
+    flex-wrap: wrap;
+  }
+
+  .console-app-shell .detail-content-root .preview-section-compact .preview-box-compact {
+    flex-basis: 100%;
+    white-space: pre-wrap;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  .console-app-shell .detail-content-root .profile-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .console-app-shell .detail-content-root .profile-summary-grid .summary-item {
+    min-width: 0;
+  }
+
+  .console-app-shell .detail-content-root .profile-summary-grid .summary-span-2 {
+    grid-column: span 1;
+  }
+
+  .console-app-shell .detail-content-root .profile-summary-grid .summary-span-4 {
+    grid-column: 1 / -1;
+  }
+}

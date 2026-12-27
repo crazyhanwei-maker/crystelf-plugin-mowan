@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>魔丸控制台 - 文件浏览编辑器</title>
-  <link rel="icon" href="data:," />
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/file-browser.css" />
+  <link rel="stylesheet" href="/file-browser-polish.css" />
 </head>
 <body class="file-browser-page auth-guarded-page file-manager-page">
   <div class="file-manager-app">
@@ -28,7 +29,7 @@
       </div>
       <div id="file-browser-breadcrumbs" class="file-manager-breadcrumbs"></div>
       <div class="file-manager-search-row">
-        <input id="file-browser-open-input" type="text" placeholder="输入路径，例如 lib/webConsole/server.js" />
+        <input id="file-browser-open-input" type="text" placeholder="快速打开文件路径（如 lib/server.js）" />
         <button id="file-browser-open-btn" type="button" class="mini-btn">打开</button>
       </div>
     </div>

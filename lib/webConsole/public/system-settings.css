@@ -404,3 +404,41 @@
     flex: 0 0 auto !important;
   }
 }
+
+/* 手机端 Hero 快捷入口收小为内联小按钮，不再独占一整行大按钮把三个分区 Tab 挤出首屏 */
+@media (max-width: 760px) {
+  .system-settings-page .hero .hero-actions-shell {
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .system-settings-page .hero .hero-action-label {
+    display: none !important;
+  }
+  .system-settings-page .hero .hero-actions-grid {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+  }
+  .system-settings-page .hero .hero-actions-grid .link-btn,
+  .system-settings-page .hero .hero-actions-grid > * {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    flex: 0 0 auto !important;
+    flex-basis: auto !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    line-height: 28px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
+    border-radius: 8px !important;
+    white-space: nowrap !important;
+  }
+}

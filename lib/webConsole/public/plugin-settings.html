@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>魔丸控制台 - 插件设置中心</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/plugin-settings.css" />
   <link rel="stylesheet" href="/settings-density.css" />
@@ -54,6 +55,17 @@
           <button class="plugin-settings-side-btn" data-plugin-top-tab="plugin-settings-skills-panel">Skills 设置</button>
         </div>
         <div id="plugin-settings-risk" class="risk-box hidden"></div>
+        <div id="ps-dirty-bar" class="ps-dirty-bar hidden">
+          <span id="ps-dirty-text">有未保存的修改</span>
+          <button id="ps-dirty-discard" type="button" class="link-btn">放弃未保存修改</button>
+        </div>
+        <div id="ps-recommendation-bar" class="ps-recommendation-bar hidden">
+          <span id="ps-recommendation-text" class="ps-recommendation-text"></span>
+          <div class="ps-recommendation-actions">
+            <button id="ps-recommendation-undo" type="button" class="link-btn" data-undo-recommendation="1" hidden>撤销上次推荐</button>
+            <button id="ps-apply-group-recommendation" type="button" class="link-btn" data-apply-group-recommendation="1" hidden>应用本组推荐</button>
+          </div>
+        </div>
 
         <section id="plugin-settings-config-panel" class="panel">
           <div class="plugin-settings-content-head">
@@ -65,7 +77,24 @@
             </label>
             <div id="plugin-settings-config-meta" class="plugin-settings-panel-meta"></div>
           </div>
-          <div id="plugin-settings-form" class="plugin-settings-form-grid">加载中...</div>
+
+          <div id="ps-quick-nav" class="ps-quick-nav">
+            <label class="ps-quick-field ps-quick-cat">
+              <span>分类</span>
+              <select id="ps-quick-category" aria-label="选择设置分类"></select>
+            </label>
+            <label class="ps-quick-field ps-quick-group">
+              <span>分组</span>
+              <select id="ps-quick-group" aria-label="选择设置分组"></select>
+            </label>
+            <div class="ps-quick-field ps-quick-search-field">
+              <span>全局搜索</span>
+              <div class="ps-quick-search-input-wrap">
+                <input id="ps-quick-search" type="search" placeholder="搜索所有设置名称 / 说明（如：语音、安全）" />
+                <button id="ps-quick-search-clear" type="button" class="link-btn" title="清空搜索条件">清空</button>
+              </div>
+            </div>
+          </div>
 
           <section id="plugin-settings-private-safety-panel" class="plugin-settings-special-panel hidden">
             <div class="plugin-settings-special-panel-head">
@@ -77,6 +106,8 @@
             <div id="plugin-settings-private-safety-meta" class="plugin-settings-panel-meta"></div>
             <div id="plugin-settings-private-safety-box" class="settings-grid">加载中...</div>
           </section>
+
+          <div id="plugin-settings-form" class="plugin-settings-form-grid">加载中...</div>
         </section>
 
         <section id="plugin-settings-features-panel" class="panel hidden">
@@ -105,7 +136,8 @@
   </div>
   <div id="plugin-settings-mobile-save-bar" class="plugin-settings-mobile-save-bar">
     <a class="link-btn" href="/">返回首页</a>
-    <button id="plugin-settings-mobile-save-btn" type="button">保存插件设置</button>
+    <button id="plugin-settings-mobile-discard-btn" type="button" class="ps-mobile-discard-btn hidden">放弃</button>
+    <button id="plugin-settings-mobile-save-btn" type="button">保存设置</button>
   </div>
 <script src="/auth.js"></script>
 <script src="/plugin-settings-state.js"></script>

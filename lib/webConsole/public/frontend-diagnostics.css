@@ -1,25 +1,36 @@
+.frontend-diagnostics-page .page {
+  display: grid;
+  gap: 12px;
+}
+
+body.frontend-diagnostics-page .console-app-shell .hero,
+.frontend-diagnostics-page .hero {
+  margin-bottom: 0;
+}
+
 .frontend-diagnostics-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 14px;
-  margin-bottom: 18px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
 }
 
 .frontend-diagnostics-kpi,
 .frontend-diagnostics-error-card,
 .frontend-diagnostics-request-card,
-.frontend-diagnostics-resource-card,
-.frontend-diagnostics-recommendation {
+.frontend-diagnostics-resource-card {
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--panel-bg);
   box-shadow: var(--shadow);
 }
 
 .frontend-diagnostics-kpi {
   display: grid;
-  gap: 7px;
-  padding: 16px;
+  gap: 5px;
+  align-content: start;
+  min-width: 0;
+  padding: 11px 13px;
 }
 
 .frontend-diagnostics-kpi span,
@@ -30,17 +41,28 @@
   font-weight: 800;
 }
 
+.frontend-diagnostics-kpi span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .frontend-diagnostics-kpi strong {
   color: var(--text);
-  font-size: 28px;
-  line-height: 1;
+  font-size: 24px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .frontend-diagnostics-kpi em {
   color: var(--soft-text);
-  font-size: 12px;
+  font-size: 11.5px;
   font-style: normal;
-  line-height: 1.4;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .frontend-diagnostics-kpi.tone-error {
@@ -57,16 +79,80 @@
   background: #422006;
 }
 
-.frontend-diagnostics-note,
-.frontend-diagnostics-filter-head {
-  align-items: center;
-  gap: 16px;
-}
-
 .frontend-diagnostics-note {
   display: flex;
-  justify-content: space-between;
-  margin-bottom: 18px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-bg);
+}
+
+.frontend-diagnostics-note-label,
+.frontend-diagnostics-advice-label {
+  flex: 0 0 auto;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.frontend-diagnostics-note .setting-help {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* 顶部已有「只读诊断」徽章，隐藏卡内重复的「本机只读」但保留节点 */
+.frontend-diagnostics-note > .frontend-diagnostics-pill {
+  display: none !important;
+}
+
+.frontend-diagnostics-advice-bar {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-bg);
+}
+
+.frontend-diagnostics-recommendations {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 12px;
+  min-width: 0;
+}
+
+.frontend-diagnostics-recommendation {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--soft-text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.frontend-diagnostics-recommendation + .frontend-diagnostics-recommendation::before {
+  content: '· ';
+  margin-right: 4px;
+  color: var(--muted-text);
+}
+
+.frontend-diagnostics-advice-bar:not(.is-healthy) {
+  border-color: rgba(59, 130, 246, 0.28);
+  background: color-mix(in srgb, rgba(59, 130, 246, 0.07) 100%, var(--panel-bg));
 }
 
 .frontend-diagnostics-pill {
@@ -75,7 +161,7 @@
   width: fit-content;
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 5px 10px;
+  padding: 4px 10px;
   background: var(--soft-bg);
   color: var(--soft-text);
   font-size: 12px;
@@ -112,7 +198,6 @@
   color: #fde68a;
 }
 
-.frontend-diagnostics-recommendations,
 .frontend-diagnostics-error-list,
 .frontend-diagnostics-request-list,
 .frontend-diagnostics-resource-list {
@@ -120,23 +205,37 @@
   gap: 12px;
 }
 
-.frontend-diagnostics-recommendation {
-  padding: 12px 14px;
-  background: var(--soft-bg);
-  line-height: 1.6;
+.frontend-diagnostics-filter-panel {
+  margin: 0 !important;
+  padding: 14px 16px !important;
+}
+
+.frontend-diagnostics-filter-head {
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.frontend-diagnostics-filter-head h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
 }
 
 .frontend-diagnostics-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  min-width: min(520px, 100%);
+  gap: 8px;
+  min-width: 0;
+  width: min(520px, 100%);
 }
 
 .frontend-diagnostics-filters input,
 .frontend-diagnostics-filters select {
-  min-width: 190px;
-  flex: 1;
+  min-width: 0;
+  flex: 1 1 180px;
+  height: 34px;
+  padding: 4px 10px;
+  line-height: 1.4;
 }
 
 .frontend-diagnostics-error-card,
@@ -248,26 +347,187 @@
 }
 
 .frontend-diagnostics-empty {
-  padding: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
   border: 1px dashed var(--border);
-  border-radius: 16px;
+  border-radius: 12px;
   color: var(--muted-text);
+  font-size: 13px;
   text-align: center;
+}
+
+body.frontend-diagnostics-page .console-app-shell .frontend-diagnostics-empty .mini-btn {
+  width: auto !important;
+  height: 28px;
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
 }
 
 .frontend-diagnostics-bottom-grid {
   align-items: start;
+  margin-bottom: 0 !important;
+}
+
+/* 危险按钮与普通诊断/跳转按钮视觉分组 */
+body.frontend-diagnostics-page .console-app-shell .hero-actions-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+body.frontend-diagnostics-page .console-app-shell .hero-actions-grid > button,
+body.frontend-diagnostics-page .console-app-shell .hero-actions-grid > .link-btn {
+  width: auto !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+
+body.frontend-diagnostics-page .console-app-shell #frontend-diagnostics-clear-btn {
+  margin-left: 10px;
+  background: var(--panel-bg);
+  border: 1px solid var(--error-border);
+  color: var(--risk-text);
+  box-shadow: none;
+}
+
+@media (max-width: 1100px) {
+  .frontend-diagnostics-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 760px) {
-  .frontend-diagnostics-note,
-  .frontend-diagnostics-filter-head,
-  .frontend-diagnostics-card-head {
-    align-items: stretch;
-    flex-direction: column;
+  .frontend-diagnostics-page .page {
+    gap: 8px;
+  }
+
+  body.frontend-diagnostics-page .console-app-shell .hero {
+    gap: 8px;
+    margin-bottom: 0;
+    padding-bottom: 10px;
+  }
+
+  body.frontend-diagnostics-page .console-app-shell .hero-actions-grid {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  body.frontend-diagnostics-page .console-app-shell .hero-actions-grid > button,
+  body.frontend-diagnostics-page .console-app-shell .hero-actions-grid > .link-btn {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 6px !important;
+    font-size: 12px !important;
+  }
+
+  body.frontend-diagnostics-page .console-app-shell .hero-actions-grid > #frontend-diagnostics-clear-btn {
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    margin: 4px 0 0 !important;
+    box-shadow: 0 -6px 0 -5px var(--border) !important;
+  }
+
+  .frontend-diagnostics-note {
+    padding: 7px 10px;
+    gap: 2px 8px;
+  }
+
+  .frontend-diagnostics-note .setting-help {
+    flex-basis: 100%;
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
+  .frontend-diagnostics-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px;
+  }
+
+  .frontend-diagnostics-kpi {
+    padding: 8px !important;
+    gap: 4px;
+    border-radius: 10px;
+  }
+
+  .frontend-diagnostics-kpi span {
+    font-size: 11px;
   }
 
   .frontend-diagnostics-kpi strong {
-    font-size: 24px;
+    font-size: 18px !important;
+    line-height: 1.15;
+  }
+
+  .frontend-diagnostics-kpi em {
+    font-size: 11px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .frontend-diagnostics-advice-bar {
+    align-items: flex-start;
+    padding: 8px 10px;
+  }
+
+  .frontend-diagnostics-advice-label {
+    padding-top: 1px;
+  }
+
+  .frontend-diagnostics-recommendation {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .frontend-diagnostics-filter-panel {
+    padding: 12px !important;
+  }
+
+  .frontend-diagnostics-filter-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .frontend-diagnostics-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    width: 100%;
+    gap: 6px;
+  }
+
+  .frontend-diagnostics-filters input,
+  .frontend-diagnostics-filters select {
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .frontend-diagnostics-card-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .frontend-diagnostics-bottom-grid {
+    padding: 12px !important;
   }
 }

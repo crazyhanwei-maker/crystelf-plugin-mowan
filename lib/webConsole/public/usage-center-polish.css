@@ -1,0 +1,143 @@
+/* AI 用量页专属细节优化（只服务 usage-center.html，不改共享 data-lists.css） */
+
+.usage-center-page .usage-view-tabs {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 4px !important;
+  margin: 0 0 12px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  background: var(--panel-bg) !important;
+  box-shadow: none !important;
+}
+.usage-center-page .usage-view-tab {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 14px !important;
+  border-radius: 9px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--muted-text, var(--text)) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+}
+.usage-center-page .usage-view-tab.is-active,
+.usage-center-page .usage-view-tab[aria-selected='true'] {
+  background: var(--primary) !important;
+  color: var(--primary-text, #ffffff) !important;
+  border-color: var(--primary) !important;
+}
+
+/* 顶部标题 + 导出按钮对齐到卡片头右上角，说明文字通栏流式 */
+.usage-center-page .panel[data-usage-view='logs'] > .section-head {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+.usage-center-page .panel[data-usage-view='logs'] > .section-head > div:first-child {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+.usage-center-page .panel[data-usage-view='logs'] > .section-head > .actions {
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+}
+.usage-center-page .panel[data-usage-view='logs'] > .section-head .setting-help {
+  text-wrap: pretty !important;
+}
+
+.usage-center-page .usage-log-filter-inputs {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+.usage-center-page .usage-log-filter-inputs input {
+  flex: 1 1 220px !important;
+  width: auto !important;
+  max-width: 340px !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  font-size: 12.5px !important;
+  border-radius: 8px !important;
+  box-sizing: border-box !important;
+}
+
+.usage-center-page .usage-log-filter-chips {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+.usage-center-page .usage-filter-group-label {
+  font-size: 11.5px !important;
+  margin: 0 2px 0 0 !important;
+  white-space: nowrap !important;
+}
+.usage-center-page .usage-log-filter-chips .usage-filter-divider {
+  display: inline-block !important;
+  width: 1px !important;
+  max-width: 1px !important;
+  min-width: 1px !important;
+  flex: 0 0 1px !important;
+  flex-basis: 1px !important;
+  height: 16px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: var(--border-strong) !important;
+  margin: 0 4px !important;
+}
+.usage-center-page .usage-log-filter-chips .mini-btn {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+.usage-center-page .usage-empty-state-card {
+  display: grid !important;
+  justify-items: start !important;
+  gap: 6px !important;
+}
+.usage-center-page .usage-empty-actions {
+  margin-top: 6px !important;
+}
+.usage-center-page .usage-empty-actions .mini-btn {
+  width: auto !important;
+  flex: 0 0 auto !important;
+}
+
+@media (max-width: 760px) {
+  .usage-center-page .usage-view-tabs {
+    display: flex !important;
+    width: 100% !important;
+    margin-bottom: 10px !important;
+  }
+  .usage-center-page .usage-view-tab {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+  }
+  .usage-center-page .usage-log-filter-inputs input {
+    flex: 1 1 100% !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+  .usage-center-page .usage-filter-group-label:not(:first-child) {
+    margin-left: 2px !important;
+  }
+  .usage-center-page .usage-log-filter-chips .usage-filter-divider,
+  .usage-center-page .usage-log-filter-chips .usage-filter-group-label {
+    display: none !important;
+  }
+}

@@ -7,6 +7,7 @@
 //   GPT-5.4+ 在 /chat/completions 下不允许「function tools + reasoning_effort」并存，
 //   必须走 /responses 才能同时保留推理强度与工具调用。主对话仍使用 chat/completions。
 import { buildAiUserAgentHeaders } from '../../lib/ai/userAgent.js';
+import { buildReasoningEffortPatch } from '../../lib/ai/reasoningEffort.js';
 
 const PROTOCOLS = new Set(['openai', 'openai-responses', 'anthropic', 'grok']);
 
@@ -200,7 +201,7 @@ export function buildAnthropicMessagesUrl(baseUrl = '') {
 }
 
 // 生成 Anthropic Messages API 的 fetch 参数：{ url, headers, body }
-export function buildAnthropicRequest({ baseUrl, apiKey, model, temperature, messages, timeout, maxTokens, outputLimit, userAgentOptions, tools } = {}) {
+export function buildAnthropicRequest({ baseUrl, apiKey, model, temperature, messages, timeout, maxTokens, outputLimit, userAgentOptions, tools, reasoningEffort = 'auto' } = {}) {
   const { system, messages: anthropicMessages } = mapMessagesForAnthropic(messages);
   // 默认输出上限：优先 models.dev 里该模型的真实输出上限（封顶 32768 防网关挑剔），未知模型回退 8192
   const outputCap = Number.isFinite(Number(outputLimit)) && Number(outputLimit) > 0 ? Math.min(Number(outputLimit), 32768) : 0;
@@ -215,6 +216,14 @@ export function buildAnthropicRequest({ baseUrl, apiKey, model, temperature, mes
   if (system.trim()) body.system = system;
   const anthropicTools = mapToolsForAnthropic(tools);
   if (anthropicTools) body.tools = anthropicTools;
+  const reasoningPatch = buildReasoningEffortPatch({
+    protocol: 'anthropic',
+    reasoningEffort,
+    model: body.model,
+    hasTools: Boolean(anthropicTools),
+    maxTokens: body.max_tokens,
+  });
+  Object.assign(body, reasoningPatch.params);
 
   return {
     url: buildAnthropicMessagesUrl(baseUrl),
@@ -250,11 +259,13 @@ export function parseAnthropicResponse(json) {
   }
   const content = Array.isArray(json?.content) ? json.content : [];
   const text = joinTextParts(content.filter(block => block?.type === 'text').map(block => String(block.text || '')));
+  const thinking = joinTextParts(content.filter(block => block?.type === 'thinking').map(block => String(block.thinking || '')));
   const toolUses = content
     .filter(block => block?.type === 'tool_use')
     .map(block => ({ id: String(block.id || ''), name: String(block.name || ''), input: block.input ?? {} }));
   return {
     text,
+    thinking,
     toolUses,
     // 观测用：内容块类型（thinking 模型排查空正文时看这个）
     blockTypes: content.map(block => String(block?.type || '')),
@@ -266,6 +277,9 @@ export function parseAnthropicResponse(json) {
 // Anthropic 解析结果 → OpenAI completion 形态（供 aiCaller 的 direct/tool 补全路径无感消费）
 export function buildOpenAiCompletionFromAnthropic(parsed, model = '') {
   const message = { role: 'assistant', content: parsed?.text || '' };
+  if (parsed?.thinking) {
+    message.reasoning = parsed.thinking;
+  }
   if (Array.isArray(parsed?.toolUses) && parsed.toolUses.length) {
     message.tool_calls = parsed.toolUses.map(t => ({
       id: t.id || `call_${Math.random().toString(36).slice(2, 12)}`,

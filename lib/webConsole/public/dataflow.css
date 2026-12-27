@@ -10,29 +10,74 @@
   white-space: nowrap;
 }
 .dataflow-toggle input { accent-color: var(--primary, #3a6df0); }
+
+/* 过滤器区：5 个类型开关改成紧凑胶囊横排（覆盖壳层把 .section-head .actions 子项拉成满宽竖排的小屏规则） */
+.dataflow-page .section-head {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px 14px !important;
+}
+.dataflow-page .section-head > div:first-child {
+  min-width: 0 !important;
+}
+.dataflow-page .section-head .actions {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+.dataflow-page .section-head .actions > label.dataflow-toggle {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  margin: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--panel-bg) 92%, var(--primary) 8%) !important;
+  font-size: 12px !important;
+  line-height: 26px !important;
+  gap: 4px !important;
+}
+.dataflow-page .section-head .actions > label.dataflow-toggle input {
+  margin: 0 !important;
+  width: 13px !important;
+  height: 13px !important;
+  min-height: 0 !important;
+  flex: 0 0 auto !important;
+}
+
 .dataflow-search-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px 12px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: 0;
 }
 .dataflow-search-row input[type="search"] {
-  flex: 1;
-  min-width: 200px;
+  flex: 1 1 240px;
+  min-width: 180px;
+  height: 32px;
   min-height: 32px;
-  padding: 6px 12px;
+  padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--panel-bg);
   color: var(--text);
-  font-size: 13px;
+  font-size: 12.5px;
 }
-.dataflow-meta { font-size: 11.5px; color: var(--muted-text); white-space: nowrap; }
-/* 长日志源名称/文件路径在窄屏可换行，避免撑破页面 */
-@media (max-width: 760px) {
-  .dataflow-meta { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-}
+.dataflow-meta { font-size: 11.5px; color: var(--muted-text); overflow-wrap: anywhere; min-width: 0; }
 
 .dataflow-stream {
   height: 62vh;
@@ -42,12 +87,27 @@
   border-radius: 10px;
   background: #0d1117;
   color: #c9d1d9;
-  font: 11.5px/1.7 ui-monospace, Consolas, "SFMono-Regular", Menlo, monospace;
+  font: 12px/1.65 ui-monospace, Consolas, "SFMono-Regular", Menlo, monospace;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .dataflow-stream.is-paused { opacity: 0.75; }
-.dataflow-row { padding: 1px 4px; border-radius: 3px; }
+.dataflow-row {
+  display: block;
+  padding: 2px 6px;
+  margin-bottom: 1px;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.dataflow-prefix {
+  color: #7d8590 !important;
+  font-size: 11px;
+  margin-right: 8px;
+  opacity: 0.88;
+}
 .dataflow-row.type-message { color: #a5d6ff; }
 .dataflow-row.type-notice { color: #d2a8ff; }
 .dataflow-row.type-request { color: #ffa657; }
@@ -56,3 +116,38 @@
 .dataflow-row.type-other { color: #c9d1d9; }
 
 :root[data-theme='dark'] .dataflow-stream { border-color: rgba(255, 255, 255, 0.1); }
+
+@media (max-width: 760px) {
+  .dataflow-page .section-head {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  .dataflow-page .section-head .actions {
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  .dataflow-page .section-head .actions > label.dataflow-toggle {
+    padding: 0 9px !important;
+    font-size: 11.5px !important;
+  }
+  .dataflow-search-row {
+    gap: 8px 10px !important;
+  }
+  .dataflow-search-row input[type="search"] {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 32px !important;
+    font-size: 12.5px !important;
+  }
+  .dataflow-search-row .dataflow-toggle {
+    flex: 0 0 auto !important;
+  }
+  .dataflow-meta {
+    flex: 1 1 160px !important;
+    max-width: 100% !important;
+    font-size: 11px !important;
+    line-height: 1.45;
+  }
+}

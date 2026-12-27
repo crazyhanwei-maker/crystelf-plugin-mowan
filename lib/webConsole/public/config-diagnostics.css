@@ -1,14 +1,25 @@
+.config-diagnostics-page .page {
+  display: grid;
+  gap: 12px;
+}
+
+.config-diagnostics-page .hero {
+  margin-bottom: 0;
+}
+
 .config-diagnostics-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
-  margin-bottom: 18px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  scroll-margin-top: 128px;
 }
 
 .config-diagnostics-kpi {
-  padding: 16px;
+  min-width: 0;
+  padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--panel-bg);
   box-shadow: var(--shadow);
 }
@@ -18,20 +29,32 @@
   color: var(--muted-text);
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .config-diagnostics-kpi strong {
   display: block;
-  margin-top: 8px;
-  font-size: 28px;
+  margin-top: 6px;
+  font-size: 24px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
 }
 
 .config-diagnostics-kpi em {
   display: block;
-  margin-top: 6px;
+  margin-top: 5px;
   color: var(--soft-text);
   font-size: 12px;
   font-style: normal;
+  line-height: 1.4;
+}
+
+/* 运行配置覆盖默认模板是正常规则：中性信息蓝灰，不用黄色警示 */
+.config-diagnostics-kpi.tone-info {
+  border-color: rgba(59, 130, 246, 0.28);
+  background: color-mix(in srgb, rgba(59, 130, 246, 0.09) 100%, var(--panel-bg));
 }
 
 .config-diagnostics-kpi.tone-warning {
@@ -45,21 +68,217 @@
 }
 
 .config-diagnostics-note {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-bg);
 }
 
-.config-diagnostics-readonly,
+.config-diagnostics-note-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.config-diagnostics-note-label {
+  flex: 0 0 auto;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.config-diagnostics-note #config-diagnostics-rule {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.config-diagnostics-recommendations {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+}
+
+.config-diagnostics-recommendation {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--soft-text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.config-diagnostics-recommendation + .config-diagnostics-recommendation::before {
+  content: '· ';
+  margin-right: 4px;
+  color: var(--muted-text);
+}
+
+.config-diagnostics-anchor-bar {
+  position: sticky;
+  top: 64px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  box-shadow: var(--shadow);
+}
+
+.config-diagnostics-anchor-links,
+.config-diagnostics-expand-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+body.config-diagnostics-page .console-app-shell .config-diagnostics-anchor-btn,
+.config-diagnostics-anchor-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 0 11px !important;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft-bg);
+  color: var(--text);
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+body.config-diagnostics-page .console-app-shell .config-diagnostics-anchor-btn:hover,
+.config-diagnostics-anchor-btn:hover {
+  border-color: rgba(59, 130, 246, 0.45);
+  background: rgba(59, 130, 246, 0.10);
+  color: var(--primary-hover);
+}
+
+body.config-diagnostics-page .console-app-shell .config-diagnostics-expand-actions .mini-btn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+
+.config-diagnostics-section-details {
+  margin: 0 !important;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel-bg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  scroll-margin-top: 128px;
+}
+
+.config-diagnostics-section-details > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.config-diagnostics-section-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.config-diagnostics-section-details > summary::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 2px;
+  border-right: 2px solid var(--muted-text);
+  border-bottom: 2px solid var(--muted-text);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.config-diagnostics-section-details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.config-diagnostics-section-details[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.config-details-count {
+  margin-left: auto;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft-bg);
+  color: var(--soft-text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.config-details-body {
+  padding: 14px 16px 16px;
+}
+
+.config-details-help {
+  margin: 0 0 10px;
+}
+
+.config-diagnostics-dirs-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.config-diagnostics-dir-block {
+  min-width: 0;
+}
+
+.config-diagnostics-dir-block h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.config-diagnostics-readonly {
+  display: none !important;
+}
+
 .config-diagnostics-pill {
   display: inline-flex;
   align-items: center;
   width: fit-content;
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 5px 10px;
+  padding: 4px 9px;
   background: var(--soft-bg);
   color: var(--soft-text);
   font-size: 12px;
@@ -74,6 +293,12 @@
 }
 
 .config-diagnostics-pill.tone-changed,
+.config-diagnostics-pill.tone-info {
+  border-color: rgba(59, 130, 246, 0.32);
+  background: rgba(59, 130, 246, 0.10);
+  color: #1d4ed8;
+}
+
 .config-diagnostics-pill.tone-warning {
   border-color: #fbbf24;
   background: #fffbeb;
@@ -92,22 +317,14 @@
 }
 
 :root[data-theme='dark'] .config-diagnostics-pill.tone-changed,
+:root[data-theme='dark'] .config-diagnostics-pill.tone-info {
+  background: rgba(59, 130, 246, 0.18);
+  color: #bfdbfe;
+}
+
 :root[data-theme='dark'] .config-diagnostics-pill.tone-warning {
   background: #422006;
   color: #fde68a;
-}
-
-.config-diagnostics-recommendations {
-  display: grid;
-  gap: 10px;
-}
-
-.config-diagnostics-recommendation {
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--soft-bg);
-  line-height: 1.6;
 }
 
 .config-diagnostics-path-list {
@@ -117,36 +334,59 @@
 
 .config-diagnostics-path-item {
   display: grid;
-  gap: 5px;
-  padding: 12px;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--soft-bg);
+}
+
+.config-diagnostics-path-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .config-diagnostics-path-item strong {
   font-size: 13px;
 }
 
-.config-diagnostics-path-item code {
+.config-diagnostics-path-item code,
+.config-diagnostics-full-path {
+  display: block;
+  max-width: 100%;
   overflow-wrap: anywhere;
-  color: var(--soft-text);
-  font-size: 12px;
+  word-break: break-all;
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+body.config-diagnostics-page .console-app-shell .config-diagnostics-copy-btn {
+  flex: 0 0 auto;
+  height: 26px;
+  min-height: 26px !important;
+  padding: 0 9px !important;
+  font-size: 11.5px !important;
+  width: auto !important;
 }
 
 .config-diagnostics-table-wrap {
+  max-width: 100%;
   overflow-x: auto;
 }
 
 .config-diagnostics-table {
   width: 100%;
-  border-collapse: collapse;
   min-width: 760px;
+  border-collapse: collapse;
 }
 
 .config-diagnostics-table th,
 .config-diagnostics-table td {
-  padding: 10px 12px;
+  padding: 9px 11px;
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
@@ -162,7 +402,7 @@
 .config-diagnostics-table td {
   color: var(--soft-text);
   font-size: 13px;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .config-diagnostics-table td strong {
@@ -171,37 +411,56 @@
 }
 
 .config-diagnostics-table code {
+  display: block;
+  margin-top: 2px;
   overflow-wrap: anywhere;
+  word-break: break-all;
 }
 
-.config-diagnostics-filter-head {
-  gap: 16px;
+.config-diagnostics-files-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.config-diagnostics-files-toolbar .config-details-help {
+  margin: 0;
 }
 
 .config-diagnostics-filters {
   display: flex;
+  flex: 1 1 420px;
   flex-wrap: wrap;
-  gap: 10px;
-  min-width: min(460px, 100%);
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  max-width: 620px;
 }
 
 .config-diagnostics-filters input,
 .config-diagnostics-filters select {
-  min-width: 180px;
-  flex: 1;
+  min-width: 0;
+  flex: 1 1 180px;
+  height: 34px;
+  padding: 4px 10px;
+  line-height: 1.4;
 }
 
 .config-diagnostics-file-list {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 
 .config-diagnostics-file-card {
   display: grid;
-  gap: 12px;
-  padding: 16px;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: 12px;
   background: var(--soft-bg);
 }
 
@@ -214,24 +473,24 @@
 
 .config-diagnostics-file-card h3 {
   margin: 0;
-  font-size: 17px;
+  font-size: 15px;
 }
 
 .config-diagnostics-file-card .setting-help {
-  margin-top: 5px;
+  margin-top: 4px;
 }
 
 .config-diagnostics-stat-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .config-diagnostics-stat-row span {
   display: inline-flex;
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 5px 9px;
+  padding: 4px 8px;
   background: var(--panel-bg);
   color: var(--soft-text);
   font-size: 12px;
@@ -240,8 +499,8 @@
 
 .config-diagnostics-file-paths {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
 }
 
 .config-diagnostics-file-paths .config-diagnostics-path-item {
@@ -250,35 +509,142 @@
 
 .config-diagnostics-details {
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--panel-bg);
   overflow: hidden;
 }
 
 .config-diagnostics-details summary {
-  cursor: pointer;
-  padding: 12px 14px;
+  padding: 10px 12px;
   color: var(--text);
+  font-size: 13px;
   font-weight: 800;
+  cursor: pointer;
 }
 
 .config-diagnostics-details-body {
-  padding: 0 14px 14px;
+  padding: 0 12px 12px;
 }
 
 .config-diagnostics-empty {
-  padding: 18px;
+  padding: 14px;
   border: 1px dashed var(--border);
-  border-radius: 16px;
+  border-radius: 12px;
   color: var(--muted-text);
   text-align: center;
 }
 
+@media (max-width: 1100px) {
+  .config-diagnostics-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .config-diagnostics-dirs-body {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 760px) {
-  .config-diagnostics-note,
-  .config-diagnostics-file-card-head {
-    align-items: stretch;
+  .config-diagnostics-page .page {
+    gap: 8px;
+  }
+
+  .config-diagnostics-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .config-diagnostics-kpi {
+    padding: 8px 9px;
+    border-radius: 10px;
+  }
+
+  .config-diagnostics-kpi span {
+    font-size: 11px;
+  }
+
+  .config-diagnostics-kpi strong {
+    margin-top: 4px;
+    font-size: 20px;
+  }
+
+  .config-diagnostics-kpi em {
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .config-diagnostics-note {
+    padding: 8px 10px;
+    gap: 5px;
+  }
+
+  .config-diagnostics-note-row {
     flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .config-diagnostics-anchor-bar {
+    position: static;
+    padding: 7px 8px;
+    gap: 6px;
+  }
+
+  body.config-diagnostics-page .console-app-shell .hero {
+    margin-bottom: 0;
+  }
+
+  .config-diagnostics-anchor-links {
+    flex: 1 1 100%;
+    width: 100%;
+    gap: 5px;
+  }
+
+  .config-diagnostics-expand-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+  }
+
+  body.config-diagnostics-page .console-app-shell .config-diagnostics-anchor-btn {
+    flex: 1 1 auto;
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  .config-diagnostics-section-details > summary {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .config-details-body {
+    padding: 10px 10px 12px;
+  }
+
+  .config-diagnostics-filters {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    max-width: none;
+  }
+
+  .config-diagnostics-filters input,
+  .config-diagnostics-filters select {
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .config-diagnostics-file-card-head {
+    flex-direction: row;
+    align-items: flex-start;
   }
 
   .config-diagnostics-table {

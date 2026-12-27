@@ -4,11 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>魔丸控制台 - 对话排查</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/session-debug.css" />
+  <link rel="stylesheet" href="/session-debug-overhaul.css" />
 </head>
 <body>
-  <div class="page">
+  <div class="page session-debug-page">
     <header class="hero">
       <div>
         <div class="hero-badge">魔丸控制台</div>
@@ -16,15 +18,25 @@
         <p id="session-debug-meta">正在加载...</p>
       </div>
       <div class="actions">
-        <button id="copy-session-debug-json-btn">复制原始数据</button>
-        <button id="toggle-session-debug-raw-btn">查看原始数据</button>
-        <button id="reset-session-messages-debug-btn">仅清空消息</button>
-        <button id="reset-session-debug-btn" class="danger">重置当前会话</button>
-        <button id="theme-toggle-btn">深色主题</button>
+        <button id="copy-session-debug-json-btn" type="button" disabled>复制原始数据</button>
+        <button id="toggle-session-debug-raw-btn" type="button" disabled>查看原始数据</button>
+        <button id="reset-session-messages-debug-btn" type="button" disabled>仅清空消息</button>
+        <button id="reset-session-debug-btn" type="button" class="danger" disabled>重置当前会话</button>
+        <button id="theme-toggle-btn" type="button">深色主题</button>
         <a class="link-btn" href="/">返回首页</a>
       </div>
     </header>
 
+    <section class="panel session-debug-empty-guide" id="session-debug-empty-guide" data-empty-guide="session-debug" hidden style="display:none">
+      <div class="session-debug-empty-icon" aria-hidden="true">◎</div>
+      <h2 id="session-debug-empty-title">请选择要排查的会话</h2>
+      <p id="session-debug-empty-desc">从最近会话列表选择一个会话后，即可查看消息时间线、参与用户、关联画像、工具调用与 AI 请求详情。</p>
+      <div class="session-debug-empty-actions">
+        <a class="link-btn session-debug-empty-link" id="session-debug-empty-link" href="/session-center.html">前往最近会话列表</a>
+      </div>
+    </section>
+
+    <div id="session-debug-workspace" class="session-debug-workspace" style="display:none" aria-hidden="true">
     <section class="grid cards" id="session-debug-cards"></section>
 
     <section class="panel">
@@ -137,10 +149,11 @@
       <div id="session-debug-affinity" class="detail-box">加载中...</div>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="session-debug-raw-panel">
       <h2>原始数据</h2>
       <pre id="session-debug-raw" class="detail-box hidden">加载中...</pre>
     </section>
+    </div>
   </div>
 <script src="/auth.js"></script>
 <script src="/session-debug.js"></script>

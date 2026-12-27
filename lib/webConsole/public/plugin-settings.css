@@ -476,7 +476,7 @@
   .plugin-settings-page .plugin-settings-field-head {
     margin-bottom: 0;
   }
-  .plugin-settings-page .plugin-settings-field-head .tag,
+  .plugin-settings-page .plugin-settings-field-head .tag:not(.plugin-settings-recommendation-tag):not(.ps-danger-tag),
   .plugin-settings-page .plugin-settings-field-meta {
     display: none;
   }
@@ -1386,5 +1386,2379 @@
   /* 桌面端字段头已有可点击的“应用推荐”胶囊，不再重复一条文字提示 */
   .plugin-settings-page .plugin-settings-field-card > .plugin-settings-field-notice-recommended {
     display: none;
+  }
+}
+
+/* ==========================================================================
+   2026-12 布局根治与页内导航优化
+   1) 废弃 5 行 grid-template-areas 与 grid-area 命名线（隐藏轨道之间的 row-gap 曾把字段撑到 115px 高）
+   2) 改「显式两列 + auto 行」，隐藏元素不占轨道也不产生多余间距
+   3) 新增可见的分类/分组下拉与全局搜索工具条、未保存修改提示条
+   ========================================================================== */
+
+.plugin-settings-page #plugin-settings-form {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 250px);
+  grid-template-areas: none !important;
+  column-gap: 16px;
+  row-gap: 4px;
+  align-items: center;
+  padding: 10px 4px !important;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none;
+  transform: none;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel):hover {
+  transform: none !important;
+  box-shadow: none !important;
+  background: none !important;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card > * {
+  grid-area: auto !important;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > .plugin-settings-field-head {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: flex-start !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  min-width: 0;
+  margin: 0 !important;
+  align-items: center !important;
+  gap: 6px 10px !important;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > .plugin-settings-field-head .kv-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > :is(input[data-field], select[data-field], .inline-field-form) {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  justify-self: end;
+  width: 100% !important;
+  max-width: 250px !important;
+  min-width: 0 !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  margin: 0;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card > .inline-field-form input[data-field] {
+  width: 100% !important;
+  max-width: none !important;
+  height: 34px !important;
+  min-height: 34px !important;
+}
+
+/* 原生 select 受上下 padding 挤压会裁字（全局 select padding:10px 12px + font:inherit 16px 塞进 34px 只剩 12px），
+   这里统一重置为上下 0 内边距与 13px 字号；密码外层的 inline-field-form 容器本身不留 padding。 */
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card > .inline-field-form {
+  padding: 0 !important;
+}
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > :is(input[data-field], select[data-field]),
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card > .inline-field-form :is(input[data-field], select[data-field]) {
+  padding: 0 10px !important;
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > .plugin-settings-field-notice:not(.plugin-settings-field-notice-recommended),
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > .plugin-settings-tts-refresh-bar {
+  grid-column: 1 / -1 !important;
+  grid-row: auto !important;
+  justify-self: stretch;
+  margin: 2px 0 0;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > .setting-help {
+  grid-column: 1 / -1 !important;
+  grid-row: auto !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.45;
+  color: var(--muted-text);
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel):has(> .plugin-settings-switch) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  row-gap: 3px;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card > .plugin-settings-switch {
+  grid-column: 2 !important;
+  grid-row: 1 / span 2 !important;
+  align-self: center;
+  justify-self: end;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:has(> .plugin-settings-switch) > .setting-help {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel):is(:has(> textarea[data-field]), :has(> select[data-field][multiple])) {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 6px;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel):is(:has(> textarea[data-field]), :has(> select[data-field][multiple])) > * {
+  grid-column: 1 !important;
+  grid-row: auto !important;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > textarea[data-field] {
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 76px;
+  margin-top: 4px;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > select[data-field][multiple] {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 84px !important;
+}
+
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card.plugin-settings-field-card-matched::before {
+  display: none !important;
+}
+.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card.plugin-settings-field-card-matched .plugin-settings-field-head > .kv-label {
+  color: #15803d;
+}
+:root[data-theme='dark'] .plugin-settings-page #plugin-settings-form > .plugin-settings-field-card.plugin-settings-field-card-matched .plugin-settings-field-head > .kv-label {
+  color: #86efac;
+}
+
+body.plugin-settings-page #plugin-settings-form .plugin-settings-field-card.ps-field-dirty:not(.plugin-settings-special-panel) {
+  background: color-mix(in srgb, var(--primary) 7%, var(--panel-bg)) !important;
+  border-radius: 8px;
+  box-shadow: inset 3px 0 0 var(--primary);
+  padding-left: 12px !important;
+}
+
+.ps-quick-nav {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.8fr) minmax(170px, 1.2fr) minmax(220px, 2fr) auto;
+  gap: 10px;
+  align-items: end;
+  margin: 10px 0 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--soft-bg);
+}
+
+.ps-quick-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ps-quick-field > span {
+  color: var(--muted-text);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ps-quick-field input,
+.ps-quick-field select {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 4px 10px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  background: var(--panel-bg) !important;
+  color: var(--text) !important;
+  font-size: 12.5px !important;
+}
+
+.ps-quick-actions {
+  display: flex;
+  align-items: center;
+}
+
+.ps-quick-actions button {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 34px !important;
+  height: 34px;
+  padding: 4px 12px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+
+.plugin-settings-page #plugin-settings-mobile-group-wrap {
+  display: none !important;
+}
+
+.ps-dirty-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 2px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 8%, var(--panel-bg));
+  color: var(--text);
+  font-size: 12px;
+}
+
+.ps-dirty-bar.hidden {
+  display: none !important;
+}
+
+.ps-dirty-bar button {
+  width: auto !important;
+  min-height: 28px !important;
+  padding: 2px 10px !important;
+  font-size: 12px !important;
+}
+
+.ps-result-group-badge {
+  flex: 0 0 auto;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 22px !important;
+  padding: 2px 9px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 999px !important;
+  background: var(--panel-bg) !important;
+  box-shadow: none !important;
+  color: var(--primary) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+.ps-result-group-badge:hover {
+  border-color: var(--primary) !important;
+  background: color-mix(in srgb, var(--primary) 10%, var(--panel-bg)) !important;
+}
+
+body.plugin-settings-page .console-app-shell .plugin-settings-top-tabs .plugin-settings-side-btn.active {
+  border-color: var(--primary) !important;
+  background: color-mix(in srgb, var(--primary) 14%, var(--panel-bg)) !important;
+  color: var(--primary) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent) !important;
+}
+
+@media (max-width: 900px) {
+  .ps-quick-nav {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .ps-quick-search-field {
+    grid-column: auto !important;
+  }
+
+  .ps-quick-actions {
+    grid-column: auto !important;
+    align-self: end;
+  }
+
+  .ps-quick-actions button {
+    min-width: 60px !important;
+    padding: 4px 12px !important;
+  }
+
+  .plugin-settings-page .plugin-settings-content-head h2 {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 0 3px !important;
+    clip: auto !important;
+    overflow: visible !important;
+    font-size: 16px !important;
+    line-height: 1.3 !important;
+  }
+
+  .plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) {
+    grid-template-columns: minmax(0, 1fr) minmax(110px, 165px);
+    column-gap: 10px;
+    padding: 9px 2px !important;
+  }
+
+  .plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > :is(input[data-field], select[data-field], .inline-field-form) {
+    max-width: 165px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    font-size: 12px !important;
+  }
+
+  .plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:has(> .plugin-settings-field-notice) > :is(input[data-field], select[data-field], .inline-field-form input[data-field]) {
+    width: 100% !important;
+    max-width: 165px !important;
+  }
+
+  .plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > :is(input[data-field], select[data-field]),
+  .plugin-settings-page #plugin-settings-form > .plugin-settings-field-card > .inline-field-form :is(input[data-field], select[data-field]) {
+    padding: 0 8px !important;
+    font-size: 12px !important;
+  }
+
+  .plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > .plugin-settings-field-notice-recommended {
+    display: none !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) {
+    grid-template-columns: minmax(0, 1fr) minmax(96px, 130px);
+  }
+
+  .plugin-settings-page #plugin-settings-form > .plugin-settings-field-card:not(.plugin-settings-knowledge-card):not(.plugin-settings-special-panel) > :is(input[data-field], select[data-field], .inline-field-form) {
+    max-width: 130px !important;
+  }
+}
+
+/* 推荐胶囊在标题右侧紧凑显示 */
+.plugin-settings-page #plugin-settings-form .plugin-settings-field-head .plugin-settings-field-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+/* ===== 2026-12-27 灵晶设置二轮优化统一覆盖块（置顶紧凑工具条/Skills 精简/状态重排/底栏合并） ===== */
+
+/* 1. 首屏标题区与快捷工具条紧凑化 */
+.plugin-settings-page .plugin-settings-content-head {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 3px 12px !important;
+  padding: 10px 14px !important;
+  margin-bottom: 8px !important;
+}
+.plugin-settings-page .plugin-settings-content-head > h2 {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  margin: 0 !important;
+  font-size: 17px !important;
+  line-height: 1.3 !important;
+}
+.plugin-settings-page .plugin-settings-content-head > .plugin-settings-mobile-group {
+  display: none !important;
+}
+.plugin-settings-page .plugin-settings-content-head > #plugin-settings-group-desc {
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  overflow-wrap: anywhere;
+}
+.plugin-settings-page .plugin-settings-content-head > #plugin-settings-config-meta {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  justify-self: end;
+  margin: 0 !important;
+}
+
+.plugin-settings-page #ps-quick-nav {
+  display: grid !important;
+  grid-template-columns: minmax(130px, 0.85fr) minmax(170px, 1.15fr) minmax(240px, 2fr) !important;
+  height: auto !important;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px 12px !important;
+  padding: 7px 12px !important;
+  margin-bottom: 10px !important;
+  box-sizing: border-box;
+}
+.plugin-settings-page #ps-quick-nav .ps-quick-cat { grid-column: 1 !important; grid-row: 1 !important; }
+.plugin-settings-page #ps-quick-nav .ps-quick-group { grid-column: 2 !important; grid-row: 1 !important; }
+.plugin-settings-page #ps-quick-nav .ps-quick-search-field { grid-column: 3 !important; grid-row: 1 !important; }
+.plugin-settings-page #ps-quick-nav .ps-quick-search-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.plugin-settings-page #ps-quick-nav .ps-quick-field > span {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--muted-text);
+  white-space: nowrap;
+}
+.plugin-settings-page #ps-quick-nav .ps-quick-field select {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  font-size: 12px !important;
+}
+.ps-quick-search-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ps-quick-search-input-wrap > input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  font-size: 12px !important;
+}
+.ps-quick-search-input-wrap > input::-webkit-search-cancel-button { display: none; }
+#ps-quick-search-clear {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 28px !important;
+  padding: 2px 8px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+
+/* 2. 全局未保存条与推荐操作条（已移到三个面板外的公共区域） */
+.plugin-settings-page #ps-dirty-bar {
+  flex-wrap: nowrap;
+  margin: 0 0 8px !important;
+  padding: 6px 12px !important;
+}
+.plugin-settings-page #ps-dirty-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+.plugin-settings-page #ps-dirty-bar > button {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+.ps-recommendation-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+  padding: 5px 12px;
+  border: 1px dashed color-mix(in srgb, var(--primary) 28%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--panel-bg));
+  font-size: 12px;
+}
+.ps-recommendation-bar.hidden { display: none !important; }
+.ps-recommendation-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.ps-recommendation-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.ps-recommendation-actions button {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 26px !important;
+  padding: 1px 8px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+.ps-recommendation-actions button[hidden] { display: none !important; }
+body.ps-bootstrap-mode #ps-quick-nav,
+body.ps-bootstrap-mode .plugin-settings-top-tabs,
+body.ps-bootstrap-mode #ps-recommendation-bar {
+  display: none !important;
+}
+
+/* 3. 推荐胶囊（含手机端恢复可见）、敏感凭证小徽章与搜索分组跳转标签 */
+.plugin-settings-page #plugin-settings-form .plugin-settings-recommendation-tag {
+  display: inline-flex !important;
+  align-items: center;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 24px !important;
+  height: auto !important;
+  padding: 2px 8px !important;
+  border: 1px solid color-mix(in srgb, var(--primary) 32%, var(--border)) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--primary) 9%, var(--panel-bg)) !important;
+  color: var(--primary-hover) !important;
+  font-size: 10.5px !important;
+  line-height: 1.3 !important;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.plugin-settings-page #plugin-settings-form .plugin-settings-recommendation-tag.matched {
+  border-color: rgba(34, 197, 94, 0.38) !important;
+  background: rgba(34, 197, 94, 0.11) !important;
+  color: #15803d !important;
+}
+:root[data-theme='dark'] .plugin-settings-page #plugin-settings-form .plugin-settings-recommendation-tag {
+  color: #7dd3fc !important;
+}
+:root[data-theme='dark'] .plugin-settings-page #plugin-settings-form .plugin-settings-recommendation-tag.matched {
+  color: #86efac !important;
+}
+.plugin-settings-page #plugin-settings-form .ps-danger-tag {
+  display: inline-flex !important;
+  align-items: center;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 20px !important;
+  height: auto !important;
+  padding: 1px 6px !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  border-radius: 999px !important;
+  background: rgba(245, 158, 11, 0.11) !important;
+  color: #b45309 !important;
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+  white-space: nowrap;
+  cursor: help;
+  box-shadow: none !important;
+}
+:root[data-theme='dark'] .plugin-settings-page #plugin-settings-form .ps-danger-tag {
+  color: #fbbf24 !important;
+}
+.plugin-settings-page #plugin-settings-form .ps-result-group-badge {
+  flex: 0 1 auto !important;
+  align-self: center;
+  margin-left: auto !important;
+  max-width: 100%;
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 2px 10px !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--primary) 32%, var(--border)) !important;
+  background: color-mix(in srgb, var(--primary) 10%, var(--panel-bg)) !important;
+  color: var(--primary-hover) !important;
+  font-size: 11px !important;
+  cursor: pointer;
+}
+.plugin-settings-page #plugin-settings-form .plugin-settings-field-head {
+  row-gap: 3px !important;
+  column-gap: 8px !important;
+}
+
+/* meta chip 文字颜色按 tone 区分（原规则只改了边框与底色，文字仍是青蓝色） */
+.plugin-settings-page .plugin-settings-meta-chip.tone-success { color: #15803d !important; }
+.plugin-settings-page .plugin-settings-meta-chip.tone-warning { color: #b45309 !important; }
+.plugin-settings-page .plugin-settings-meta-chip.tone-danger { color: #dc2626 !important; }
+:root[data-theme='dark'] .plugin-settings-page .plugin-settings-meta-chip.tone-success { color: #86efac !important; }
+:root[data-theme='dark'] .plugin-settings-page .plugin-settings-meta-chip.tone-warning { color: #fcd34d !important; }
+:root[data-theme='dark'] .plugin-settings-page .plugin-settings-meta-chip.tone-danger { color: #fca5a5 !important; }
+
+/* 4. TTS 刷新条与知识库卡片紧凑化 */
+body.plugin-settings-page #plugin-settings-form .plugin-settings-tts-refresh-bar {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100%;
+}
+body.plugin-settings-page #plugin-settings-form .plugin-settings-tts-refresh-bar > button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-form .plugin-settings-tts-refresh-bar > .setting-status {
+  flex: 1 1 auto !important;
+  min-width: 0;
+  margin: 0 !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+
+body.plugin-settings-page #plugin-settings-form > .plugin-settings-field-card.plugin-settings-knowledge-card {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  grid-column: 1 / -1 !important;
+  grid-template-areas: none !important;
+  padding: 12px 4px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  background: none;
+  box-shadow: none;
+}
+body.plugin-settings-page #plugin-settings-form .plugin-settings-knowledge-card .plugin-settings-knowledge-toolbar {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px !important;
+  grid-template-columns: none !important;
+}
+body.plugin-settings-page #plugin-settings-form .plugin-settings-knowledge-card .plugin-settings-knowledge-toolbar > input {
+  flex: 1 1 200px !important;
+  min-width: 140px !important;
+  width: auto !important;
+  height: 32px !important;
+  min-height: 32px !important;
+}
+body.plugin-settings-page #plugin-settings-form .plugin-settings-knowledge-card .plugin-settings-knowledge-toolbar > select {
+  flex: 0 1 auto !important;
+  width: auto !important;
+  min-width: 96px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+}
+body.plugin-settings-page #plugin-settings-form .plugin-settings-knowledge-card .plugin-settings-knowledge-toolbar > button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+body.plugin-settings-page #plugin-settings-form .plugin-settings-knowledge-card > textarea[data-field] {
+  width: 100% !important;
+  max-width: none !important;
+}
+.ps-knowledge-sub-details {
+  border-top: 1px dashed var(--border);
+  padding-top: 6px;
+}
+.ps-knowledge-sub-details > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-text);
+  padding: 2px 0;
+  user-select: none;
+}
+.ps-knowledge-sub-details[open] > summary { margin-bottom: 8px; color: var(--text); }
+
+/* 禁用按钮统一置灰，不再亮粉/亮蓝 */
+body.plugin-settings-page .feature-manage-btn:disabled {
+  background: var(--soft-bg) !important;
+  background-image: none !important;
+  color: var(--muted-text) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: none !important;
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+}
+
+/* 5. 人设预设折叠面板 */
+body.plugin-settings-page .plugin-settings-persona-preset-panel {
+  display: block !important;
+  margin: 6px 0 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  background: var(--panel-bg) !important;
+  box-shadow: none !important;
+  grid-column: 1 / -1 !important;
+}
+body.plugin-settings-page .plugin-settings-persona-preset-panel > summary {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 10px 14px !important;
+  cursor: pointer;
+  font-size: 13px !important;
+  font-weight: 600;
+  list-style: none;
+  background: none !important;
+}
+body.plugin-settings-page .plugin-settings-persona-preset-panel > summary::-webkit-details-marker { display: none; }
+body.plugin-settings-page .plugin-settings-persona-preset-panel[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+body.plugin-settings-page .plugin-settings-persona-preset-panel .plugin-settings-persona-preset-body {
+  padding: 10px 14px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+body.plugin-settings-page .plugin-settings-persona-preset-panel .plugin-settings-persona-preset-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto auto !important;
+  gap: 8px !important;
+  align-items: center;
+}
+body.plugin-settings-page .plugin-settings-persona-preset-panel .plugin-settings-persona-preset-row:nth-child(2) {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+}
+body.plugin-settings-page .plugin-settings-persona-preset-panel .plugin-settings-persona-preset-row [data-persona-preset-name] {
+  grid-column: auto !important;
+}
+body.plugin-settings-page .plugin-settings-persona-preset-panel .plugin-settings-persona-preset-row > select,
+body.plugin-settings-page .plugin-settings-persona-preset-panel .plugin-settings-persona-preset-row > input {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 8px !important;
+  font-size: 12.5px !important;
+  line-height: 1.3 !important;
+}
+body.plugin-settings-page .plugin-settings-persona-preset-panel .plugin-settings-persona-preset-row > button {
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+
+/* 6. Skills 精简紧凑卡片、高亮筛选与去除多余空轨 */
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skills-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)) !important;
+  align-items: start !important;
+  gap: 10px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 10px 12px !important;
+  align-content: normal !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-top {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  justify-content: space-between;
+  gap: 10px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-name-row {
+  min-height: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  gap: 6px !important;
+  flex-wrap: wrap;
+  align-items: center;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-name-kicker {
+  font-size: 10px !important;
+  padding: 1px 5px !important;
+  border-radius: 4px !important;
+  background: var(--soft-bg) !important;
+  color: var(--muted-text) !important;
+  line-height: 1.3 !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-name {
+  font-size: 13.5px !important;
+  line-height: 1.35 !important;
+  overflow-wrap: anywhere;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-scene-pill {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 22px !important;
+  max-width: 100% !important;
+  padding: 1px 7px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 999px !important;
+  background: var(--soft-bg) !important;
+  color: var(--text) !important;
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-copy {
+  min-height: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  color: var(--muted-text) !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-meta {
+  display: flex !important;
+  flex-wrap: wrap;
+  grid-template-columns: none !important;
+  gap: 4px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card.collapsed .plugin-settings-skill-card-meta > .plugin-settings-meta-chip:nth-child(n + 3) {
+  display: none !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  flex: 0 0 auto;
+  grid-template-columns: none !important;
+  gap: 6px !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-actions > button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+
+.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-filter-btn.is-active {
+  background: color-mix(in srgb, var(--primary) 20%, var(--panel-bg)) !important;
+  color: var(--primary) !important;
+  border-color: var(--primary) !important;
+  box-shadow: none !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-filter-actions,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-preset-actions,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-batch-actions,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-expand-actions {
+  display: flex !important;
+  flex-wrap: wrap;
+  grid-template-columns: none !important;
+  gap: 6px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-filter-actions > button,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-preset-actions > button,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-batch-actions > button,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-expand-actions > button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 9px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-guide,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tools {
+  padding: 8px 10px !important;
+  gap: 6px !important;
+  border-radius: 10px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-guide-facts {
+  gap: 4px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-guide-fact,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tool-preview {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-guide-fact-label {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  text-align: left !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-guide-fact-value {
+  flex: 1 1 auto !important;
+  min-width: 0;
+  text-align: left !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skills-editor-actions {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 6px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skills-editor-actions > button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-editor-dirty-hint {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+}
+:root[data-theme='dark'] body.plugin-settings-page #plugin-settings-skills-box .ps-skills-editor-dirty-hint {
+  color: #fcd34d;
+}
+
+/* 7. 功能状态 Tab：状态卡在前、合并后的工具箱折叠在后 */
+.plugin-settings-page #plugin-settings-feature-list {
+  display: flex !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  gap: 12px !important;
+  grid-template-columns: none !important;
+}
+.plugin-settings-feature-status-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) !important;
+  gap: 10px !important;
+}
+.plugin-settings-page .plugin-settings-feature-status-grid > .feature-toggle-card {
+  width: 100% !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--panel-bg) !important;
+  box-shadow: none !important;
+}
+.plugin-settings-page .plugin-settings-feature-status-grid > .feature-toggle-card.off {
+  background: var(--soft-bg) !important;
+  opacity: 0.86;
+}
+.plugin-settings-feature-status-grid .feature-toggle-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.plugin-settings-feature-status-grid .feature-toggle-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.plugin-settings-feature-status-grid .feature-toggle-state {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(34, 197, 94, 0.14);
+  color: #15803d;
+}
+.plugin-settings-feature-status-grid .feature-toggle-card.off .feature-toggle-state {
+  background: var(--muted-bg);
+  color: var(--muted-text);
+}
+:root[data-theme='dark'] .plugin-settings-feature-status-grid .feature-toggle-state { color: #86efac; }
+.plugin-settings-feature-status-grid .feature-toggle-desc {
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted-text);
+}
+.plugin-settings-feature-status-grid .feature-toggle-key {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--muted-text);
+  opacity: 0.85;
+}
+.plugin-settings-feature-toolbox-details {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  overflow: hidden;
+}
+.plugin-settings-feature-toolbox-summary {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 14px !important;
+  cursor: pointer;
+  list-style: none;
+  background: none !important;
+}
+.plugin-settings-feature-toolbox-summary::-webkit-details-marker { display: none; }
+.plugin-settings-feature-toolbox-details[open] .plugin-settings-feature-toolbox-summary {
+  border-bottom: 1px solid var(--border);
+}
+.plugin-settings-feature-toolbox-details .plugin-settings-feature-toolbox {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 10px !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.plugin-settings-feature-toolbox-details .plugin-settings-feature-panel-card {
+  margin: 0 !important;
+  padding: 10px !important;
+  box-shadow: none !important;
+}
+.plugin-settings-feature-toolbox-details .plugin-settings-feature-action-groups {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
+  gap: 10px !important;
+}
+.plugin-settings-feature-toolbox-details .plugin-settings-feature-actions {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 6px !important;
+}
+.plugin-settings-feature-toolbox-details .plugin-settings-feature-actions > button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+.plugin-settings-feature-help-preview,
+.plugin-settings-feature-help-group .plugin-settings-help-preview {
+  margin-top: 8px;
+}
+.plugin-settings-feature-help-group .plugin-settings-help-preview img {
+  max-width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+/* 8. 手机 / 平板断点统一规则（≤900px 隐藏大 Hero 并启用底部吸附保存条） */
+@media (max-width: 900px) {
+  body.plugin-settings-page .hero {
+    display: none !important;
+  }
+  .plugin-settings-page .page {
+    padding-bottom: 100px !important;
+  }
+  .plugin-settings-page #ps-quick-nav {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 7px 10px !important;
+    height: auto !important;
+    padding: 8px 10px !important;
+  }
+  .plugin-settings-page #ps-quick-nav .ps-quick-cat { grid-column: 1 !important; grid-row: 1 !important; }
+  .plugin-settings-page #ps-quick-nav .ps-quick-group { grid-column: 2 !important; grid-row: 1 !important; }
+  .plugin-settings-page #ps-quick-nav .ps-quick-search-field {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+  }
+
+  .plugin-settings-page #plugin-settings-mobile-save-bar {
+    display: flex !important;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 60;
+    gap: 6px;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 7px 9px;
+    border-radius: 12px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
+    align-items: center;
+  }
+  .plugin-settings-page #plugin-settings-mobile-save-bar .link-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 38px !important;
+    padding: 0 9px !important;
+    border-radius: 8px;
+    font-size: 12.5px;
+    white-space: nowrap !important;
+    display: inline-flex;
+    align-items: center;
+  }
+  .plugin-settings-page #plugin-settings-mobile-save-bar button {
+    min-width: 0 !important;
+    min-height: 38px !important;
+    margin: 0;
+    padding: 0 10px !important;
+    border-radius: 8px;
+    font-size: 12.5px;
+    border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border)) !important;
+    background: var(--panel-bg) !important;
+    background-image: none !important;
+    color: var(--primary-hover) !important;
+    white-space: nowrap !important;
+    line-height: 1.2 !important;
+  }
+  .plugin-settings-page #plugin-settings-mobile-save-bar > #plugin-settings-mobile-discard-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    color: var(--text) !important;
+    border-color: var(--border) !important;
+  }
+  .plugin-settings-page #plugin-settings-mobile-save-bar > #plugin-settings-mobile-discard-btn.hidden {
+    display: none !important;
+  }
+  .plugin-settings-page #plugin-settings-mobile-save-bar > #plugin-settings-mobile-save-btn {
+    flex: 1 1 auto !important;
+  }
+  .plugin-settings-page #plugin-settings-mobile-save-bar button:disabled {
+    opacity: 0.6 !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .plugin-settings-page #ps-dirty-bar {
+    display: none !important;
+  }
+  .plugin-settings-page .plugin-settings-content-head {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 8px 10px !important;
+  }
+  .plugin-settings-page .plugin-settings-content-head > #plugin-settings-config-meta {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    justify-self: start;
+  }
+  .plugin-settings-page .plugin-settings-content-head > #plugin-settings-group-desc {
+    grid-row: 2 !important;
+    font-size: 11.5px !important;
+  }
+  .plugin-settings-page #plugin-settings-form .plugin-settings-field-head {
+    row-gap: 3px !important;
+    column-gap: 6px !important;
+  }
+  .plugin-settings-page #plugin-settings-form .plugin-settings-field-head .kv-label {
+    font-size: 12.5px !important;
+  }
+  .plugin-settings-page #plugin-settings-form .plugin-settings-field-tags {
+    gap: 4px !important;
+  }
+  .plugin-settings-page #plugin-settings-form .plugin-settings-recommendation-tag {
+    min-height: 22px !important;
+    padding: 1px 7px !important;
+    font-size: 10px !important;
+  }
+  .plugin-settings-page #plugin-settings-form .ps-result-group-badge {
+    margin-left: 0 !important;
+    min-height: 24px !important;
+    height: 24px !important;
+  }
+  .ps-recommendation-bar { padding: 6px 10px; }
+  .ps-recommendation-text { font-size: 11.5px; }
+
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-summary-grid,
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skills-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-actions > button {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 11px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-name-kicker {
+    display: none !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-copy {
+    -webkit-line-clamp: 1;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-control-card .setting-help,
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-control-group > .setting-help {
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    margin: 3px 0 0 !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-control-group-title {
+    font-size: 12px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-filter-actions > button {
+    font-size: 11px !important;
+    padding: 0 8px !important;
+  }
+
+  .plugin-settings-feature-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .plugin-settings-page .plugin-settings-feature-status-grid > .feature-toggle-card {
+    padding: 8px 10px !important;
+  }
+  .plugin-settings-feature-status-grid .feature-toggle-name { font-size: 12px; }
+  .plugin-settings-feature-status-grid .feature-toggle-desc { font-size: 11px; }
+  .plugin-settings-feature-status-grid .feature-toggle-key { font-size: 10px; }
+
+  .plugin-settings-page #plugin-settings-private-safety-panel {
+    margin-bottom: 10px;
+  }
+  .plugin-settings-page #plugin-settings-private-safety-panel .private-safety-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* ===== 2026-12-27 二轮补丁：Skills 去掉固定高度变量、Hero 细条、横排标签、底条按类名隐藏 ===== */
+
+/* Skills 卡去掉旧 560px 固定高度与 grid-row 约束，收起态只按内容自然撑开 */
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card:not(.collapsed) {
+  height: auto !important;
+  min-height: 0 !important;
+  grid-column: auto !important;
+  grid-template-rows: none !important;
+  padding: 10px 12px !important;
+  gap: 8px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-name-box {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px !important;
+  min-width: 0;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-name-row {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+
+/* 桌面 Hero 压成细工具条（保留主保存与返回首页，去掉大徽章与上下留白） */
+body.plugin-settings-page .hero {
+  min-height: 0 !important;
+  padding: 7px 14px !important;
+  margin-bottom: 10px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px;
+  border-radius: 12px !important;
+}
+body.plugin-settings-page .hero .hero-badge { display: none !important; }
+body.plugin-settings-page .hero h1 { font-size: 18px !important; margin: 0 !important; line-height: 1.3 !important; }
+body.plugin-settings-page .hero > .actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+body.plugin-settings-page .hero #plugin-settings-save-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 14px !important;
+  font-size: 12.5px !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page .hero > .actions .link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+body.plugin-settings-page .plugin-settings-top-tabs {
+  margin-bottom: 8px !important;
+}
+body.plugin-settings-page #plugin-settings-config-panel {
+  padding: 10px 12px !important;
+}
+
+/* 工具条 label 与下拉横排，不再上下两行 */
+.plugin-settings-page #ps-quick-nav .ps-quick-cat,
+.plugin-settings-page #ps-quick-nav .ps-quick-group {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  align-items: center;
+  gap: 7px !important;
+}
+.plugin-settings-page #ps-quick-nav .ps-quick-search-field {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 7px !important;
+}
+.plugin-settings-page #ps-quick-nav .ps-quick-search-input-wrap {
+  flex: 1 1 auto !important;
+  min-width: 0;
+}
+.plugin-settings-page .plugin-settings-content-head {
+  padding: 7px 12px !important;
+  margin-bottom: 6px !important;
+}
+.plugin-settings-page #ps-quick-nav {
+  margin-bottom: 8px !important;
+}
+
+/* 功能状态 Tab 强制隐藏手机底部保存条（覆盖媒体查询里的 display:flex !important） */
+.plugin-settings-page.ps-on-features-tab #plugin-settings-mobile-save-bar {
+  display: none !important;
+}
+
+/* 脏卡片同时用左侧实色 border + 内阴影，保证任何样式顺序下都可见 */
+body.plugin-settings-page #plugin-settings-form .plugin-settings-field-card.ps-field-dirty:not(.plugin-settings-special-panel) {
+  border-left: 3px solid var(--primary) !important;
+  box-shadow: inset 3px 0 0 var(--primary) !important;
+  background-color: color-mix(in srgb, var(--primary) 8%, var(--panel-bg)) !important;
+}
+
+@media (max-width: 760px) {
+  /* 手机标题区单行：分组名 + 共 N 项，通用说明不再占两行 */
+  .plugin-settings-page .plugin-settings-content-head {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    padding: 6px 10px !important;
+    margin-bottom: 6px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .plugin-settings-page .plugin-settings-content-head > h2 {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    clip: auto !important;
+    overflow: visible !important;
+    white-space: nowrap !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: var(--text) !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    text-overflow: ellipsis !important;
+  }
+  .plugin-settings-page .plugin-settings-content-head > #plugin-settings-group-desc {
+    display: none !important;
+  }
+  .plugin-settings-page .plugin-settings-content-head > #plugin-settings-config-meta {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    justify-self: end;
+  }
+  .plugin-settings-page #plugin-settings-mobile-group-wrap {
+    display: none !important;
+  }
+}
+
+/* 修正桌面细 Hero 规则误压 ≤900px 隐藏规则（补元素选择器提优先级） */
+body.plugin-settings-page header.hero > .actions {
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  height: 32px !important;
+  align-items: center !important;
+}
+body.plugin-settings-page header.hero { padding-top: 6px !important; padding-bottom: 6px !important; }
+@media (max-width: 900px) {
+  body.plugin-settings-page header.hero {
+    display: none !important;
+  }
+  .plugin-settings-page #ps-quick-nav .ps-quick-search-field > span {
+    display: none;
+  }
+}
+
+/* 修功能状态子网格在 .tag-list flex 下宽度收缩、知识库下拉 16px 字+padding 超 32px 高度 */
+.plugin-settings-page #plugin-settings-feature-list {
+  align-items: stretch !important;
+}
+.plugin-settings-page .plugin-settings-feature-status-grid,
+.plugin-settings-page .plugin-settings-feature-toolbox-details {
+  width: 100% !important;
+  align-self: stretch !important;
+}
+body.plugin-settings-page #plugin-settings-form .plugin-settings-knowledge-card .plugin-settings-knowledge-toolbar > select,
+body.plugin-settings-page #plugin-settings-form .plugin-settings-knowledge-card .plugin-settings-knowledge-toolbar > input {
+  font-size: 12.5px !important;
+  line-height: 1.2 !important;
+  padding: 0 8px !important;
+}
+
+/* ===== Skills 卡胶囊宽度自适应 + 标题/按钮网格定位 + 工具箱内部等宽网格 ===== */
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-top {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: start !important;
+  column-gap: 12px !important;
+  row-gap: 8px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-title {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  min-width: 0 !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-actions {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  align-self: start !important;
+  justify-self: end !important;
+  margin: 0 !important;
+  flex-wrap: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-meta {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-meta-chip,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-panel-meta .plugin-settings-meta-chip {
+  display: inline-flex !important;
+  width: auto !important;
+  max-width: 100% !important;
+  flex: 0 1 auto !important;
+  align-self: center !important;
+  min-height: 22px !important;
+  padding: 2px 8px !important;
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card.collapsed .plugin-settings-skill-card-meta > .plugin-settings-meta-chip:nth-child(n + 3) {
+  display: none !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-guide-head .plugin-settings-panel-meta,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tools-head .plugin-settings-panel-meta,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tool-head .plugin-settings-panel-meta {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tool-item {
+  padding: 9px 11px !important;
+  gap: 6px !important;
+  border-radius: 10px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tool-footer {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tool-footer > .actions {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  margin: 0 !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tool-item button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-guide-summary {
+  margin: 0 !important;
+  line-height: 1.45 !important;
+}
+
+/* 功能状态工具箱内部卡片撑满、三列并排 */
+.plugin-settings-page .plugin-settings-feature-toolbox-details .plugin-settings-feature-toolbox {
+  align-items: stretch !important;
+}
+.plugin-settings-page .plugin-settings-feature-toolbox-details .plugin-settings-feature-panel-card {
+  width: 100% !important;
+  max-width: none !important;
+  align-self: stretch !important;
+  margin: 0 !important;
+}
+.plugin-settings-page .plugin-settings-feature-toolbox-details .plugin-settings-feature-action-groups {
+  width: 100% !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)) !important;
+  align-items: stretch !important;
+}
+.plugin-settings-page .plugin-settings-feature-toolbox-details .plugin-settings-feature-action-group {
+  width: 100% !important;
+  min-width: 0;
+}
+
+/* 收尾：Skills 卡场景胶囊紧贴技能名，说明与胶囊行紧凑相连 */
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-name-row {
+  display: flex !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-name-box {
+  flex: 0 0 auto !important;
+  width: auto !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-scene-pill {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  justify-content: flex-start !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-title {
+  justify-content: flex-start !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-copy {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-meta {
+  margin-top: auto !important;
+}
+
+/* 修正上面选择器漏写 -card 的笔误（正确类名为 skill-card-name-row）并解开 meta 58px 高度锁 */
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-name-row {
+  display: flex !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  gap: 6px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-meta {
+  min-height: 0 !important;
+  max-height: none !important;
+  margin-top: 0 !important;
+}
+
+/* 清掉 card-top 桌面 164px 最小高度锁（原仅 ≤760px 覆盖为 0），桌面收起卡同样紧凑 */
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-top {
+  min-height: 0 !important;
+  height: auto !important;
+  grid-template-rows: auto !important;
+}
+
+/* 抽屉已永久隐藏：强制 shell 始终单列网格，避免 .nav-collapsed 两列轨道把主面板挤窄 */
+body.plugin-settings-page #plugin-settings-shell,
+body.plugin-settings-page #plugin-settings-shell.nav-collapsed {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+body.plugin-settings-page #plugin-settings-shell > .plugin-settings-main {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+@media (max-width: 900px) {
+  body.plugin-settings-page #plugin-settings-shell,
+  body.plugin-settings-page #plugin-settings-shell.nav-collapsed {
+    display: block !important;
+  }
+}
+
+/* 防 .nav-collapsed 遗留规则把顶部主 Tab（复用 .plugin-settings-side-btn）字体压成 0 */
+.plugin-settings-page .plugin-settings-top-tabs .plugin-settings-side-btn,
+body.plugin-settings-page .plugin-settings-shell.nav-collapsed .plugin-settings-top-tabs .plugin-settings-side-btn {
+  font-size: 13.5px !important;
+  padding: 8px 14px !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+@media (max-width: 760px) {
+  .plugin-settings-page .plugin-settings-top-tabs .plugin-settings-side-btn,
+  body.plugin-settings-page .plugin-settings-shell.nav-collapsed .plugin-settings-top-tabs .plugin-settings-side-btn {
+    font-size: 12.5px !important;
+    padding: 8px 6px !important;
+  }
+}
+
+/* ===== 私聊安全管理面板排版规整（修复概览头按钮 2×2 右挤、指标胶囊左挤、检索卡 720px 限宽） ===== */
+body.plugin-settings-page #plugin-settings-private-safety-panel #plugin-settings-private-safety-box > .plugin-settings-feature-panel-card:first-child {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100% !important;
+  align-self: stretch !important;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child > .plugin-settings-feature-panel-head {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 12px !important;
+  margin-bottom: 0 !important;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child > .plugin-settings-feature-panel-head > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child > .plugin-settings-feature-panel-head > .plugin-settings-feature-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  grid-template-columns: none !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child .plugin-settings-feature-actions > .feature-manage-btn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  font-size: 12.5px !important;
+  white-space: nowrap !important;
+}
+
+/* 四个指标：桌面 4 等分迷你统计条 */
+body.plugin-settings-page #plugin-settings-private-safety-panel .private-safety-metric-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .private-safety-metric-card {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  padding: 8px 11px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+  background: var(--soft-bg) !important;
+  min-width: 0;
+  min-height: 40px;
+  box-shadow: none !important;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .private-safety-metric-card .kv-label {
+  font-size: 11.5px !important;
+  color: var(--muted-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .private-safety-metric-card .plugin-settings-skill-metric-value {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  margin-left: auto !important;
+  white-space: nowrap;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .private-safety-metric-card .plugin-settings-meta-chip {
+  flex: 0 0 auto;
+  min-height: 20px !important;
+  padding: 1px 6px !important;
+  font-size: 10px !important;
+  white-space: nowrap;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child > .setting-help {
+  margin: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+
+/* 检索与分页：取消 720px 限宽，桌面标题+说明一行、搜索与筛选一行铺满 */
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child > .plugin-settings-feature-action-group {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center;
+  gap: 6px 10px !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+  background: var(--soft-bg) !important;
+  box-shadow: none !important;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child .plugin-settings-feature-action-title {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  font-size: 12.5px !important;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child .plugin-settings-feature-action-group > .setting-help {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  margin: 0 !important;
+  font-size: 11px !important;
+  color: var(--muted-text);
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-search-row {
+  display: flex !important;
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  align-items: center;
+  gap: 6px !important;
+  min-width: 0;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-search-row > input {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  font-size: 12.5px !important;
+  line-height: 1.2 !important;
+  padding: 0 10px !important;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-search-row > button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-private-safety-filters {
+  display: flex !important;
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  gap: 6px !important;
+}
+body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-private-safety-filters > select {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  font-size: 12.5px !important;
+  line-height: 1.2 !important;
+  padding: 0 8px !important;
+}
+
+/* 底部三张列表卡等宽且自身撑满列轨道 */
+body.plugin-settings-page #plugin-settings-private-safety-panel #plugin-settings-private-safety-box > .plugin-settings-feature-panel-card:nth-child(n + 2) {
+  width: 100% !important;
+  max-width: none !important;
+  align-self: stretch !important;
+}
+
+@media (max-width: 1180px) and (min-width: 761px) {
+  body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child > .plugin-settings-feature-panel-head {
+    flex-wrap: wrap !important;
+  }
+  body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child > .plugin-settings-feature-panel-head > .plugin-settings-feature-actions {
+    flex-wrap: wrap !important;
+  }
+}
+
+@media (max-width: 760px) {
+  body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child > .plugin-settings-feature-panel-head {
+    flex-wrap: wrap !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  /* 手机按钮对齐的 2×2 等宽网格 */
+  body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child .plugin-settings-feature-panel-head > .plugin-settings-feature-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child .plugin-settings-feature-panel-head .feature-manage-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 6px !important;
+    font-size: 11.5px !important;
+  }
+  body.plugin-settings-page #plugin-settings-private-safety-panel .private-safety-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  body.plugin-settings-page #plugin-settings-private-safety-panel .private-safety-metric-card {
+    padding: 6px 9px !important;
+    min-height: 32px !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 8px !important;
+  }
+  body.plugin-settings-page #plugin-settings-private-safety-panel .private-safety-metric-card .plugin-settings-meta-chip {
+    display: none !important;
+  }
+  body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child > .plugin-settings-feature-action-group {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child .plugin-settings-feature-action-title {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+  }
+  body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-panel-card:first-child .plugin-settings-feature-action-group > .setting-help {
+    display: none !important;
+  }
+  body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-feature-search-row {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+  }
+  body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-private-safety-filters {
+    display: grid !important;
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    width: 100% !important;
+  }
+  body.plugin-settings-page #plugin-settings-private-safety-panel .plugin-settings-private-safety-filters > select {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+
+/* ===== 2026-12-27 Skills 设置三轮重构：去重复统计、紧凑控制条、技能卡双行 Switch ===== */
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-toolbar-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 12px 14px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 14px !important;
+  background: var(--soft-bg, #f8fafc) !important;
+  box-shadow: none !important;
+}
+
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-system-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 10px 22px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-switch-item {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-switch-label {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--text) !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-timeout-inline {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 13px !important;
+  color: var(--text) !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-timeout-inline input {
+  width: 88px !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  font-size: 12.5px !important;
+  line-height: 1.2 !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 8px !important;
+  background: var(--panel-bg) !important;
+  color: var(--text) !important;
+  box-sizing: border-box !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-timeout-inline em {
+  font-style: normal !important;
+  font-size: 12px !important;
+  color: var(--muted-text) !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-origin-text {
+  margin-left: auto !important;
+  font-size: 12px !important;
+  color: var(--muted-text) !important;
+  white-space: nowrap !important;
+}
+
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-filter-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px 10px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-toolbar-panel .plugin-settings-skill-search-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex: 0 1 280px !important;
+  min-width: min(240px, 100%) !important;
+  width: auto !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-toolbar-panel .plugin-settings-skill-search-row input {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  margin: 0 !important;
+  padding: 0 9px !important;
+  font-size: 12.5px !important;
+  line-height: 1.2 !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 8px !important;
+  background: var(--panel-bg) !important;
+  color: var(--text) !important;
+  box-sizing: border-box !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-toolbar-panel .plugin-settings-skill-search-row .feature-manage-btn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  border-radius: 8px !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-toolbar-panel .plugin-settings-skill-filter-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  grid-template-columns: none !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-toolbar-panel .plugin-settings-skill-filter-actions > button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  font-size: 11.5px !important;
+  line-height: 1.2 !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+}
+
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-batch-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px 10px !important;
+  padding-top: 8px !important;
+  border-top: 1px dashed var(--border) !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-batch-label {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--muted-text) !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-batch-buttons {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-batch-buttons .feature-manage-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  font-size: 11.5px !important;
+  line-height: 1.2 !important;
+  border-radius: 8px !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-batch-danger {
+  background: color-mix(in srgb, #ef4444 9%, var(--panel-bg)) !important;
+  color: #dc2626 !important;
+  border-color: color-mix(in srgb, #ef4444 32%, transparent) !important;
+}
+:root[data-theme='dark'] body.plugin-settings-page #plugin-settings-skills-box .ps-skills-batch-danger {
+  background: rgba(239, 68, 68, 0.14) !important;
+  color: #fca5a5 !important;
+  border-color: rgba(239, 68, 68, 0.32) !important;
+}
+
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-status-line {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 10px !important;
+  min-height: 18px !important;
+  height: 18px !important;
+  font-size: 11.5px !important;
+  line-height: 18px !important;
+  color: var(--muted-text) !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-status-stats {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-status-notice {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  text-align: right !important;
+  color: var(--primary) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skills-preview-help {
+  margin: 0 !important;
+  font-size: 12px !important;
+}
+
+/* 技能卡：名称行内联小胶囊 + 描述单行，右侧 Switch + 展开按钮，整体两行紧凑卡 */
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-top {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 8px 12px !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-title {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-name-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-name {
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  margin: 0 !important;
+  color: var(--text) !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-scene-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 20px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 7px !important;
+  font-size: 10.5px !important;
+  line-height: 1 !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+  width: auto !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skill-inline-chips {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skill-inline-chips .plugin-settings-meta-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 20px !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 7px !important;
+  font-size: 10.5px !important;
+  line-height: 1 !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-copy {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 1 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  color: var(--muted-text) !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  align-self: center !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-actions .plugin-settings-switch,
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tool-head .plugin-settings-switch {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-actions .ps-skill-expand-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  font-size: 11.5px !important;
+  line-height: 1.2 !important;
+  border-radius: 8px !important;
+  white-space: nowrap !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-empty-card {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+/* 展开态工具明细：一行标题+方法标签+Switch，下方说明与参数小字 */
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tools {
+  margin-top: 10px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skill-tools-summary {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--muted-text) !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tools-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tool-item {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 8px 10px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+  background: var(--panel-bg) !important;
+  box-shadow: none !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tool-item.is-tool-off {
+  opacity: 0.78;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tool-head {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tool-copy {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skill-tool-title-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: wrap !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skill-tool-title-row strong {
+  font-size: 12.5px !important;
+  color: var(--text) !important;
+  overflow-wrap: anywhere;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skill-method-tag {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 1px 6px !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+  border-radius: 5px !important;
+  background: color-mix(in srgb, var(--primary) 12%, var(--panel-bg)) !important;
+  color: var(--primary) !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-tool-desc {
+  margin: 3px 0 0 !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  color: var(--muted-text) !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skill-tool-param-text {
+  margin-top: 4px !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+  color: var(--muted-text) !important;
+}
+
+@media (max-width: 760px) {
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skills-toolbar-panel {
+    padding: 10px !important;
+    gap: 8px !important;
+    border-radius: 12px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skills-system-row {
+    gap: 8px 14px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skills-switch-label {
+    font-size: 12.5px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skills-origin-text {
+    font-size: 11px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skills-filter-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skills-toolbar-panel .plugin-settings-skill-search-row {
+    flex: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skills-toolbar-panel .plugin-settings-skill-filter-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+    width: 100% !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skills-toolbar-panel .plugin-settings-skill-filter-actions > button {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 8px !important;
+    font-size: 11px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skills-batch-row {
+    padding-top: 6px !important;
+    gap: 6px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skills-batch-buttons {
+    gap: 5px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skills-batch-buttons .feature-manage-btn {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 8px !important;
+    font-size: 11px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skills-status-line {
+    font-size: 11px !important;
+    gap: 6px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card {
+    padding: 9px 10px !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-top {
+    gap: 6px 8px !important;
+  }
+}
+
+/* 展开态通栏 + 详情双栏：消除两列网格同行一卡长高后另一列下方大片空白 */
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card:not(.collapsed) {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skill-detail-body {
+  display: grid !important;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) !important;
+  gap: 10px 12px !important;
+  align-items: start !important;
+  margin-top: 10px !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skill-detail-body > :only-child {
+  grid-column: 1 / -1 !important;
+}
+body.plugin-settings-page #plugin-settings-skills-box .ps-skill-detail-body .plugin-settings-skill-guide,
+body.plugin-settings-page #plugin-settings-skills-box .ps-skill-detail-body .plugin-settings-skill-tools {
+  margin-top: 0 !important;
+  width: 100% !important;
+}
+
+@media (max-width: 900px) {
+  body.plugin-settings-page #plugin-settings-skills-box .ps-skill-detail-body {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card.collapsed .ps-skill-timeout-chip {
+    display: none !important;
+  }
+  body.plugin-settings-page #plugin-settings-skills-box .plugin-settings-skill-card-actions .ps-skill-expand-btn {
+    padding: 0 8px !important;
   }
 }

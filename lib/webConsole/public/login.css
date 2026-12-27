@@ -315,13 +315,11 @@ body.login-page,
 }
 
 .login-panel-mark {
-  display: inline-grid;
+  display: block;
   width: 34px;
   height: 34px;
-  place-items: center;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-  color: #ffffff;
+  object-fit: contain;
+  background: transparent;
 }
 
 .login-card .hero-badge {

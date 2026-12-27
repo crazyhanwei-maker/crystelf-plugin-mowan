@@ -10,6 +10,8 @@
   "userAgent": "",
   "?apiProtocol": "主对话接入协议：openai（OpenAI兼容格式，含中转/国产端点）| anthropic（Claude Messages API）| grok（xAI，OpenAI兼容）",
   "apiProtocol": "openai",
+  "?reasoningEffort": "主对话思考等级：auto（自动，不传参数）| off（关闭思考）| minimal | low | medium | high | xhigh，仅作用于主聊天对话，备用接口按自身协议跟随映射",
+  "reasoningEffort": "auto",
   "?modelType": "模型名称,请根据baseApi填写的服务商的对应的模型",
   "modelType": "gpt-5.4-mini",
   "?workingModel": "工作模型(用于规划器、记忆检索等辅助任务)",

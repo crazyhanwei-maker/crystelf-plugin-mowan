@@ -4187,12 +4187,12 @@ const guobaSchema = [
   {
     field: 'music.urls',
     label: '音乐源地址',
-    component: 'InputTextArea',
-    bottomHelpMessage: '支持配置多个音乐源地址，按行、逗号或分号分隔，按顺序自动回退',
+    component: 'InputArray',
+    bottomHelpMessage: '支持配置多个音乐源地址，每行一个（也可粘贴逗号或分号分隔的地址，失焦后自动拆成多行），按顺序自动回退',
     required: true,
     componentProps: {
       rows: 4,
-      placeholder: '每行一个音乐 API 地址，也可使用逗号或分号分隔',
+      placeholder: '每行一个音乐 API 地址',
     },
   },
   {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>魔丸控制台 - Agent 工作台</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233a6df0'/%3E%3Cpath d='M18 18h28v8H30v8h14v8H30v14H18Z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/agent-workbench.css" />
 </head>
@@ -12,7 +12,7 @@
   <div class="page auth-guarded-content">
     <header class="agent-topbar">
       <div class="agent-brand">
-        <span class="agent-brand-mark">⌘</span>
+        <span class="agent-brand-mark"><img src="/brand-logo.png" alt="" /></span>
         <div>
           <div class="agent-brand-kicker">MAGIC CORE / LOCAL AGENT</div>
           <h1>Agent 工作台</h1>
@@ -25,14 +25,15 @@
         <div id="agent-active-strip" class="agent-active-strip hidden" aria-label="活跃任务"></div>
       </div>
       <div class="agent-topbar-actions">
-        <button id="agent-native-toggle" type="button" class="agent-quiet-btn" title="OpenCode 能力中心（终端 / Diff / 运行时）" aria-label="OpenCode 能力中心">能力中心</button>
-        <button id="agent-close-opencode-btn" type="button" class="agent-quiet-btn agent-close-opencode-btn" title="关闭本插件启动的 OpenCode 后台服务并取消 OpenCode 任务（ZCode 任务为一次性子进程，无需常驻服务）">关闭服务</button>
-        <button id="agent-stop-all-btn" type="button" class="agent-quiet-btn agent-stop-all-btn hidden" title="停止所有排队中和运行中的 Agent 会话" aria-label="停止全部">停止全部</button>
+        <button id="agent-native-toggle" type="button" class="agent-quiet-btn" title="OpenCode 能力中心（终端 / Diff / 运行时）" aria-label="OpenCode 能力中心"><svg class="agent-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="agent-btn-label">能力中心</span></button>
+        <button id="agent-close-opencode-btn" type="button" class="agent-quiet-btn agent-close-opencode-btn" title="关闭本插件启动的 OpenCode 后台服务并取消 OpenCode 任务（ZCode 任务为一次性子进程，无需常驻服务）"><svg class="agent-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/></svg><span class="agent-btn-label">关闭服务</span></button>
+        <button id="agent-stop-all-btn" type="button" class="agent-quiet-btn agent-stop-all-btn hidden" title="停止所有排队中和运行中的 Agent 会话" aria-label="停止全部"><svg class="agent-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span class="agent-btn-label">停止全部</span></button>
         <button id="agent-mobile-sessions" type="button" class="agent-quiet-btn agent-mobile-panel-btn" data-mobile-panel="sessions" title="会话" aria-label="会话" aria-expanded="false">会话</button>
         <button id="agent-mobile-context" type="button" class="agent-quiet-btn agent-mobile-panel-btn" data-mobile-panel="context" title="任务上下文" aria-label="任务上下文" aria-expanded="false">上下文</button>
-        <button id="agent-settings-toggle" type="button" class="agent-quiet-btn" title="Agent 设置" aria-label="Agent 设置" aria-haspopup="dialog" aria-controls="agent-settings-mask" aria-expanded="false">设置</button>
-        <button id="agent-refresh-btn" type="button" class="agent-quiet-btn">刷新</button>
-        <a class="agent-quiet-btn agent-link-btn" href="/index.html">返回</a>
+        <button id="agent-settings-toggle" type="button" class="agent-quiet-btn" title="Agent 设置" aria-label="Agent 设置" aria-haspopup="dialog" aria-controls="agent-settings-mask" aria-expanded="false"><svg class="agent-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="agent-btn-label">设置</span></button>
+        <button id="agent-refresh-btn" type="button" class="agent-quiet-btn" title="刷新工作台状态"><svg class="agent-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span class="agent-btn-label">刷新状态</span></button>
+        <span class="agent-nav-sep" aria-hidden="true"></span>
+        <a class="agent-quiet-btn agent-link-btn" href="/index.html"><svg class="agent-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg><span>返回</span></a>
         <button id="theme-toggle-btn" type="button" class="agent-quiet-btn" data-theme-toggle title="切换亮色或暗色主题" aria-label="切换亮色或暗色主题">主题</button>
       </div>
     </header>
@@ -149,7 +150,7 @@
         <button id="agent-jump-bottom" type="button" class="agent-jump-bottom hidden" title="回到底部" aria-label="回到底部">↓</button>
         <div id="agent-output" class="agent-chat-stream" aria-live="polite">
           <div class="agent-chat-empty">
-            <span class="agent-empty-mark">⌘</span>
+            <span class="agent-empty-mark agent-empty-logo"><img src="/brand-logo.png" alt="" /></span>
             <strong>准备好开始工作</strong>
             <span>描述要检查、设计或修改的内容，Agent 会在当前工作目录中执行。</span>
           </div>
