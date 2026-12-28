@@ -2456,7 +2456,7 @@ async function checkPokeContextConfig() {
 async function checkDailyGroupSummaryRecordingOrder() {
   const source = await fs.readFile(path.join(root, 'apps', 'group-summary.js'), 'utf8');
   assert(/priority:\s*-999999/.test(source), '每日群总结记录器没有排在最前，正常群消息可能漏记');
-  assert(source.includes('recordDailyGroupSummaryMessage(e, aiConfig.dailyGroupSummary'), '群总结 accept 没有记录群消息');
+  assert(source.includes('recordDailyGroupSummaryMessageAsync(e, aiConfig.dailyGroupSummary'), '群总结 accept 没有记录群消息');
   logPass('每日群总结记录顺序正常');
 }
 

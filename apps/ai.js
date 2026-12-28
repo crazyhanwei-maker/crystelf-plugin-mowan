@@ -53,6 +53,7 @@ import {
 import { loadAutoSessionSkills } from '../lib/ai/httpSkillRegistry.js';
 import { maybeHandleAgentAutoAnalysis, maybeHandleAgentAutoExecution } from '../lib/ai/agentAutoTask.js';
 import { privateLoopGuard, extractEventPlainText, isEchoOfAssistantHistory } from '../lib/ai/privateLoopGuard.js';
+import { buildGroupHistoryContextBlock, expandForwardSegment, isForwardSegment } from '../lib/ai/forwardMessage.js';
 
 const nickname = await ConfigControl.get('profile')?.nickName;
 
@@ -1385,12 +1386,20 @@ function buildDecisionExplanation({
 }
 
 function createEventSnapshot(e, content) {
+  const text = content ?? e?.msg ?? '';
+  // 冷却/动态延迟队列合并时不能只留下纯文本段：引用回复(reply)、合并转发(forward)、
+  // 图片(image)段若被丢掉，重放后 AI 将看不到用户引用或转发的合并转发内容。
+  const preservedSegments = (Array.isArray(e?.message) ? e.message : [])
+    .filter(seg => seg && typeof seg === 'object' && ['reply', 'forward', 'image'].includes(seg.type))
+    .map(seg => JSON.parse(JSON.stringify(seg)));
+  const replySeg = [...preservedSegments].reverse().find(seg => seg.type === 'reply');
   return {
     group_id: e?.group_id,
     group_name: e?.group?.info?.group_name || e?.group_name,
     user_id: e?.user_id,
     message_id: e?.message_id,
-    msg: content ?? e?.msg ?? '',
+    reply_id: e?.reply_id ?? replySeg?.id,
+    msg: text,
     sender: {
       nickname: e?.sender?.nickname,
       card: e?.sender?.card,
@@ -1402,13 +1411,35 @@ function createEventSnapshot(e, content) {
     adapter_name: e?.adapter_name || e?.bot?.adapter?.name || '',
     isGroup: true,
     crystelfTriggeredByRule: Boolean(e?.crystelfTriggeredByRule),
+    preservedSegments,
     message: [
-      {
-        type: 'text',
-        text: content ?? e?.msg ?? '',
-      },
+      ...(text ? [{ type: 'text', text }] : []),
+      ...preservedSegments,
     ],
   };
+}
+
+function buildMergedQueueEvent(items = [], { preferLatest = false } = {}) {
+  const validItems = (Array.isArray(items) ? items : []).filter(item => item?.event);
+  if (!validItems.length) return null;
+  const baseEvent = (preferLatest ? validItems[validItems.length - 1] : validItems[0]).event;
+  const mergedContent = validItems.map(item => item.content || '').filter(Boolean).join('\n');
+  const mergedMessage = [];
+  for (const item of validItems) {
+    const content = item.content || '';
+    if (content) mergedMessage.push({ type: 'text', text: content });
+    const segments = Array.isArray(item.event?.preservedSegments)
+      ? item.event.preservedSegments
+      : (Array.isArray(item.event?.message) ? item.event.message.filter(seg => seg && seg.type !== 'text') : []);
+    for (const seg of segments) mergedMessage.push(JSON.parse(JSON.stringify(seg)));
+  }
+  const replySeg = [...mergedMessage].reverse().find(seg => seg?.type === 'reply');
+  return restoreEventFromSnapshot({
+    ...baseEvent,
+    msg: mergedContent,
+    message: mergedMessage,
+    reply_id: replySeg?.id ?? baseEvent?.reply_id,
+  });
 }
 
 function restoreEventFromSnapshot(snapshot) {
@@ -1418,7 +1449,9 @@ function restoreEventFromSnapshot(snapshot) {
   const bot = (selfId && Bot?.bots?.[selfId]) || Bot;
   const group = bot?.pickGroup?.(snapshot.group_id);
 
-  return {
+  const replyId = snapshot?.reply_id
+    ?? [...(Array.isArray(snapshot?.message) ? snapshot.message : [])].reverse().find(seg => seg?.type === 'reply')?.id;
+  const restored = {
     ...snapshot,
     bot,
     group,
@@ -1429,6 +1462,13 @@ function restoreEventFromSnapshot(snapshot) {
       return null;
     },
   };
+  if (replyId !== undefined && replyId !== null && replyId !== '') {
+    restored.reply_id = replyId;
+    if (typeof group?.getMsg === 'function') {
+      restored.getReply = () => group.getMsg(restored.reply_id);
+    }
+  }
+  return restored;
 }
 
 export class crystelfAI extends plugin {
@@ -3030,6 +3070,42 @@ export class crystelfAI extends plugin {
       const knowledgeMatches = await collectKnowledgeMatches(aiConfig, messageData.text, Number(aiConfig?.knowledgeTopK || 3));
       const knowledgeContext = buildRuntimeKnowledgeContext(knowledgeMatches);
       this.sessionLastKnowledgeMatches?.set(groupSessionId, knowledgeMatches);
+      // 群聊最近原始消息上下文（含合并转发展开）：用于补足 DB 历史只记录 AI 触发轮次、
+      // 看不到用户刚单独发送的合并转发消息的问题；失败或超时不阻塞正常回复。
+      let groupHistoryContext = '';
+      let groupHistoryImages = [];
+      try {
+        if (typeof e?.group?.getChatHistory === 'function') {
+          const historyLen = Number(aiConfig?.getChatHistoryLength) > 0 ? Number(aiConfig.getChatHistoryLength) : 10;
+          const currentSeq = String(e.message_id ?? e.messageId ?? '').trim();
+          const rawHistory = await Promise.race([
+            e.group.getChatHistory(e.message_id, historyLen),
+            new Promise(resolve => {
+              const timer = setTimeout(() => resolve(null), 2500);
+              timer?.unref?.();
+            }),
+          ]);
+          if (Array.isArray(rawHistory) && rawHistory.length > 0) {
+            const filteredHistory = currentSeq
+              ? rawHistory.filter(item => String(item?.message_id ?? item?.messageId ?? '').trim() !== currentSeq)
+              : rawHistory;
+            const imageGroups = [];
+            const block = await buildGroupHistoryContextBlock(filteredHistory, e, {
+              maxMessageLength: aiConfig?.maxMessageLength || 100,
+              imageGroups,
+            });
+            if (block) groupHistoryContext = block;
+            // 只把最近一条含图合并转发的图片作为本轮图片附件，避免把历史里多轮旧图一起塞给模型
+            const latestImageGroup = imageGroups.length > 0 ? imageGroups[imageGroups.length - 1] : null;
+            if (latestImageGroup?.images?.length) {
+              groupHistoryImages = latestImageGroup.images.slice(0, 6);
+              groupHistoryContext += `\n（上面最近一条合并转发中的图片已作为本轮图片附件一并提供，可直接查看）\n`;
+            }
+          }
+        }
+      } catch (error) {
+        logger.warn(`[crystelf-ai] 获取群聊最近消息失败: ${error.message}`);
+      }
       const statusHints = [];
       if (aiConfig?.knowledgeDebugHints) {
         statusHints.push(knowledgeMatches.length > 0
@@ -3047,6 +3123,9 @@ export class crystelfAI extends plugin {
       await loadAutoSessionSkills(this.skillManager, groupSessionId);
       const ttsConfig = coreConfig?.tools?.tts || {};
       const pendingImageUrls = this.extractImageUrls(messageData.originalMessages);
+      for (const url of groupHistoryImages) {
+        if (url && !pendingImageUrls.includes(url)) pendingImageUrls.push(url);
+      }
       const groupLastBotTime = this.groupLastBotMessageTime?.get(groupSessionId) ?? 0;
       const messageCountAfterBot = this.groupMessageCountAfterBot?.get(groupSessionId) ?? 0;
       const promptSummary = {
@@ -3128,6 +3207,7 @@ export class crystelfAI extends plugin {
         groupName: e.group?.info?.group_name || e.group_name,
         memoryContext,
         knowledgeContext,
+        groupHistoryContext,
         affinityContext,
         topicContext,
         expressionContext,
@@ -3391,16 +3471,18 @@ export class crystelfAI extends plugin {
   async extractUserMessage(msg, nickname, e, aiConfig) {
     const messageSegments = Array.isArray(e?.message) ? e.message : [];
     const hasStructuredMessage = messageSegments.some(item => (
-      item?.type === 'image' || item?.type === 'at'
+      item?.type === 'image' || item?.type === 'at' || isForwardSegment(item)
     ));
     const hasTextMessage = typeof msg === 'string' && msg.trim() !== '' && msg !== '\n';
     if (messageSegments.length > 0 && (hasTextMessage || hasStructuredMessage || e.source || e.reply_id)) {
       let text = [];
       let at = [];
+      const orderedMessageParts = [];
       const maxMessageLength = aiConfig?.maxMessageLength || 100;
       const originalMessages = [];
-      
-      e.message.forEach((message) => {
+
+      for (const message of e.message) {
+        if (!message || typeof message !== 'object') continue;
         if (message.type === 'text' && message.text !== '' && message.text !== '\n') {
           let displayText = message.text;
           if (message.text && message.text.length > maxMessageLength) {
@@ -3408,6 +3490,7 @@ export class crystelfAI extends plugin {
             displayText = message.text.substring(0, maxMessageLength) + `…（省略 ${omittedChars} 字）`;
           }
           text.push(displayText);
+          orderedMessageParts.push({ kind: 'text', text: displayText });
         } else if (message.type === 'at') {
           at.push(message.qq);
         } else if (message.type === 'image') {
@@ -3417,21 +3500,42 @@ export class crystelfAI extends plugin {
               image_url: { url: message.url }
             });
           }
-        }
-      });
-
-      let returnMessage = '';
-      if (text.length > 0) {
-        text.forEach((message) => {
-          if (message !== '') {
-            const tempMessage = `[${e.sender?.nickname},id:${e.user_id},seq:${e.message_id}]说:${message}\n`;
-            returnMessage += tempMessage;
+        } else if (isForwardSegment(message)) {
+          const expanded = await expandForwardSegment(e, message, {
+            maxNodes: 20,
+            parentMessageId: e.message_id ?? e.messageId,
+          });
+          const forwardImages = expanded.images.slice(0, 6);
+          orderedMessageParts.push({ kind: 'forward', text: expanded.text, images: forwardImages });
+          for (const url of forwardImages) {
             originalMessages.push({
-              type: 'text',
-              content: tempMessage
+              type: 'image_url',
+              image_url: { url }
             });
           }
-        });
+        }
+      }
+
+      let returnMessage = '';
+      for (const part of orderedMessageParts) {
+        if (part.kind === 'text' && part.text !== '') {
+          const tempMessage = `[${e.sender?.nickname},id:${e.user_id},seq:${e.message_id}]说:${part.text}\n`;
+          returnMessage += tempMessage;
+          originalMessages.push({
+            type: 'text',
+            content: tempMessage
+          });
+        } else if (part.kind === 'forward' && part.text !== '') {
+          const imageNote = Array.isArray(part.images) && part.images.length > 0
+            ? `\n（本次合并转发包含 ${part.images.length} 张图片，已作为图片附件一并提供，可直接查看）`
+            : '';
+          const tempMessage = `[${e.sender?.nickname},id:${e.user_id},seq:${e.message_id}]转发了合并转发内容:\n${part.text}${imageNote}\n`;
+          returnMessage += tempMessage;
+          originalMessages.push({
+            type: 'text',
+            content: tempMessage
+          });
+        }
       }
 
       if (at.length > 0) {
@@ -3457,23 +3561,46 @@ export class crystelfAI extends plugin {
         }
         if (reply) {
           const msgArr = Array.isArray(reply) ? reply : reply.message || [];
-          msgArr.forEach((msg) => {
-            if (msg.type === 'text') {
-              const tempMessage = `[${e.sender?.nickname}]引用了[被引用消息:${isBotUser(reply.user_id, e) ? '你' : reply.sender?.nickname},id:${reply.user_id},seq:${reply.message_id}]发的一段文本:${msg.text}\n`;
+          for (const msgItem of msgArr) {
+            if (!msgItem || typeof msgItem !== 'object') continue;
+            if (msgItem.type === 'text') {
+              const tempMessage = `[${e.sender?.nickname}]引用了[被引用消息:${isBotUser(reply.user_id, e) ? '你' : reply.sender?.nickname},id:${reply.user_id},seq:${reply.message_id}]发的一段文本:${msgItem.text}\n`;
               returnMessage += tempMessage;
               originalMessages.push({
                 type: 'text',
                 content: tempMessage
               });
             }
-            if (msg.type === 'image') {
+            if (msgItem.type === 'image') {
               returnMessage += `[${e.sender?.nickname}]引用了[被引用消息:${isBotUser(reply.user_id, e) ? '你' : reply.sender?.nickname},id:${reply.user_id},seq:${reply.message_id}]发的一张图片\n`;
               originalMessages.push({
                 type: 'image_url',
-                image_url: { url: msg.url }
+                image_url: { url: msgItem.url }
               });
             }
-          });
+            if (isForwardSegment(msgItem)) {
+              const expanded = await expandForwardSegment(e, msgItem, {
+                maxNodes: 20,
+                parentMessageId: reply.message_id ?? reply.messageId,
+              });
+              const forwardImages = expanded.images.slice(0, 6);
+              for (const url of forwardImages) {
+                originalMessages.push({
+                  type: 'image_url',
+                  image_url: { url }
+                });
+              }
+              const imageNote = forwardImages.length > 0
+                ? `\n（被引用的合并转发包含 ${forwardImages.length} 张图片，已作为图片附件一并提供，可直接查看）`
+                : '';
+              const tempMessage = `[${e.sender?.nickname}]引用了[被引用消息:${isBotUser(reply.user_id, e) ? '你' : reply.sender?.nickname},id:${reply.user_id},seq:${reply.message_id}]转发的一段合并转发:\n${expanded.text}${imageNote}\n`;
+              returnMessage += tempMessage;
+              originalMessages.push({
+                type: 'text',
+                content: tempMessage
+              });
+            }
+          }
         }
       }
 
@@ -4167,19 +4294,8 @@ export class crystelfAI extends plugin {
     try {
       if (actionableMessages.length > 0) {
         logger.info(`[Cooldown] 群 ${groupId} 处理冷却期间收集的后续消息`);
-        const latestMessage = actionableMessages[actionableMessages.length - 1];
-        if (latestMessage?.event) {
-          const mergedContent = actionableMessages.map(m => m.content).join('\n');
-          const restoredEvent = restoreEventFromSnapshot({
-            ...latestMessage.event,
-            msg: mergedContent,
-            message: [
-              {
-                type: 'text',
-                text: mergedContent,
-              },
-            ],
-          });
+        const restoredEvent = buildMergedQueueEvent(actionableMessages, { preferLatest: true });
+        if (restoredEvent) {
           await this.processChat(restoredEvent, {
             ...(await ConfigControl.get('ai')),
           }, { skipPlanner: true, triggerReason: '[冷却结束处理消息] ', decisionSource: 'cooldown_replay' });
@@ -4378,19 +4494,8 @@ export class crystelfAI extends plugin {
     this.processingSet.add(groupSessionId);
 
     try {
-      const firstMsg = messages[0];
-      if (firstMsg?.event) {
-        const mergedContent = messages.map(m => m.content).join('\n');
-        const restoredEvent = restoreEventFromSnapshot({
-          ...firstMsg.event,
-          msg: mergedContent,
-          message: [
-            {
-              type: 'text',
-              text: mergedContent,
-            },
-          ],
-        });
+      const restoredEvent = buildMergedQueueEvent(messages, { preferLatest: false });
+      if (restoredEvent) {
         await this.processChat(restoredEvent, config, { skipPlanner: true, triggerReason: '[批量处理延迟消息] ', decisionSource: 'delayed_batch' });
       }
     } catch (err) {

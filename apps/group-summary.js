@@ -14,11 +14,12 @@ import {
   markDailyGroupSummaryRun,
   normalizeDailyGroupSummaryConfig,
   readDailyGroupSummaryMessages,
-  recordDailyGroupSummaryMessage,
+  recordDailyGroupSummaryMessageAsync,
   releaseDailyGroupSummaryRunLock,
 } from '../lib/groupSummary/dailyGroupSummaryStore.js';
 import { renderDailyGroupSummaryImage } from '../lib/groupSummary/dailyGroupSummaryImageRenderer.js';
 import { resolveBotIdentity } from '../lib/system/botIdentity.js';
+import { expandForwardSegmentText, isForwardSegment } from '../lib/ai/forwardMessage.js';
 
 const logger = globalThis.logger || {
   info: (...args) => console.log(...args),
@@ -118,31 +119,51 @@ function trimMessageText(value = '', maxLength = 220) {
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 }
 
-function extractHistoryMessageText(message = [], config = {}) {
+async function extractHistoryMessageText(message = [], config = {}, e = null, forwardBudget = null, parentMessageId = null) {
   const cfg = normalizeDailyGroupSummaryConfig(config);
-  const text = (Array.isArray(message) ? message : [])
-    .map((item) => {
-      if (item?.type === 'text') return String(item.text || '');
-      if (item?.type === 'at') return `@${item.qq || ''}`;
-      if (item?.type === 'image') return '[图片]';
-      if (item?.type === 'record') return '[语音]';
-      if (item?.type === 'video') return '[视频]';
-      return '';
-    })
-    .join('')
-    .trim();
-  const normalized = trimMessageText(text, cfg.maxMessageChars);
+  const chunks = [];
+  let plainRaw = '';
+  let forwardChars = 0;
+  for (const item of Array.isArray(message) ? message : []) {
+    if (!item || typeof item !== 'object') continue;
+    if (item.type === 'text') { const v = String(item.text || ''); chunks.push(v); plainRaw += v; }
+    else if (item.type === 'at') { const v = `@${item.qq || ''}`; chunks.push(v); plainRaw += v; }
+    else if (item.type === 'image') { chunks.push('[图片]'); plainRaw += '[图片]'; }
+    else if (item.type === 'record') { chunks.push('[语音]'); plainRaw += '[语音]'; }
+    else if (item.type === 'video') { chunks.push('[视频]'); plainRaw += '[视频]'; }
+    else if (isForwardSegment(item)) {
+      const forwardText = await expandForwardSegmentText(e || {}, item, {
+        maxNodes: 12,
+        maxNodeChars: 100,
+        maxTotalChars: 800,
+        budget: forwardBudget || undefined,
+        parentMessageId: parentMessageId ?? undefined,
+      });
+      forwardChars += forwardText.length;
+      chunks.push(`\n${forwardText}\n`);
+    }
+  }
+  const text = chunks.join('').trim();
+  // 合并转发块保留自身字数上限，不挤占普通单条消息的 maxMessageChars 额度
+  const normalized = trimMessageText(text, cfg.maxMessageChars + Math.min(1500, forwardChars));
   if (!normalized) return '';
-  if (!cfg.includeCommands && /^(#|＃|\/)/.test(normalized.trim())) return '';
+  const plainText = trimMessageText(plainRaw, cfg.maxMessageChars);
+  if (!cfg.includeCommands && /^(#|＃|\/)/.test(plainText.trim())) return '';
   return normalized;
 }
 
-function normalizeHistoryMessageForSummary(item = {}, context = {}) {
+async function normalizeHistoryMessageForSummary(item = {}, context = {}) {
   const userId = String(item.user_id ?? item.userId ?? item.sender?.user_id ?? '').trim();
   const selfId = String(context.selfId || '').trim();
   if (!userId || (selfId && userId === selfId)) return null;
 
-  const text = extractHistoryMessageText(item.message, context.config || {});
+  const text = await extractHistoryMessageText(
+    item.message,
+    context.config || {},
+    context.e || null,
+    context.forwardBudget || null,
+    item.message_id ?? item.messageId ?? null
+  );
   if (!text) return null;
 
   const timeNumber = Number(item.time || item.timestamp || 0);
@@ -168,13 +189,18 @@ async function fetchRecentGroupSummaryMessages(e = {}, config = {}) {
   const history = await e.group.getChatHistory(e.message_id || 0, limit);
   const groupId = normalizeGroupId(e.group_id);
   const groupName = e.group?.info?.group_name || e.group_name || '';
-  return (Array.isArray(history) ? history : [])
+  // 合并转发展开预算：每份总结最多主动拉取 3 条合并转发，避免群内连续转发导致大量协议调用
+  const forwardBudget = { remaining: 3 };
+  const normalized = await Promise.all((Array.isArray(history) ? history : [])
     .map(item => normalizeHistoryMessageForSummary(item, {
       groupId,
       groupName,
       selfId: e.self_id || e.bot?.uin,
       config: cfg,
-    }))
+      e,
+      forwardBudget,
+    })));
+  return normalized
     .filter(Boolean)
     .sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime())
     .slice(-cfg.maxMessages);
@@ -387,7 +413,10 @@ export class dailyGroupSummary extends plugin {
       const aiConfig = ConfigControl.get('ai') || {};
       const groupId = e?.group_id;
       if (!isGroupDailySummaryEnabled(groupId, mainConfig, aiConfig)) return false;
-      recordDailyGroupSummaryMessage(e, aiConfig.dailyGroupSummary || {});
+      const recorded = recordDailyGroupSummaryMessageAsync(e, aiConfig.dailyGroupSummary || {});
+      if (recorded && typeof recorded.catch === 'function') {
+        recorded.catch(error => logger.warn(`[daily-group-summary] 记录群消息失败: ${error.message}`));
+      }
     } catch (error) {
       logger.warn(`[daily-group-summary] 记录群消息失败: ${error.message}`);
     }

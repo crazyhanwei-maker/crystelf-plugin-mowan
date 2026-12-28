@@ -383,7 +383,7 @@ test('Guoba 重置配置 setMultiple 失败时不留部分默认文件', async (
   assert.equal(directWrites, 0);
 });
 
-test('状态健康项要求图片监控主开关与自身开关同时开启', async () => {
+test('状态健康项：图片监控主开关/自身开关关闭或缺失归为未启用（idle，不算异常）', async () => {
   const { buildHealthItems } = await import('../apps/status.js');
   const baseConfigs = {
     ai: { apiKey: 'synthetic-key', baseApi: 'https://ai.example.test/v1', modelType: 'model-a' },
@@ -397,20 +397,27 @@ test('状态健康项要求图片监控主开关与自身开关同时开启', as
   const findMonitor = (configs) => buildHealthItems(configs).find((item) => item.label === '图片监控');
 
   const mainOff = findMonitor({ ...baseConfigs, config: { imageMonitor: false } });
-  assert.equal(mainOff.tone, 'warn');
+  assert.equal(mainOff.tone, 'idle');
 
   const missingMain = findMonitor({ ...baseConfigs, config: {} });
-  assert.equal(missingMain.tone, 'warn');
+  assert.equal(missingMain.tone, 'idle');
 
   const selfOff = findMonitor({
     ...baseConfigs,
     config: { imageMonitor: true },
     imageMonitor: { ...baseConfigs.imageMonitor, enabled: false },
   });
-  assert.equal(selfOff.tone, 'warn');
+  assert.equal(selfOff.tone, 'idle');
 
   const bothOn = findMonitor({ ...baseConfigs, config: { imageMonitor: true } });
   assert.equal(bothOn.tone, 'success');
+
+  // 两个开关都打开但配置不完整时才是真正的异常
+  const incomplete = findMonitor({
+    config: { imageMonitor: true },
+    imageMonitor: { enabled: true },
+  });
+  assert.equal(incomplete.tone, 'warn');
 });
 
 test('图片监控 ignore 展示为记录，warn 展示为告警', () => {

@@ -221,6 +221,7 @@ function getFeatureEntries(allConfigs = {}) {
 }
 
 function buildHealthItems(allConfigs = {}) {
+  const appConfig = allConfigs.config || {};
   const aiConfig = allConfigs.ai || {};
   const imageConfig = aiConfig.imageConfig || {};
   const coreConfig = allConfigs.coreConfig || {};
@@ -230,13 +231,15 @@ function buildHealthItems(allConfigs = {}) {
 
   const chatModel = aiConfig.modelType || aiConfig.model || aiConfig.workingModel;
   const aiReady = Boolean(aiConfig.apiKey && aiConfig.baseApi && chatModel);
+  const aiEnabled = appConfig.ai !== false;
+  const imageEnabled = imageConfig.enabled !== false;
   const imageMode = String(imageConfig.imageMode || 'openai');
-  const imageReady = imageConfig.enabled === false
-    ? false
-    : imageMode === 'jimeng'
+  const imageReady = imageEnabled
+    && (imageMode === 'jimeng'
       ? Boolean(imageConfig.jimengApiUrl)
-      : Boolean((imageConfig.apiKey || aiConfig.apiKey) && (imageConfig.baseApi || aiConfig.baseApi) && imageConfig.model);
-  const ttsReady = ttsConfig.enabled !== false && Boolean(ttsConfig.apiUrl);
+      : Boolean((imageConfig.apiKey || aiConfig.apiKey) && (imageConfig.baseApi || aiConfig.baseApi) && imageConfig.model));
+  const ttsEnabled = ttsConfig.enabled !== false;
+  const ttsReady = Boolean(ttsConfig.apiUrl);
   const searchEnabled = searchConfig.enabled === true;
   const deepSeekSearch = String(searchConfig.apiMode || '').trim().toLowerCase() === 'deepseek';
   const searchConfigured = deepSeekSearch
@@ -244,40 +247,46 @@ function buildHealthItems(allConfigs = {}) {
     : Boolean(String(searchConfig.apiUrl || '').trim()
       || buildSearchFallbackConfig(searchConfig, 'search')
       || searchConfig.openReach?.enabled === true);
-  const searchReady = searchEnabled && searchConfigured;
+  const searchReady = searchConfigured;
+  const monitorEnabled = monitor.mainEnabled && monitor.monitorEnabled;
+  const consoleEnabled = appConfig.webConsole !== false;
 
+  // tone 三态：success=正常，idle=用户主动关闭/未启用（灰，不算故障），warn=已开启但配置不完整或异常
   return [
     {
       label: 'AI 接口',
-      tone: aiReady ? 'success' : 'warn',
-      detail: aiReady ? `主对话 ${chatModel}` : '未完整配置',
+      tone: !aiEnabled ? 'idle' : aiReady ? 'success' : 'warn',
+      detail: !aiEnabled ? 'AI 功能已关闭' : aiReady ? String(chatModel) : '未完整配置',
     },
     {
       label: '图片生成',
-      tone: imageReady ? 'success' : 'warn',
-      detail: imageReady ? `${imageMode} · ${imageConfig.model || '跟随配置'}` : '未启用或未完整配置',
+      tone: !imageEnabled ? 'idle' : imageReady ? 'success' : 'warn',
+      tag: imageMode,
+      detail: !imageEnabled ? '已关闭' : imageReady ? String(imageConfig.model || '跟随配置') : '未完整配置',
     },
     {
       label: 'TTS 语音',
-      tone: ttsReady ? 'success' : 'warn',
-      detail: ttsReady ? '配置可用' : '未启用或未配置',
+      tone: !ttsEnabled ? 'idle' : ttsReady ? 'success' : 'warn',
+      detail: !ttsEnabled ? '未启用' : ttsReady ? '配置可用' : '已启用但未配置接口地址',
     },
     {
       label: '搜索/Skill',
-      tone: searchReady ? 'success' : 'warn',
-      detail: searchReady ? '搜索工具配置可用' : '搜索工具未配置',
+      tone: searchEnabled ? (searchReady ? 'success' : 'warn') : 'idle',
+      detail: !searchEnabled ? '未启用' : searchReady ? '搜索工具配置可用' : '已启用但未配置搜索接口',
     },
     {
       label: '图片监控',
-      tone: monitor.ready ? 'success' : 'warn',
-      detail: monitor.ready
-        ? `${monitor.providerRole === 'fallback' ? '备用模型 ' : ''}${monitor.model} 已配置`
-        : (!monitor.mainEnabled || !monitor.monitorEnabled ? '未启用' : '未完整配置'),
+      tone: !monitorEnabled ? 'idle' : monitor.ready ? 'success' : 'warn',
+      detail: !monitorEnabled
+        ? '未启用'
+        : monitor.ready
+          ? `${monitor.providerRole === 'fallback' ? '备用模型 ' : ''}${monitor.model} 已配置`
+          : '未完整配置',
     },
     {
       label: '控制台',
-      tone: getWebConsoleText() === '已启用' ? 'success' : 'warn',
-      detail: getWebConsoleText(),
+      tone: consoleEnabled ? 'success' : 'idle',
+      detail: consoleEnabled ? '已启用' : '已关闭',
     },
   ];
 }
@@ -297,13 +306,14 @@ function buildAlerts({ memoryPercent, heapPercent, usage, imageUsage, health, di
   if (Number.isFinite(stealPercent) && stealPercent >= 25) alerts.push({ tone: 'warn', label: '宿主', text: `CPU 被宿主抢占 ${stealPercent}%，整机性能受损严重` });
   else if (Number.isFinite(stealPercent) && stealPercent >= 10) alerts.push({ tone: 'warn', label: '宿主', text: `CPU 被宿主抢占 ${stealPercent}%，机器整体偏慢` });
   for (const disk of disks) {
-    if (disk.percent >= 90) alerts.push({ tone: 'warn', label: '磁盘', text: `磁盘 ${disk.mount} 使用率 ${disk.percent}%（${disk.usedText} / ${disk.totalText}）` });
+    if (disk.percent >= 85) alerts.push({ tone: 'warn', label: '磁盘', text: `磁盘 ${disk.mount} 使用率 ${disk.percent}%（${disk.usedText} / ${disk.totalText}）` });
   }
   if (heapPercent >= 85) alerts.push({ tone: 'warn', label: 'Heap', text: `进程 Heap 使用率 ${heapPercent.toFixed(1)}%` });
   if (requestCount > 0 && errorCount / requestCount >= 0.2) alerts.push({ tone: 'warn', label: 'AI', text: `今日 AI 错误率 ${((errorCount / requestCount) * 100).toFixed(1)}%` });
   if (imageRequests > 0 && imageErrors / imageRequests >= 0.2) alerts.push({ tone: 'warn', label: '生图', text: `今日生图错误率 ${((imageErrors / imageRequests) * 100).toFixed(1)}%` });
 
-  const unhealthy = health.filter(item => item.tone !== 'success');
+  // 仅“已开启但配置异常”计入接口告警；用户主动关闭/未启用的项（idle）不算故障
+  const unhealthy = health.filter(item => item.tone !== 'success' && item.tone !== 'idle');
   if (unhealthy.length > 0) {
     alerts.push({ tone: 'warn', label: '接口', text: `${unhealthy.slice(0, 2).map(item => item.label).join('、')} 需要检查` });
   }
@@ -497,6 +507,7 @@ async function collectDiskIo() {
 
 async function buildStatusData(e = {}) {
   const allConfigs = ConfigControl.get() || {};
+  const aiConfig = allConfigs.ai || {};
   const memory = process.memoryUsage();
   const totalMemory = os.totalmem();
   const freeMemory = os.freemem();
@@ -525,9 +536,18 @@ async function buildStatusData(e = {}) {
   const network = collectNetworkTraffic(allConfigs);
   const diskIo = await collectDiskIo();
 
+  const healthWarnCount = health.filter(item => item.tone !== 'success' && item.tone !== 'idle').length;
+  const alerts = buildAlerts({ memoryPercent, heapPercent, usage, imageUsage, health, disks, swap, diskIo });
+  const alertWarnCount = alerts.filter(item => item.tone !== 'success' && item.tone !== 'green').length;
+  const statusWarn = healthWarnCount > 0 || alertWarnCount > 0;
+  const tzOffsetMinutes = Number(allConfigs?.config?.timezoneOffset ?? 480);
+  const timezoneLabel = Number.isFinite(tzOffsetMinutes)
+    ? `UTC${tzOffsetMinutes >= 0 ? '+' : '-'}${(Math.abs(tzOffsetMinutes) / 60).toFixed(Math.abs(tzOffsetMinutes) % 60 ? 1 : 0)}`
+    : '系统默认';
+
   const data = {
-    statusText: health.some(item => item.tone !== 'success') ? '需要检查' : '运行正常',
-    statusTone: health.some(item => item.tone !== 'success') ? 'warn' : 'success',
+    statusText: statusWarn ? '需要检查' : '运行正常',
+    statusTone: statusWarn ? 'warn' : 'success',
     generatedAt: new Date().toLocaleString('zh-CN', { hour12: false }),
     resources: {
       cpuPercent,
@@ -544,9 +564,19 @@ async function buildStatusData(e = {}) {
       memoryPercent,
       heapPercent,
       loadAvg,
+      loadOne: Number(os.loadavg()[0] || 0),
+      cpuCount: Math.max(1, os.cpus?.()?.length || 1),
       uptimeMs,
       disks,
     },
+    runtimeParams: [
+      ['启动时刻', new Date(Date.now() - process.uptime() * 1000).toLocaleString('zh-CN', { hour12: false })],
+      ['统计时区', timezoneLabel],
+      ['AI 协议', String(aiConfig.apiProtocol || 'openai')],
+      ['思考等级', String(aiConfig.reasoningEffort || 'auto')],
+      ['多模态', aiConfig.multimodalEnabled === false ? '已关闭' : '已开启'],
+      ['计费估算', pricing.enabled === false ? '未启用' : `已启用 (${pricing.currencySymbol || '$'})`],
+    ],
     metrics: [
       {
         label: '物理内存',
@@ -594,6 +624,8 @@ async function buildStatusData(e = {}) {
     },
     imageUsage: {
       requestCount: Number(imageUsage.request_count || 0),
+      successCount: Number(imageUsage.success_count || 0),
+      errorCount: Number(imageUsage.error_count || 0),
       requestCountText: formatNumber(imageUsage.request_count),
       successCountText: formatNumber(imageUsage.success_count),
       errorCountText: formatNumber(imageUsage.error_count),
@@ -624,7 +656,7 @@ async function buildStatusData(e = {}) {
     features: getFeatureEntries(allConfigs),
   };
 
-  data.alerts = buildAlerts({ memoryPercent, heapPercent, usage, imageUsage, health, disks, swap, diskIo });
+  data.alerts = alerts;
   data.summaryLines = [
     `插件：${Version.name} v${Version.ver}`,
     `Bot：${botId}`,
@@ -645,7 +677,7 @@ async function buildStatusData(e = {}) {
     pricing.enabled === false ? 'AI成本：未启用估算' : `AI成本：${formatMoney(usage.total_cost, pricing.currencySymbol)}（预估）`,
     `生图统计：今日 ${formatNumber(imageUsage.request_count)} 次 / 成功 ${formatNumber(imageUsage.success_count)} / 失败 ${formatNumber(imageUsage.error_count)}`,
     latest ? `最近AI：${formatSceneLabel(latest.scene)} / ${latest.stage === 'success' ? '成功' : '失败'} / ${latest.model || '未知模型'}` : '最近AI：暂无记录',
-    `接口健康：${health.map(item => `${item.label}:${item.tone === 'success' ? '正常' : '检查'}`).join(' / ')}`,
+    `接口健康：${health.map(item => `${item.label}:${item.tone === 'success' ? '正常' : item.tone === 'idle' ? '未启用' : '检查'}`).join(' / ')}`,
     `告警：${data.alerts.map(item => item.text).join('；')}`,
     `控制台：${getWebConsoleText()}`,
     `功能：${getFeatureEntries(allConfigs).map(([name, enabled]) => `${name}:${enabled ? '开' : '关'}`).join(' / ')}`,
