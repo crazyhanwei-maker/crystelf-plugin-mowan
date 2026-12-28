@@ -51,7 +51,6 @@
       <aside class="agent-session-sidebar" aria-label="Agent 会话列表">
         <div class="agent-sidebar-head">
           <div>
-            <span class="agent-eyebrow">WORKSPACE</span>
             <strong>会话</strong>
           </div>
           <div class="agent-sidebar-head-actions">
@@ -63,11 +62,21 @@
           <button id="agent-new-project-btn" type="button" class="agent-quiet-btn agent-new-project-btn" title="新建项目" aria-label="新建项目"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 11v6"/><path d="M9 14h6"/></svg><span>新建项目</span></button>
         </div>
         <div class="agent-session-tools">
-          <input id="agent-session-search" type="search" maxlength="200" placeholder="搜索会话或消息内容" aria-label="搜索会话或消息内容" />
-          <label><input id="agent-session-archived" type="checkbox" /> 已归档</label>
-          <label class="agent-session-filter"><select id="agent-session-provider" aria-label="按 Agent 筛选会话"><option value="">全部 Agent</option><option value="opencode">OpenCode</option><option value="zcode">ZCode</option></select></label>
-          <label class="agent-session-filter"><select id="agent-session-workspace-filter" aria-label="按工作目录筛选会话"><option value="">全部目录</option></select></label>
-          <button id="agent-session-import" type="button" class="agent-mini-btn">导入</button>
+          <div class="agent-session-search-row">
+            <input id="agent-session-search" type="search" maxlength="200" placeholder="搜索会话或消息内容" aria-label="搜索会话或消息内容" />
+            <div class="agent-session-filter-anchor">
+              <button id="agent-session-filter-toggle" type="button" class="agent-session-filter-toggle" title="筛选会话（归档 / Agent / 目录）" aria-label="筛选会话" aria-expanded="false" aria-controls="agent-session-filter-pop">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v5l-4 2v-7L4 5Z"/></svg>
+                <span id="agent-session-filter-count" class="agent-session-filter-count hidden">0</span>
+              </button>
+              <div id="agent-session-filter-pop" class="agent-session-filter-pop hidden" role="group" aria-label="会话筛选条件">
+                <label class="agent-session-filter-archived"><input id="agent-session-archived" type="checkbox" /> <span>显示已归档会话</span></label>
+                <label class="agent-session-filter"><span class="agent-session-filter-label">Agent</span><select id="agent-session-provider" aria-label="按 Agent 筛选会话"><option value="">全部 Agent</option><option value="opencode">OpenCode</option><option value="zcode">ZCode</option></select></label>
+                <label class="agent-session-filter"><span class="agent-session-filter-label">目录</span><select id="agent-session-workspace-filter" aria-label="按工作目录筛选会话"><option value="">全部目录</option></select></label>
+                <div class="agent-session-filter-foot"><button id="agent-session-import" type="button" class="agent-mini-btn">导入会话 JSON</button></div>
+              </div>
+            </div>
+          </div>
           <input id="agent-session-import-input" type="file" accept="application/json,.json" hidden />
         </div>
         <div id="agent-batch-bar" class="agent-batch-bar hidden">
@@ -123,12 +132,12 @@
           </div>
           <div class="agent-chat-actions">
             <span id="agent-chat-status-badge" class="agent-state-badge tone-neutral" role="status" aria-live="polite">未开始</span>
-            <button id="agent-actions-toggle" type="button" class="agent-quiet-btn agent-actions-toggle" title="更多操作" aria-label="更多操作" aria-controls="agent-task-actions" aria-expanded="false">⋮</button>
-            <div id="agent-task-actions" class="agent-task-actions" role="group" aria-label="会话操作">
-              <button id="agent-content-search-toggle" type="button" class="agent-quiet-btn" title="搜索会话内容（当前会话消息）" aria-label="搜索会话内容" aria-expanded="false">搜索</button>
+            <button id="agent-content-search-toggle" type="button" class="agent-quiet-btn agent-header-btn" title="搜索会话内容（当前会话消息）" aria-label="搜索会话内容" aria-expanded="false">搜索</button>
+            <button id="agent-zcode-session-btn" type="button" class="agent-quiet-btn agent-header-btn hidden" title="ZCode 会话控制：目标 / 检查点 / 分叉 / 模式与模型">会话控制</button>
+            <button id="agent-actions-toggle" type="button" class="agent-quiet-btn agent-actions-toggle" title="更多操作" aria-label="更多操作" aria-controls="agent-task-actions" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+            <div id="agent-task-actions" class="agent-task-actions" role="group" aria-label="更多会话操作">
               <button id="agent-resume-btn" type="button" class="agent-quiet-btn hidden">继续任务</button>
               <label id="agent-task-priority-wrap" class="agent-task-priority hidden"><span>优先级</span><select id="agent-task-priority" aria-label="排队优先级"><option value="high">高</option><option value="normal">普通</option><option value="low">低</option></select></label>
-              <button id="agent-zcode-session-btn" type="button" class="agent-quiet-btn hidden" title="ZCode 会话控制：目标 / 检查点 / 分叉 / 模式与模型">会话控制</button>
               <button id="agent-retry-btn" type="button" class="agent-quiet-btn hidden">重试</button>
               <button id="agent-undo-btn" type="button" class="agent-quiet-btn hidden" title="把本任务改动的文件恢复为任务开始时的内容（agent 新建的文件会被删除）">回滚改动</button>
               <button id="agent-history-load-btn" type="button" class="agent-quiet-btn hidden">加载完整历史</button>
@@ -157,6 +166,57 @@
         </div>
 
         <form id="agent-composer-form" class="agent-composer" autocomplete="off">
+          <div id="agent-draft-workspace-bar" class="agent-draft-workspace-bar hidden">
+            <div class="agent-draft-ws-controls">
+              <div class="agent-draft-anchor">
+                <button id="agent-draft-ws-btn" type="button" class="agent-draft-ws-pill" title="选择执行目录" aria-haspopup="menu" aria-expanded="false">
+                  <svg class="agent-draft-ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5Z"/></svg>
+                  <span id="agent-draft-ws-label">选择目录</span>
+                  <svg class="agent-draft-ws-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div id="agent-draft-ws-menu" class="agent-draft-menu agent-draft-ws-menu hidden" role="menu" aria-label="执行目录列表">
+                  <div class="agent-draft-menu-head">选择执行目录</div>
+                  <div id="agent-draft-ws-list" class="agent-draft-menu-list"></div>
+                  <div class="agent-draft-menu-sep" role="separator"></div>
+                  <button type="button" class="agent-draft-menu-action" data-draft-ws-action="browse">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5Z"/></svg>
+                    <span>浏览文件夹…</span>
+                  </button>
+                  <button type="button" class="agent-draft-menu-action" data-draft-ws-action="manual">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    <span>手动输入路径…</span>
+                  </button>
+                  <div id="agent-draft-ws-manual-row" class="agent-draft-manual-row hidden">
+                    <input id="agent-draft-ws-manual-input" type="text" maxlength="400" placeholder="D:/projects/my-app" aria-label="自定义执行目录绝对路径" />
+                    <button id="agent-draft-ws-manual-add" type="button" class="agent-mini-btn">添加</button>
+                  </div>
+                </div>
+              </div>
+              <div id="agent-draft-branch-anchor" class="agent-draft-anchor hidden">
+                <button id="agent-draft-branch-btn" type="button" class="agent-draft-ws-pill agent-draft-branch-pill" title="Git 分支（点击切换）" aria-haspopup="menu" aria-expanded="false">
+                  <svg class="agent-draft-ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M6 8.5v7"/><path d="M18 8.5c0 4.5-12 2-12 7"/></svg>
+                  <span id="agent-draft-branch-label">main</span>
+                  <svg class="agent-draft-ws-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div id="agent-draft-branch-menu" class="agent-draft-menu agent-draft-branch-menu hidden" role="menu" aria-label="Git 分支列表">
+                  <div class="agent-draft-menu-head">Git 分支</div>
+                  <div id="agent-draft-branch-list" class="agent-draft-menu-list"></div>
+                  <div class="agent-draft-menu-sep" role="separator"></div>
+                  <div class="agent-draft-manual-row agent-draft-branch-new-row">
+                    <input id="agent-draft-branch-new-input" type="text" maxlength="200" placeholder="新建分支名称" aria-label="新建 Git 分支名称" />
+                    <button id="agent-draft-branch-new-btn" type="button" class="agent-mini-btn">新建</button>
+                  </div>
+                </div>
+              </div>
+              <button id="agent-draft-browse-btn" type="button" class="agent-draft-ws-plus" title="浏览并添加执行目录" aria-label="浏览并添加执行目录">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </button>
+            </div>
+            <label id="agent-draft-worktree-label" class="agent-draft-worktree" title="为本次会话创建独立 Git Worktree 隔离目录（不影响当前工作区）">
+              <input id="agent-draft-worktree-check" type="checkbox" />
+              <span>worktree</span>
+            </label>
+          </div>
           <section id="agent-thinking-bar" class="agent-thinking-bar hidden" title="点击展开或收起思考过程">
             <div class="agent-thinking-head">
               <span class="agent-thinking-spinner" aria-hidden="true"></span>
@@ -334,7 +394,7 @@
                   <small id="agent-context-usage-note" class="agent-context-empty">完成一轮对话后显示当前会话用量。</small>
                 </section>
               </details>
-              <span class="agent-model-anchor"><button id="agent-model-btn" type="button" class="agent-icon-btn agent-model-btn" title="选择模型" aria-label="选择模型" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></button>
+              <span class="agent-model-anchor"><button id="agent-model-btn" type="button" class="agent-model-btn" title="选择模型" aria-label="选择模型" aria-expanded="false"><svg class="agent-model-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span id="agent-model-btn-label" class="agent-model-btn-label">默认模型</span><svg class="agent-model-btn-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
               <section id="agent-model-menu" class="agent-model-menu hidden" aria-label="模型选择">
                 <button id="agent-model-menu-provider-row" type="button" class="agent-model-menu-provider-row" aria-label="切换供应商">
                   <span class="agent-model-menu-provider-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>
@@ -376,6 +436,24 @@
             </div>
           </div>
         </form>
+        <div id="agent-draft-suggestions" class="agent-draft-suggestions hidden" aria-label="快捷任务建议">
+          <button type="button" class="agent-draft-suggestion" data-draft-suggestion="summary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span>周报总结</span>
+          </button>
+          <button type="button" class="agent-draft-suggestion" data-draft-suggestion="fix">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v3.5L4.8 16a2.5 2.5 0 0 0 2.2 3.7h10a2.5 2.5 0 0 0 2.2-3.7L14 6.5V3"/><path d="M7.5 14h9"/></svg>
+            <span>报错修复</span>
+          </button>
+          <button type="button" class="agent-draft-suggestion" data-draft-suggestion="review">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>代码审查</span>
+          </button>
+          <button type="button" class="agent-draft-suggestion" data-draft-suggestion="feature">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+            <span>实现功能</span>
+          </button>
+        </div>
       </main>
 
       <aside id="agent-context-sidebar" class="agent-context-sidebar" aria-label="Agent 上下文">
@@ -484,7 +562,7 @@
               <strong id="agent-zcode-session-title">会话控制</strong>
               <span id="agent-zcode-session-subtitle">目标、检查点与运行模式，修改后下一轮生效。</span>
             </div>
-            <button id="agent-zcode-session-close" type="button" class="agent-icon-btn" aria-label="关闭">✕</button>
+            <button id="agent-zcode-session-close" type="button" class="agent-icon-btn" aria-label="关闭" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           </header>
           <div class="agent-settings-body agent-zcode-session-body">
             <section class="agent-zcode-session-section">
@@ -507,7 +585,7 @@
                 <strong>工作区检查点</strong>
                 <span class="agent-zcode-session-head-actions">
                   <span class="agent-zcode-session-tag" id="agent-zcode-checkpoint-count">0 个</span>
-                  <button id="agent-zcode-session-refresh" type="button" class="agent-mini-btn" title="从 ZCode 会话库刷新目标、检查点与累计用量">刷新</button>
+                  <button id="agent-zcode-session-refresh" type="button" class="agent-mini-btn" title="从 ZCode 会话库刷新目标、检查点与累计用量"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span class="agent-btn-label">刷新</span></button>
                 </span>
               </div>
               <label class="agent-compact-field"><span>目标检查点</span>
@@ -645,13 +723,21 @@
           <strong id="agent-settings-title">工作台设置</strong>
           <span>管理运行权限与 Agent 能力。</span>
         </div>
-        <button id="agent-settings-close" type="button" class="agent-icon-btn" title="关闭设置" aria-label="关闭设置">×</button>
+        <button id="agent-settings-close" type="button" class="agent-icon-btn" title="关闭设置" aria-label="关闭设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </header>
+      <nav class="agent-pref-nav" data-pref-nav aria-label="设置分区快速跳转">
+        <button type="button" class="is-active" data-pref-target="agent-pref-run">运行与权限</button>
+        <button type="button" data-pref-target="agent-pref-zcode">ZCode 能力</button>
+        <button type="button" data-pref-target="agent-pref-compact">上下文管理</button>
+        <button type="button" data-pref-target="agent-pref-notify">外部通知</button>
+        <button type="button" data-pref-target="agent-pref-desktop">桌面提醒</button>
+        <button type="button" data-pref-target="agent-pref-opencode">OpenCode 配置</button>
+      </nav>
       <div class="agent-settings-body">
         <div class="agent-settings-grid">
-          <section class="agent-settings-group">
+          <section id="agent-pref-run" class="agent-settings-group agent-pref-card" data-pref-section="agent-pref-run">
             <div class="agent-settings-group-head"><strong>运行与权限</strong><span>控制 Agent 可以执行的操作范围</span></div>
-            <div class="agent-settings-stack">
+            <div class="agent-pref-check-grid">
               <label class="agent-setting-check"><input id="agent-enabled" type="checkbox" /><span><strong>启用 Agent 工作台</strong><small>允许创建新任务</small></span></label>
               <label class="agent-setting-check agent-write-master"><input id="agent-write-enabled" type="checkbox" /><span><strong>允许实际修改文件</strong><small>每个会话首次写入确认一次</small></span></label>
               <label class="agent-setting-check agent-privilege-check"><input id="agent-allow-network" type="checkbox" /><span><strong>允许联网</strong><small>允许网页读取和搜索工具，终端命令仍禁用</small></span></label>
@@ -660,82 +746,95 @@
               <label class="agent-setting-check"><input id="agent-provider-opencode" type="checkbox" /><span><strong>允许 OpenCode</strong><small>启用内置 OpenCode Agent</small></span></label>
               <label class="agent-setting-check"><input id="agent-provider-zcode" type="checkbox" /><span><strong>允许 ZCode</strong><small>启用内置 ZCode Agent（一次性子进程，默认关闭）</small><small id="agent-zcode-status" class="hidden"></small></span></label>
               <label class="agent-setting-check"><input id="agent-output-images" type="checkbox" /><span><strong>允许回复中显示图片</strong><small>开启后直接加载模型回复里的图片链接：图片服务器能获取你的 IP 与访问时间，图片内容也不经过任何审核，请自行权衡风险后决定</small></span></label>
-              <label class="agent-setting-check agent-write-scope"><input id="agent-write-plugin" type="checkbox" /><span><strong>允许修改灵晶插件</strong></span></label>
-              <label class="agent-setting-check agent-write-scope"><input id="agent-write-plugins" type="checkbox" /><span><strong>允许修改 Bot 插件目录</strong></span></label>
-              <label class="agent-setting-check agent-write-scope"><input id="agent-write-yunzai" type="checkbox" /><span><strong>允许修改 Yunzai 根目录</strong></span></label>
-              <div id="agent-write-custom-list" class="hidden"></div>
+            </div>
+            <div class="agent-pref-scope-block">
+              <div class="agent-pref-mini-title">目录写入授权 <small>仅作用于上方「允许实际修改文件」开启后</small></div>
+              <div class="agent-pref-scope-grid">
+                <label class="agent-setting-check agent-write-scope"><input id="agent-write-plugin" type="checkbox" /><span><strong>允许修改灵晶插件</strong></span></label>
+                <label class="agent-setting-check agent-write-scope"><input id="agent-write-plugins" type="checkbox" /><span><strong>允许修改 Bot 插件目录</strong></span></label>
+                <label class="agent-setting-check agent-write-scope"><input id="agent-write-yunzai" type="checkbox" /><span><strong>允许修改 Yunzai 根目录</strong></span></label>
+                <div id="agent-write-custom-list" class="hidden"></div>
+              </div>
               <small id="agent-write-custom-note" class="agent-settings-note hidden">自定义工作区默认只读；勾选后才允许 Agent 实际修改其中的文件。</small>
-              <div class="agent-settings-inline-grid">
-                <label class="agent-compact-field"><span>默认 Agent</span><select id="agent-default-provider"><option value="opencode">OpenCode</option><option value="zcode">ZCode</option></select></label>
-                <label class="agent-compact-field"><span>最大并发</span><select id="agent-max-concurrent"><option value="1">1 个任务</option><option value="2">2 个任务</option></select></label>
-                <label class="agent-compact-field"><span>任务超时</span><select id="agent-timeout-ms"><option value="300000">5 分钟</option><option value="900000">15 分钟</option><option value="1800000">30 分钟</option><option value="3600000">60 分钟</option><option value="7200000">120 分钟</option></select></label>
-                <label class="agent-compact-field"><span>普通会话保留</span><select id="agent-max-stored-tasks"><option value="40">40 条</option><option value="100">100 条</option><option value="200">200 条</option><option value="500">500 条</option><option value="1000">1000 条</option></select></label>
-                <label class="agent-compact-field"><span>归档会话保留</span><select id="agent-max-archived-tasks"><option value="40">40 条</option><option value="100">100 条</option><option value="200">200 条</option><option value="500">500 条</option><option value="1000">1000 条</option></select></label>
-                <label class="agent-compact-field"><span>单任务 Token 预算</span><input id="agent-task-token-budget" type="number" min="0" max="100000000" step="1000" placeholder="0 = 不限制" title="按任务累计 Token 判断，超限自动停止" /></label>
-                <label class="agent-compact-field"><span>单任务费用预算</span><input id="agent-task-cost-budget" type="number" min="0" max="1000000" step="0.01" placeholder="0 = 不限制" title="按模型定价估算；需要配置模型单价后才生效" /></label>
-                <label class="agent-compact-field"><span>运行时上限</span><select id="agent-max-runtimes"><option value="1">1 个 OpenCode</option><option value="2">2 个 OpenCode</option><option value="3">3 个 OpenCode</option><option value="4">4 个 OpenCode</option></select></label>
-                <label class="agent-compact-field"><span>ZCode 运行时</span><select id="agent-zcode-runtime-mode"><option value="app-server">app-server 会话（权限/问答/停止）</option><option value="cli">CLI 兼容模式</option></select></label>
-                <label class="agent-compact-field"><span>ZCode 并发</span><select id="agent-zcode-max-concurrent"><option value="1">1 个任务</option><option value="2">2 个任务</option><option value="3">3 个任务</option></select></label>
-                <label class="agent-compact-field"><span>空闲回收</span><select id="agent-runtime-idle"><option value="60000">1 分钟</option><option value="120000">2 分钟</option><option value="300000">5 分钟</option><option value="600000">10 分钟</option></select></label>
-                <label class="agent-compact-field"><span>HTTP 代理（可选）</span><input id="agent-http-proxy" type="url" maxlength="300" placeholder="http://127.0.0.1:7890" title="仅注入 OpenCode / ZCode 运行时环境，用于模型与工具的网络请求" autocomplete="off" /></label>
-                <label class="agent-compact-field"><span>ZCode 会话缓存</span><button id="agent-zcode-cleanup-btn" type="button" class="agent-quiet-btn" title="删除全部 ZCode 会话状态目录；旧任务将无法继续追问">清理会话状态</button></label>
+            </div>
+            <div class="agent-settings-inline-grid">
+              <label class="agent-compact-field"><span>默认 Agent</span><select id="agent-default-provider"><option value="opencode">OpenCode</option><option value="zcode">ZCode</option></select></label>
+              <label class="agent-compact-field"><span>最大并发</span><select id="agent-max-concurrent"><option value="1">1 个任务</option><option value="2">2 个任务</option></select></label>
+              <label class="agent-compact-field"><span>任务超时</span><select id="agent-timeout-ms"><option value="300000">5 分钟</option><option value="900000">15 分钟</option><option value="1800000">30 分钟</option><option value="3600000">60 分钟</option><option value="7200000">120 分钟</option></select></label>
+              <label class="agent-compact-field"><span>普通会话保留</span><select id="agent-max-stored-tasks"><option value="40">40 条</option><option value="100">100 条</option><option value="200">200 条</option><option value="500">500 条</option><option value="1000">1000 条</option></select></label>
+              <label class="agent-compact-field"><span>归档会话保留</span><select id="agent-max-archived-tasks"><option value="40">40 条</option><option value="100">100 条</option><option value="200">200 条</option><option value="500">500 条</option><option value="1000">1000 条</option></select></label>
+              <label class="agent-compact-field"><span>单任务 Token 预算</span><input id="agent-task-token-budget" type="number" min="0" max="100000000" step="1000" placeholder="0 = 不限制" title="按任务累计 Token 判断，超限自动停止" /></label>
+              <label class="agent-compact-field"><span>单任务费用预算</span><input id="agent-task-cost-budget" type="number" min="0" max="1000000" step="0.01" placeholder="0 = 不限制" title="按模型定价估算；需要配置模型单价后才生效" /></label>
+              <label class="agent-compact-field"><span>运行时上限</span><select id="agent-max-runtimes"><option value="1">1 个 OpenCode</option><option value="2">2 个 OpenCode</option><option value="3">3 个 OpenCode</option><option value="4">4 个 OpenCode</option></select></label>
+              <label class="agent-compact-field"><span>ZCode 运行时</span><select id="agent-zcode-runtime-mode"><option value="app-server">app-server 会话（权限/问答/停止）</option><option value="cli">CLI 兼容模式</option></select></label>
+              <label class="agent-compact-field"><span>ZCode 并发</span><select id="agent-zcode-max-concurrent"><option value="1">1 个任务</option><option value="2">2 个任务</option><option value="3">3 个任务</option></select></label>
+              <label class="agent-compact-field"><span>空闲回收</span><select id="agent-runtime-idle"><option value="60000">1 分钟</option><option value="120000">2 分钟</option><option value="300000">5 分钟</option><option value="600000">10 分钟</option></select></label>
+              <label class="agent-compact-field"><span>HTTP 代理（可选）</span><input id="agent-http-proxy" type="url" maxlength="300" placeholder="http://127.0.0.1:7890" title="仅注入 OpenCode / ZCode 运行时环境，用于模型与工具的网络请求" autocomplete="off" /></label>
+              <label class="agent-compact-field agent-pref-action-field"><span>ZCode 会话缓存</span><button id="agent-zcode-cleanup-btn" type="button" class="agent-quiet-btn" title="删除全部 ZCode 会话状态目录；旧任务将无法继续追问">清理会话状态</button></label>
+            </div>
+            <small class="agent-settings-note">ZCode 状态目录用于多轮对话续接上下文；启动时会自动回收 7 天以上的孤儿目录，一般无需手动清理。手动清理后旧任务记录保留，但不能再续接追问。</small>
+          </section>
+
+          <section id="agent-pref-zcode" class="agent-settings-group agent-pref-card" data-pref-section="agent-pref-zcode">
+            <div class="agent-settings-group-head"><strong>ZCode 能力配置</strong><span>自定义指令与 MCP 服务器，对所有 ZCode 任务生效</span></div>
+            <label class="agent-compact-field"><span>自定义指令（用户级 AGENTS.md，所有 ZCode 任务可见）</span><textarea id="agent-zcode-instructions" rows="4" spellcheck="false" placeholder="例如：回复使用中文；遵循仓库现有代码风格；不要主动提交 git"></textarea></label>
+            <div class="agent-compact-field agent-zcode-mcp-field">
+              <span>MCP 服务器</span>
+              <div class="agent-zcode-mcp-summary">
+                <span id="agent-zcode-mcp-summary">未配置</span>
+                <button id="agent-zcode-mcp-manage" type="button" class="agent-mini-btn">添加</button>
               </div>
-              <small class="agent-settings-note">ZCode 状态目录用于多轮对话续接上下文；启动时会自动回收 7 天以上的孤儿目录，一般无需手动清理。手动清理后旧任务记录保留，但不能再续接追问。</small>
-              <div class="agent-settings-group-head"><strong>ZCode 能力配置</strong><span>自定义指令与 MCP 服务器，对所有 ZCode 任务生效</span></div>
-              <label class="agent-compact-field"><span>自定义指令（用户级 AGENTS.md，所有 ZCode 任务可见）</span><textarea id="agent-zcode-instructions" rows="4" spellcheck="false" placeholder="例如：回复使用中文；遵循仓库现有代码风格；不要主动提交 git"></textarea></label>
-              <div class="agent-compact-field agent-zcode-mcp-field">
-                <span>MCP 服务器</span>
-                <div class="agent-zcode-mcp-summary">
-                  <span id="agent-zcode-mcp-summary">未配置</span>
-                  <button id="agent-zcode-mcp-manage" type="button" class="agent-mini-btn">添加</button>
-                </div>
-                <textarea id="agent-zcode-mcp" class="hidden" spellcheck="false"></textarea>
-                <small class="agent-settings-note">任务启动时写入工作区 .mcp.json，任务结束自动清理；不会覆盖工作区已有的 .mcp.json。环境变量与请求头会落盘到该临时文件，请只填该 MCP 服务需要的凭据。</small>
+              <textarea id="agent-zcode-mcp" class="hidden" spellcheck="false"></textarea>
+              <small class="agent-settings-note">任务启动时写入工作区 .mcp.json，任务结束自动清理；不会覆盖工作区已有的 .mcp.json。环境变量与请求头会落盘到该临时文件，请只填该 MCP 服务需要的凭据。</small>
+            </div>
+            <label class="agent-setting-check"><input id="agent-zcode-enable-workflow" type="checkbox" /><span><strong>允许动态工作流</strong><small>启用 ZCode 的 --enable-workflow；工作流会启动子 Agent 并消耗更多 Token，仅对可信任务开启</small></span></label>
+            <label class="agent-compact-field"><span>自定义工作区（每行：名称|目录，最多 5 个；写入需在上方单独勾选授权）</span><textarea id="agent-custom-workspaces" rows="3" spellcheck="false" placeholder="我的项目|D:/projects/my-app&#10;文档库|/srv/docs"></textarea></label>
+          </section>
+
+          <div class="agent-pref-pair-row">
+            <section id="agent-pref-compact" class="agent-settings-subgroup agent-pref-card" data-pref-section="agent-pref-compact">
+              <div class="agent-settings-group-head"><strong>上下文管理</strong><span>接近 Agent 上下文上限时，发送下一轮消息前自动压缩（OpenCode / ZCode）</span></div>
+              <label class="agent-setting-check"><input id="agent-auto-compact-enabled" type="checkbox" /><span><strong>自动压缩上下文</strong><small>压缩失败不会阻断当前任务</small></span></label>
+              <div class="agent-settings-inline-grid agent-compact-settings-grid">
+                <label class="agent-compact-field"><span>手动上下文容量</span><input id="agent-manual-context-limit" type="number" min="0" max="10000000" step="1000" placeholder="例如 1000000" title="模型未返回上下文上限时使用；留空或填 0 表示不启用" /></label>
+                <label class="agent-compact-field"><span>触发阈值</span><select id="agent-auto-compact-threshold"><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option><option value="85">85%</option><option value="90">90%</option><option value="95">95%</option></select></label>
+                <label class="agent-compact-field"><span>压缩模型（OpenCode）</span><input id="agent-compact-model" type="text" maxlength="160" placeholder="留空使用默认模型" title="仅用于 OpenCode 的 summarize；ZCode 的 /compact 使用当前会话模型" /></label>
+                <label class="agent-compact-field"><span>提供方（OpenCode，可选）</span><input id="agent-compact-provider" type="text" maxlength="120" placeholder="例如 openai" title="仅用于 OpenCode 的 summarize；ZCode 跟随会话模型" /></label>
               </div>
-              <label class="agent-setting-check"><input id="agent-zcode-enable-workflow" type="checkbox" /><span><strong>允许动态工作流</strong><small>启用 ZCode 的 --enable-workflow；工作流会启动子 Agent 并消耗更多 Token，仅对可信任务开启</small></span></label>
-              <label class="agent-compact-field"><span>自定义工作区（每行：名称|目录，最多 5 个；写入需在上方单独勾选授权）</span><textarea id="agent-custom-workspaces" rows="3" spellcheck="false" placeholder="我的项目|D:/projects/my-app&#10;文档库|/srv/docs"></textarea></label>
-              <div class="agent-settings-subgroup">
-                <div class="agent-settings-group-head"><strong>上下文管理</strong><span>接近 Agent 上下文上限时，发送下一轮消息前自动压缩（OpenCode / ZCode）</span></div>
-                <label class="agent-setting-check"><input id="agent-auto-compact-enabled" type="checkbox" /><span><strong>自动压缩上下文</strong><small>压缩失败不会阻断当前任务</small></span></label>
-                <div class="agent-settings-inline-grid agent-compact-settings-grid">
-                  <label class="agent-compact-field"><span>手动上下文容量</span><input id="agent-manual-context-limit" type="number" min="0" max="10000000" step="1000" placeholder="例如 1000000" title="模型未返回上下文上限时使用；留空或填 0 表示不启用" /></label>
-                  <label class="agent-compact-field"><span>触发阈值</span><select id="agent-auto-compact-threshold"><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option><option value="85">85%</option><option value="90">90%</option><option value="95">95%</option></select></label>
-                  <label class="agent-compact-field"><span>压缩模型（OpenCode）</span><input id="agent-compact-model" type="text" maxlength="160" placeholder="留空使用默认模型" title="仅用于 OpenCode 的 summarize；ZCode 的 /compact 使用当前会话模型" /></label>
-                  <label class="agent-compact-field"><span>提供方（OpenCode，可选）</span><input id="agent-compact-provider" type="text" maxlength="120" placeholder="例如 openai" title="仅用于 OpenCode 的 summarize；ZCode 跟随会话模型" /></label>
-                </div>
-              </div>
-              <div class="agent-settings-subgroup">
-                <div class="agent-settings-group-head"><strong>外部通知</strong><span>通过主人通知通道推送工作台关键事件；同一事件只提醒一次</span></div>
-                <label class="agent-setting-check"><input id="agent-notify-private-enabled" type="checkbox" /><span><strong>开启私聊通知</strong><small>总开关：关闭后不再向主人私聊推送审批、问答与任务结果通知</small></span></label>
-                <label class="agent-compact-field"><span>通知对象</span><select id="agent-notify-recipient-scope"><option value="all">全部主人</option><option value="sender">仅发送任务的本人</option></select><small class="agent-settings-note">「仅发送任务的本人」：灵晶桥 QQ 发起的任务只通知发指令的那位主人；控制台直接创建的任务仍通知全部主人</small></label>
+            </section>
+
+            <section id="agent-pref-notify" class="agent-settings-subgroup agent-pref-card" data-pref-section="agent-pref-notify">
+              <div class="agent-settings-group-head"><strong>外部通知</strong><span>通过主人通知通道推送工作台关键事件；同一事件只提醒一次</span></div>
+              <label class="agent-setting-check"><input id="agent-notify-private-enabled" type="checkbox" /><span><strong>开启私聊通知</strong><small>总开关：关闭后不再向主人私聊推送审批、问答与任务结果通知</small></span></label>
+              <label class="agent-compact-field"><span>通知对象</span><select id="agent-notify-recipient-scope"><option value="all">全部主人</option><option value="sender">仅发送任务的本人</option></select><small class="agent-settings-note">「仅发送任务的本人」：灵晶桥 QQ 发起的任务只通知发指令的那位主人；控制台直接创建的任务仍通知全部主人</small></label>
+              <div class="agent-pref-check-grid">
                 <label class="agent-setting-check"><input id="agent-notify-approval" type="checkbox" /><span><strong>等待审批时通知</strong><small>ZCode/OpenCode 请求权限时推送给主人</small></span></label>
                 <label class="agent-setting-check"><input id="agent-notify-question" type="checkbox" /><span><strong>等待回答时通知</strong><small>Agent 提问后立即提醒，避免任务长时间挂起</small></span></label>
                 <label class="agent-setting-check"><input id="agent-notify-failure" type="checkbox" /><span><strong>任务失败/取消时通知</strong><small>仅推送任务状态和任务 ID</small></span></label>
                 <label class="agent-setting-check"><input id="agent-notify-complete" type="checkbox" /><span><strong>任务成功时通知</strong><small>默认关闭，避免长任务频繁打扰</small></span></label>
               </div>
-              <div class="agent-settings-subgroup">
-                <div class="agent-settings-group-head"><strong>桌面提醒</strong><span>仅当前浏览器生效；默认开启，可在这里关闭</span></div>
-                <label class="agent-setting-check"><input id="agent-notify-desktop" type="checkbox" /><span><strong>开启桌面通知</strong><small>Agent 提问或等待审批时弹出系统通知；首次开启需允许浏览器通知权限</small></span></label>
-              </div>
-            </div>
+            </section>
+          </div>
+
+          <section id="agent-pref-desktop" class="agent-settings-subgroup agent-pref-card" data-pref-section="agent-pref-desktop">
+            <div class="agent-settings-group-head"><strong>桌面提醒</strong><span>仅当前浏览器生效；默认开启，可在这里关闭</span></div>
+            <label class="agent-setting-check"><input id="agent-notify-desktop" type="checkbox" /><span><strong>开启桌面通知</strong><small>Agent 提问或等待审批时弹出系统通知；首次开启需允许浏览器通知权限</small></span></label>
           </section>
 
-          <section class="agent-settings-group agent-settings-group-wide">
+          <section id="agent-pref-opencode" class="agent-settings-group agent-settings-group-wide agent-pref-card" data-pref-section="agent-pref-opencode">
             <div class="agent-settings-group-head"><strong>OpenCode 能力配置</strong><span>配置 MCP、Agent 与自定义 Command</span></div>
-            <div class="agent-settings-native-grid">
-              <label class="agent-compact-field agent-native-config-field"><span>MCP / Agent / Command JSON</span><textarea id="agent-native-config" rows="10" spellcheck="false" placeholder='{"mcp":{},"agent":{},"command":{}}'></textarea></label>
-              <details class="agent-native-config-helper">
-                <summary>分栏编辑 OpenCode 能力配置</summary>
-                <div class="agent-native-config-helper-actions">
-                  <button id="agent-native-config-load" type="button" class="agent-mini-btn">从总配置载入</button>
-                  <button id="agent-native-config-apply" type="button" class="agent-mini-btn">合并到总配置</button>
-                </div>
-                <label class="agent-compact-field"><span>MCP</span><textarea id="agent-native-config-mcp" rows="5" spellcheck="false" placeholder='{"本地工具":{"type":"local","command":["node","server.js"]}}'></textarea></label>
-                <label class="agent-compact-field"><span>Agent</span><textarea id="agent-native-config-agent" rows="5" spellcheck="false" placeholder='{"reviewer":{"description":"代码审查","mode":"plan"}}'></textarea></label>
-                <label class="agent-compact-field"><span>Command</span><textarea id="agent-native-config-command" rows="5" spellcheck="false" placeholder='{"review":{"template":"检查当前改动并列出风险"}}'></textarea></label>
-                <small class="agent-settings-note">分栏编辑不会触碰未展示的顶层配置。保存后重启工作台运行时才会让 OpenCode 重新读取配置。</small>
-              </details>
-            </div>
+            <label class="agent-compact-field agent-native-config-field"><span>MCP / Agent / Command JSON</span><textarea id="agent-native-config" rows="10" spellcheck="false" placeholder='{"mcp":{},"agent":{},"command":{}}'></textarea></label>
+            <details class="agent-native-config-helper">
+              <summary>分栏编辑 OpenCode 能力配置</summary>
+              <div class="agent-native-config-helper-actions">
+                <button id="agent-native-config-load" type="button" class="agent-mini-btn">从总配置载入</button>
+                <button id="agent-native-config-apply" type="button" class="agent-mini-btn">合并到总配置</button>
+              </div>
+              <label class="agent-compact-field"><span>MCP</span><textarea id="agent-native-config-mcp" rows="5" spellcheck="false" placeholder='{"本地工具":{"type":"local","command":["node","server.js"]}}'></textarea></label>
+              <label class="agent-compact-field"><span>Agent</span><textarea id="agent-native-config-agent" rows="5" spellcheck="false" placeholder='{"reviewer":{"description":"代码审查","mode":"plan"}}'></textarea></label>
+              <label class="agent-compact-field"><span>Command</span><textarea id="agent-native-config-command" rows="5" spellcheck="false" placeholder='{"review":{"template":"检查当前改动并列出风险"}}'></textarea></label>
+              <small class="agent-settings-note">分栏编辑不会触碰未展示的顶层配置。保存后重启工作台运行时才会让 OpenCode 重新读取配置。</small>
+            </details>
             <small class="agent-settings-note">配置会写入插件运行数据，并随内置 OpenCode 启动；不要在能力配置 JSON 中填写 API Key 或私密信息。</small>
           </section>
         </div>
@@ -882,9 +981,9 @@
           <strong id="agent-native-title">OpenCode 能力中心</strong>
           <span id="agent-native-meta">读取工作区能力...</span>
         </div>
-        <button id="agent-native-close" type="button" class="agent-icon-btn" title="关闭" aria-label="关闭">×</button>
+        <button id="agent-native-close" type="button" class="agent-icon-btn" title="关闭" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </header>
-      <nav class="agent-native-tabs" aria-label="OpenCode 能力视图">
+      <nav class="agent-native-tabs" aria-label="能力中心视图">
         <button type="button" class="is-active" data-native-view="session">会话</button>
         <button type="button" data-native-view="terminal">终端</button>
         <button type="button" data-native-view="search">搜索</button>
@@ -895,6 +994,7 @@
       </nav>
       <div class="agent-native-body">
         <section class="agent-native-view" data-native-panel="session">
+          <div class="agent-native-card">
           <div class="agent-native-section-head"><strong>当前会话</strong><span id="agent-native-session-status">未选择</span></div>
           <div id="agent-native-provider-note" class="agent-context-empty hidden">该会话由 ZCode 执行：会话管理、Todo、子 Agent 与原生 Diff 仅适用于 OpenCode 会话；ZCode 会话的重命名/删除请在会话列表操作，Git 工作流仍可用。</div>
           <label class="agent-native-field"><span>会话名称</span><input id="agent-native-session-title" type="text" maxlength="80" /></label>
@@ -915,17 +1015,18 @@
             <section><div class="agent-native-section-head"><strong>子 Agent</strong><span id="agent-native-child-count">0</span></div><div id="agent-native-child-list" class="agent-native-list"></div></section>
           </div>
           <div data-opencode-only>
-            <div class="agent-native-section-head"><strong>原生 Diff</strong><span id="agent-native-diff-summary"></span><button id="agent-native-diff-refresh" type="button" class="agent-mini-btn">刷新</button></div>
+            <div class="agent-native-section-head"><strong>原生 Diff</strong><span id="agent-native-diff-summary"></span><button id="agent-native-diff-refresh" type="button" class="agent-mini-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>刷新</button></div>
             <div id="agent-native-diff-list" class="agent-native-list"><span class="agent-context-empty">选择会话后读取 OpenCode Diff。</span></div>
           </div>
-          <section class="agent-native-git-section">
+          </div>
+          <section class="agent-native-git-section agent-native-card">
             <div class="agent-native-section-head"><strong>Git 工作流</strong><span id="agent-native-git-status">读取中...</span></div>
             <div class="agent-native-git-toolbar">
               <select id="agent-native-git-branch" aria-label="Git 分支"><option value="">暂无分支</option></select>
               <button id="agent-native-git-checkout" type="button" class="agent-mini-btn">切换</button>
               <input id="agent-native-git-new-branch" type="text" maxlength="200" placeholder="新分支名称" />
               <button id="agent-native-git-create-branch" type="button" class="agent-mini-btn">创建分支</button>
-              <button id="agent-native-git-refresh" type="button" class="agent-mini-btn">刷新</button>
+              <button id="agent-native-git-refresh" type="button" class="agent-mini-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>刷新</button>
             </div>
             <div id="agent-native-git-files" class="agent-native-git-files"><span class="agent-context-empty">当前没有 Git 改动。</span></div>
             <div class="agent-native-git-actions">
@@ -973,7 +1074,7 @@
             <strong>OpenCode 运行时</strong>
             <div class="agent-native-runtime-actions">
               <span id="agent-opencode-runtime-meta">尚未读取</span>
-              <button id="agent-opencode-runtime-refresh" type="button" class="agent-mini-btn">刷新</button>
+              <button id="agent-opencode-runtime-refresh" type="button" class="agent-mini-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>刷新</button>
             </div>
           </div>
           <div id="agent-opencode-resource-summary" class="agent-resource-summary" aria-live="polite"></div>

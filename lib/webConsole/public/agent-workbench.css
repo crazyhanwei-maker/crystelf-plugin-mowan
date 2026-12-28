@@ -2206,6 +2206,12 @@ body.agent-readonly :is(
   font-size: 13px;
   font-weight: 500;
 }
+.agent-work-timeline .agent-timeline-reasoning.is-streaming > summary .agent-timeline-reasoning-title {
+  color: var(--agent-ink);
+}
+.agent-work-timeline .agent-timeline-reasoning.is-streaming > summary .agent-timeline-icon {
+  animation: agent-live-progress-pulse 1.4s ease-in-out infinite;
+}
 .agent-work-timeline .agent-timeline-reasoning-dur {
   color: var(--agent-muted);
   font-size: 12.5px;
@@ -2304,6 +2310,39 @@ body.agent-readonly :is(
   color: var(--agent-ink);
   font-size: 14px;
   line-height: 1.75;
+}
+
+/* 首轮时间线条目到达前的轻量阶段状态行：替代泛化的「正在准备输出」气泡 */
+.agent-live-waiting {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 4px 6px;
+}
+.agent-live-waiting-dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--agent-accent);
+  animation: agent-live-progress-pulse 1.3s ease-in-out infinite;
+}
+.agent-live-waiting-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.agent-live-waiting-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--agent-ink);
+}
+.agent-live-waiting-hint {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--agent-muted);
 }
 
 /* 通用消息操作条（复制/重发）：所有会话可用，悬停浮现；触屏常显 */
@@ -8548,4 +8587,2755 @@ mark.agent-search-hit.is-active { background: var(--agent-accent); color: #fffff
   width: auto !important;
   min-height: 26px;
   padding: 2px 8px;
+}
+
+/* ==========================================================================
+   会话页视觉与交互整理（2026-12-28 批次 1~5+7）
+   原则：保留所有既有 DOM id 与事件入口；覆盖全局 button:not(...) 时用 !important 压回胶囊尺寸。
+   ========================================================================== */
+
+/* ---- 1. 底栏：模型名即模型选择胶囊，上下文环缩为小圆环+百分比 ---- */
+.agent-workbench-page .agent-composer { position: relative !important; }
+.agent-workbench-page .agent-composer-footer { gap: 8px !important; min-height: 32px !important; }
+.agent-workbench-page .agent-composer-side { gap: 6px !important; min-width: 0; }
+
+/* 常规启动说明收进模式按钮 tooltip；只有排队/并发/权限等重要状态才浮在输入框上方提示 */
+.agent-workbench-page #agent-composer-hint { display: none !important; }
+.agent-workbench-page #agent-composer-hint.is-important {
+  display: block !important;
+  position: absolute !important;
+  left: 14px;
+  bottom: calc(100% + 6px);
+  z-index: 40;
+  max-width: min(680px, calc(100% - 28px));
+  padding: 7px 11px !important;
+  border: 1px solid var(--agent-line-strong) !important;
+  border-radius: 9px !important;
+  background: var(--agent-surface) !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12) !important;
+  color: var(--agent-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+}
+
+.agent-workbench-page .agent-key-hint {
+  position: absolute !important;
+  right: 16px;
+  bottom: 48px;
+  color: var(--agent-muted) !important;
+  font-size: 10px !important;
+  font-weight: 400 !important;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  white-space: nowrap;
+}
+.agent-workbench-page .agent-composer:has(#agent-prompt:focus) .agent-key-hint { opacity: 0.5; }
+
+.agent-workbench-page .agent-composer .agent-mode-btn,
+.agent-workbench-page .agent-composer .agent-model-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: auto !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+  box-shadow: none !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.agent-workbench-page .agent-composer .agent-mode-btn.is-write { color: #b45309 !important; }
+.agent-workbench-page .agent-composer .agent-mode-btn.is-risk { color: #b91c1c !important; }
+.agent-workbench-page .agent-composer .agent-mode-btn:hover,
+.agent-workbench-page .agent-composer .agent-mode-btn[aria-expanded='true'],
+.agent-workbench-page .agent-composer .agent-model-btn:hover,
+.agent-workbench-page .agent-composer .agent-model-btn[aria-expanded='true'] {
+  border-color: transparent !important;
+  background: var(--agent-surface-strong) !important;
+}
+.agent-workbench-page .agent-composer .agent-model-btn {
+  max-width: 210px !important;
+  justify-content: flex-start !important;
+}
+.agent-workbench-page .agent-composer .agent-model-btn .agent-model-btn-icon {
+  flex: 0 0 14px !important;
+  width: 14px !important;
+  height: 14px !important;
+  color: var(--agent-muted);
+}
+.agent-workbench-page .agent-model-btn-label {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.agent-workbench-page .agent-model-btn-chevron {
+  flex: 0 0 11px !important;
+  width: 11px !important;
+  height: 11px !important;
+  margin-left: auto;
+  color: var(--agent-muted);
+}
+.agent-workbench-page .agent-composer-submit { gap: 6px !important; align-items: center !important; }
+
+.agent-workbench-page .agent-context-usage-trigger {
+  gap: 5px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 6px !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+}
+.agent-workbench-page .agent-context-usage-trigger:hover,
+.agent-workbench-page .agent-context-usage-menu[open] > .agent-context-usage-trigger {
+  border-color: var(--agent-line) !important;
+  background: var(--agent-surface-soft) !important;
+}
+.agent-workbench-page .agent-context-usage-summary { display: flex !important; align-items: center; gap: 0 !important; }
+.agent-workbench-page .agent-context-usage-summary strong,
+.agent-workbench-page .agent-context-usage-summary #agent-context-variant-label,
+.agent-workbench-page .agent-context-usage-chevron { display: none !important; }
+.agent-workbench-page .agent-context-usage-summary small {
+  color: var(--agent-muted) !important;
+  font-size: 10px !important;
+  font-variant-numeric: tabular-nums;
+}
+.agent-workbench-page .agent-context-usage-trigger #agent-context-summary-percent::before { content: none !important; }
+
+/* ---- 2. 计划确认：普通回复轻量按钮组，真方案紧凑横条 ---- */
+.agent-plan-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 2px;
+}
+.agent-workbench-page .agent-plan-inline-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 27px !important;
+  min-height: 27px !important;
+  width: auto !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--agent-muted) !important;
+  box-shadow: none !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1;
+  cursor: pointer;
+}
+.agent-workbench-page .agent-plan-inline-btn:hover {
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+}
+.agent-workbench-page .agent-plan-inline-btn.is-accent {
+  border-color: color-mix(in srgb, var(--agent-accent) 32%, transparent) !important;
+  background: var(--agent-accent-soft) !important;
+  color: var(--agent-accent) !important;
+}
+.agent-workbench-page .agent-plan-inline-btn.is-accent:hover {
+  background: color-mix(in srgb, var(--agent-accent) 16%, transparent) !important;
+}
+
+.agent-plan-confirm.is-compact {
+  flex-wrap: nowrap;
+  gap: 10px;
+  margin: 8px 0 2px !important;
+  padding: 6px 10px !important;
+  min-height: 40px;
+}
+.agent-plan-confirm.is-compact .agent-plan-confirm-head { gap: 6px; }
+.agent-plan-confirm.is-compact .agent-plan-confirm-head strong { font-size: 12.5px; font-weight: 600; }
+.agent-workbench-page .agent-plan-confirm.is-compact .agent-plan-confirm-actions button {
+  min-height: 27px !important;
+  height: 27px !important;
+  padding: 0 10px !important;
+  font-size: 11.5px !important;
+}
+
+/* ---- 3 & 7. 消息节奏、助手小标、轻量「已工作/用时」、840 阅读栏与浅渐变背景 ---- */
+.agent-workbench-page .agent-message {
+  max-width: 840px;
+  margin: 0 auto 26px;
+  gap: 10px;
+  align-items: flex-start;
+}
+.agent-workbench-page .agent-message-user.is-followed-by-assistant { margin-bottom: 10px; }
+.agent-workbench-page .agent-message-user .agent-message-label { margin-bottom: 4px; font-size: 10px; opacity: 0.8; }
+.agent-workbench-page .agent-message-user .agent-message-body { max-width: min(82%, 680px); }
+.agent-workbench-page .agent-message-user .agent-message-bubble {
+  padding: 9px 14px !important;
+  border-radius: 14px !important;
+  line-height: 1.65;
+}
+.agent-workbench-page .agent-message-agent > .agent-message-body > .agent-message-bubble.agent-agent-bubble {
+  font-size: 14.5px;
+  line-height: 1.78;
+}
+
+.agent-workbench-page .agent-message-agent .agent-assistant-avatar {
+  display: flex;
+  flex: 0 0 26px;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  border: 1px solid var(--agent-line);
+  border-radius: 8px;
+  background: var(--agent-surface);
+  overflow: hidden;
+}
+.agent-workbench-page .agent-message-agent .agent-assistant-avatar img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.agent-workbench-page .agent-message-agent .agent-message-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: calc(100% - 36px) !important;
+}
+
+.agent-workbench-page .agent-work-report > summary {
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 6px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--agent-muted) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
+.agent-workbench-page .agent-work-report > summary:hover {
+  border-color: transparent !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+}
+.agent-workbench-page .agent-work-report-quiet { margin: 2px 0 0; }
+.agent-workbench-page .agent-work-report.agent-work-report-quiet > summary {
+  height: 20px !important;
+  min-height: 20px !important;
+  padding: 0 4px 0 2px !important;
+  color: var(--agent-muted) !important;
+  font-size: 11px !important;
+}
+.agent-workbench-page .agent-work-report.agent-work-report-quiet .agent-work-report-chevron { opacity: 0.55; }
+.agent-workbench-page .agent-work-report-quiet-note {
+  padding: 4px 2px 2px;
+  color: var(--agent-muted);
+  font-size: 11px;
+}
+
+.agent-workbench-page .agent-chat-stream {
+  background: linear-gradient(180deg, #fbfcfd 0%, #f6f7f9 100%);
+}
+:root[data-theme='dark'] .agent-workbench-page .agent-chat-stream {
+  background: linear-gradient(180deg, #131519 0%, #111317 100%);
+}
+
+/* ---- 4. 头部：标题与元信息上下两行不抢宽，低频操作收进 ⋯ 菜单 ---- */
+.agent-workbench-page .agent-chat-heading {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 3px !important;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.agent-workbench-page .agent-chat-heading h2 { max-width: 100%; }
+.agent-workbench-page .agent-chat-meta {
+  width: 100%;
+  max-width: 100%;
+  white-space: nowrap !important;
+  font-size: 11.5px;
+}
+.agent-workbench-page .agent-chat-actions { gap: 4px !important; align-items: center; flex-wrap: nowrap; }
+.agent-workbench-page .agent-chat-actions > .agent-header-btn {
+  height: 30px !important;
+  min-height: 30px !important;
+  width: auto !important;
+  padding: 0 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--agent-muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  white-space: nowrap;
+}
+.agent-workbench-page .agent-chat-actions > .agent-header-btn:hover,
+.agent-workbench-page .agent-chat-actions > .agent-header-btn[aria-expanded='true'] {
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+}
+.agent-workbench-page .agent-chat-actions .agent-actions-toggle {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--agent-muted) !important;
+  cursor: pointer;
+}
+.agent-workbench-page .agent-chat-actions .agent-actions-toggle:hover,
+.agent-workbench-page .agent-chat-actions .agent-actions-toggle[aria-expanded='true'] {
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+}
+.agent-workbench-page .agent-actions-toggle svg { display: block; width: 16px; height: 16px; }
+
+.agent-chat-actions .agent-task-actions { display: none !important; }
+.agent-chat-actions.is-open .agent-task-actions {
+  position: absolute !important;
+  right: 0 !important;
+  top: calc(100% + 6px) !important;
+  z-index: 65 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 2px !important;
+  width: max-content !important;
+  min-width: 168px !important;
+  max-height: min(70dvh, 420px);
+  overflow-y: auto;
+  margin: 0 !important;
+  padding: 6px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 12px !important;
+  background: var(--agent-surface) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16) !important;
+}
+.agent-chat-actions .agent-task-actions > .agent-quiet-btn {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100% !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--agent-ink) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-align: left !important;
+  white-space: nowrap;
+}
+.agent-chat-actions .agent-task-actions > .agent-quiet-btn:hover { background: var(--agent-surface-soft) !important; }
+.agent-chat-actions .agent-task-actions > .agent-quiet-btn.hidden { display: none !important; }
+.agent-chat-actions .agent-task-actions > #agent-delete-btn { color: #dc2626 !important; }
+.agent-chat-actions .agent-task-actions > #agent-delete-btn:hover { background: rgba(220, 38, 38, 0.08) !important; }
+.agent-chat-actions .agent-task-actions > .agent-task-priority { width: 100% !important; }
+
+/* ---- 5. 侧栏：搜索+漏斗一行、浮层筛选、时间列右对齐与悬停不跳动 ---- */
+.agent-session-tools { display: block !important; position: relative; margin: 8px 0 4px !important; }
+.agent-session-search-row { display: flex; align-items: center; gap: 6px; width: 100%; }
+.agent-session-tools input[type='search'] {
+  flex: 1 1 auto;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  margin: 0 !important;
+  padding: 4px 9px !important;
+  border-radius: 8px !important;
+  font-size: 11.5px !important;
+  box-shadow: none !important;
+}
+.agent-session-filter-anchor { position: relative; flex: 0 0 auto; }
+.agent-session-tools .agent-session-filter-toggle {
+  position: relative;
+  display: inline-flex !important;
+  flex: 0 0 30px !important;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 30px !important;
+  min-width: 30px !important;
+  max-width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 8px !important;
+  background: var(--agent-surface) !important;
+  color: var(--agent-muted) !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+.agent-session-filter-toggle svg { display: block; width: 15px; height: 15px; }
+.agent-session-tools .agent-session-filter-toggle:hover,
+.agent-session-tools .agent-session-filter-toggle.is-active,
+.agent-session-tools .agent-session-filter-toggle[aria-expanded='true'] {
+  border-color: var(--agent-accent) !important;
+  background: var(--agent-accent-soft) !important;
+  color: var(--agent-accent) !important;
+}
+.agent-session-filter-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--agent-accent);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+.agent-session-filter-pop {
+  position: absolute !important;
+  top: calc(100% + 6px) !important;
+  right: 0 !important;
+  left: auto !important;
+  z-index: 75 !important;
+  width: min(224px, calc(100vw - 48px)) !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px !important;
+  padding: 11px 12px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 11px !important;
+  background: var(--agent-surface) !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16) !important;
+}
+.agent-session-filter-pop.hidden { display: none !important; }
+.agent-session-tools .agent-session-filter-pop label {
+  grid-column: auto !important;
+  grid-row: auto !important;
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--agent-muted) !important;
+  font-size: 11.5px !important;
+}
+.agent-session-tools .agent-session-filter-pop label.agent-session-filter-archived { justify-content: flex-start; cursor: pointer; }
+.agent-session-filter-label { flex: 0 0 34px !important; color: var(--agent-muted); font-size: 11.5px; }
+.agent-session-tools .agent-session-filter-pop label.agent-session-filter select {
+  flex: 1 1 auto;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  border-radius: 7px !important;
+  font-size: 11px !important;
+}
+.agent-session-filter-foot { padding-top: 8px; border-top: 1px solid var(--agent-line); }
+.agent-session-tools #agent-session-import {
+  grid-column: auto !important;
+  grid-row: auto !important;
+  display: block !important;
+  width: 100% !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  border-radius: 7px !important;
+  font-size: 11px !important;
+  text-align: center;
+}
+
+.agent-task-time { grid-row: 1; grid-column: 3; justify-self: end; font-variant-numeric: tabular-nums; transition: opacity 0.12s ease; }
+.agent-task-badge { flex: 0 0 auto; font-weight: 500; }
+@media (hover: hover) {
+  .agent-task-item:hover .agent-task-time,
+  .agent-task-item:focus-within .agent-task-time { opacity: 0; margin-right: 0 !important; }
+}
+
+@media (max-width: 1020px) {
+  .agent-workbench-page .agent-chat-actions .agent-actions-toggle { width: 32px !important; min-width: 32px !important; height: 32px !important; }
+  .agent-chat-actions .agent-task-actions > .agent-quiet-btn { height: 40px !important; min-height: 40px !important; font-size: 12.5px !important; }
+  .agent-plan-confirm.is-compact { flex-wrap: wrap; }
+}
+.agent-workbench-page .agent-context-usage-menu:not([open]) > .agent-context-usage-popover { display: none !important; }
+
+@media (max-width: 760px) {
+  .agent-workbench-page .agent-message { gap: 8px; margin-bottom: 20px; }
+  .agent-workbench-page .agent-message-user.is-followed-by-assistant { margin-bottom: 8px; }
+  .agent-workbench-page .agent-message-agent .agent-assistant-avatar { flex-basis: 22px; width: 22px; height: 22px; border-radius: 7px; }
+  .agent-workbench-page .agent-message-agent .agent-assistant-avatar img { width: 16px; height: 16px; }
+  .agent-workbench-page .agent-message-agent .agent-message-body { max-width: calc(100% - 30px) !important; }
+  .agent-workbench-page .agent-message-agent > .agent-message-body > .agent-message-bubble.agent-agent-bubble { font-size: 14px; }
+  .agent-workbench-page .agent-composer .agent-mode-btn {
+    justify-content: center !important;
+    width: 32px !important;
+    max-width: 32px !important;
+    flex: 0 0 32px !important;
+    padding: 0 !important;
+  }
+  .agent-workbench-page .agent-composer .agent-mode-btn #agent-mode-btn-label,
+  .agent-workbench-page .agent-composer .agent-mode-btn .agent-mode-chevron { display: none !important; }
+  .agent-workbench-page .agent-composer .agent-mode-btn .agent-mode-icon { margin: 0 !important; }
+  .agent-workbench-page .agent-composer .agent-model-btn { max-width: 128px !important; }
+  .agent-workbench-page .agent-model-btn-label { max-width: 86px !important; }
+  .agent-workbench-page .agent-context-usage-summary { display: none !important; }
+  .agent-workbench-page .agent-key-hint { display: none !important; }
+  .agent-workbench-page .agent-composer textarea { resize: none !important; }
+}
+
+/* ==========================================================================
+   ZCode 会话控制弹窗：与工作台「1-5+7」统一视觉语言
+   - flex 自适应高度：内容放得下不内滚，小窗口仅 body 内滚，头尾固定不重叠
+   - 扁平分区（细分隔线代替灰底套盒）、无边框软胶囊按钮、去全局蓝色光晕
+   - 注意：按钮 display 不写 !important，保留 .hidden 与 body.agent-readonly 隐藏能力
+   ========================================================================== */
+#agent-zcode-session-mask.agent-settings-mask {
+  background: rgba(15, 23, 42, 0.44) !important;
+  backdrop-filter: blur(4px) !important;
+  padding: 24px !important;
+}
+#agent-zcode-session-mask .agent-zcode-session-dialog.agent-settings-dialog {
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(680px, 100%) !important;
+  height: auto !important;
+  max-height: min(840px, calc(100dvh - 48px)) !important;
+  min-height: 0 !important;
+  align-content: normal !important;
+  grid-auto-rows: auto !important;
+  overflow: hidden !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 16px !important;
+  background: var(--agent-surface) !important;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.2) !important;
+}
+
+/* ---- 头部 ---- */
+#agent-zcode-session-mask .agent-settings-head {
+  flex: 0 0 auto !important;
+  gap: 12px !important;
+  padding: 16px 22px 13px !important;
+  border-bottom: 1px solid var(--agent-line) !important;
+  background: var(--agent-surface) !important;
+}
+#agent-zcode-session-mask .agent-settings-head > div { gap: 4px !important; }
+#agent-zcode-session-mask .agent-settings-head .agent-eyebrow {
+  color: var(--agent-muted) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
+  line-height: 1.3 !important;
+}
+#agent-zcode-session-mask #agent-zcode-session-title {
+  color: var(--agent-ink) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+}
+#agent-zcode-session-mask #agent-zcode-session-subtitle {
+  color: var(--agent-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+#agent-zcode-session-mask #agent-zcode-session-close.agent-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--agent-muted) !important;
+  box-shadow: none !important;
+}
+#agent-zcode-session-mask #agent-zcode-session-close.agent-icon-btn:hover {
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+}
+#agent-zcode-session-mask #agent-zcode-session-close svg { display: block; width: 16px !important; height: 16px !important; }
+
+/* ---- 主体与扁平分区 ---- */
+#agent-zcode-session-mask .agent-zcode-session-body.agent-settings-body {
+  display: flex !important;
+  flex-direction: column;
+  flex: 0 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  gap: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 4px 22px 6px !important;
+  background: var(--agent-surface) !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--agent-line-strong) transparent;
+}
+#agent-zcode-session-mask .agent-zcode-session-body::-webkit-scrollbar { width: 6px; }
+#agent-zcode-session-mask .agent-zcode-session-body::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--agent-line-strong); }
+#agent-zcode-session-mask .agent-zcode-session-section {
+  display: flex !important;
+  flex-direction: column;
+  min-width: 0;
+  gap: 10px !important;
+  padding: 16px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#agent-zcode-session-mask .agent-zcode-session-section:first-child { padding-top: 12px !important; }
+#agent-zcode-session-mask .agent-zcode-session-section + .agent-zcode-session-section { border-top: 1px solid var(--agent-line) !important; }
+#agent-zcode-session-mask .agent-zcode-session-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+  gap: 10px;
+}
+#agent-zcode-session-mask .agent-zcode-session-head > strong {
+  color: var(--agent-ink) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+#agent-zcode-session-mask .agent-zcode-session-head-actions { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+
+/* 状态小标签：无边框软胶囊 + 深色主题高对比可读色 */
+#agent-zcode-session-mask .agent-zcode-session-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-muted) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  box-shadow: none !important;
+}
+#agent-zcode-session-mask .agent-zcode-session-tag.is-active { background: rgba(59, 130, 246, 0.12) !important; color: #2563eb !important; }
+#agent-zcode-session-mask .agent-zcode-session-tag.is-paused,
+#agent-zcode-session-mask .agent-zcode-session-tag.is-warning { background: rgba(245, 158, 11, 0.14) !important; color: #b45309 !important; }
+#agent-zcode-session-mask .agent-zcode-session-tag.is-done { background: rgba(34, 197, 94, 0.13) !important; color: #15803d !important; }
+:root[data-theme='dark'] #agent-zcode-session-mask .agent-zcode-session-tag.is-active { background: rgba(59, 130, 246, 0.18) !important; color: #93c5fd !important; }
+:root[data-theme='dark'] #agent-zcode-session-mask .agent-zcode-session-tag.is-paused,
+:root[data-theme='dark'] #agent-zcode-session-mask .agent-zcode-session-tag.is-warning { background: rgba(245, 158, 11, 0.18) !important; color: #fcd34d !important; }
+:root[data-theme='dark'] #agent-zcode-session-mask .agent-zcode-session-tag.is-done { background: rgba(34, 197, 94, 0.16) !important; color: #86efac !important; }
+
+/* ---- 输入框 / 下拉 / 文本域 ---- */
+#agent-zcode-session-mask .agent-zcode-session-section textarea#agent-zcode-goal-input {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-height: 76px !important;
+  max-height: 180px;
+  padding: 9px 11px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 9px !important;
+  background: var(--agent-surface) !important;
+  color: var(--agent-ink) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.6 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  resize: vertical;
+}
+#agent-zcode-session-mask #agent-zcode-goal-input::placeholder { color: var(--agent-muted) !important; opacity: 0.72; }
+#agent-zcode-session-mask .agent-compact-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px !important;
+  min-width: 0;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  color: var(--agent-muted) !important;
+  line-height: 1.4;
+}
+#agent-zcode-session-mask .agent-compact-field > span {
+  color: var(--agent-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+}
+#agent-zcode-session-mask .agent-compact-field input,
+#agent-zcode-session-mask .agent-compact-field select {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 4px 10px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 8px !important;
+  background: var(--agent-surface) !important;
+  color: var(--agent-ink) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+#agent-zcode-session-mask .agent-zcode-session-section textarea#agent-zcode-goal-input:focus,
+#agent-zcode-session-mask .agent-compact-field input:focus,
+#agent-zcode-session-mask .agent-compact-field select:focus {
+  border-color: var(--agent-accent) !important;
+  background: var(--agent-surface) !important;
+  box-shadow: 0 0 0 3px var(--agent-accent-soft) !important;
+}
+#agent-zcode-session-mask .agent-zcode-session-section textarea:disabled,
+#agent-zcode-session-mask .agent-compact-field input:disabled,
+#agent-zcode-session-mask .agent-compact-field select:disabled {
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-muted) !important;
+  opacity: 0.85;
+  cursor: not-allowed;
+}
+/* 检查点下拉改为标签左置的紧凑行，减少纵向占高 */
+#agent-zcode-session-mask label.agent-compact-field:has(> #agent-zcode-checkpoint-select) {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 12px !important;
+}
+#agent-zcode-session-mask label.agent-compact-field:has(> #agent-zcode-checkpoint-select) > span { flex: 0 0 auto; }
+#agent-zcode-session-mask label.agent-compact-field:has(> #agent-zcode-checkpoint-select) > select { flex: 1 1 auto; width: auto !important; }
+
+/* ---- 提示文字与累计用量 ---- */
+#agent-zcode-session-mask .agent-zcode-session-hint {
+  margin: 0 !important;
+  color: var(--agent-muted) !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  line-height: 1.6 !important;
+}
+#agent-zcode-session-mask #agent-zcode-session-usage {
+  display: inline-block;
+  align-self: flex-start;
+  margin: 0 !important;
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+}
+#agent-zcode-session-mask #agent-zcode-session-usage.hidden,
+#agent-zcode-session-mask .agent-compact-field.hidden { display: none !important; }
+
+/* ---- 网格与按钮（统一 30px 软胶囊，清除蓝色光晕） ---- */
+#agent-zcode-session-mask .agent-zcode-session-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px 14px !important;
+}
+#agent-zcode-session-mask .agent-zcode-session-grid #agent-zcode-session-variant-custom-field { grid-column: 1 / -1; }
+#agent-zcode-session-mask button { box-shadow: none !important; }
+#agent-zcode-session-mask .agent-zcode-session-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center;
+  gap: 8px !important;
+}
+#agent-zcode-session-mask .agent-zcode-session-actions > .agent-quiet-btn,
+#agent-zcode-session-mask .agent-settings-footer .agent-quiet-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  text-decoration: none;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#agent-zcode-session-mask .agent-zcode-session-actions > .agent-quiet-btn:hover,
+#agent-zcode-session-mask .agent-settings-footer .agent-quiet-btn:hover {
+  border-color: transparent !important;
+  background: var(--agent-surface-strong) !important;
+  color: var(--agent-ink) !important;
+  box-shadow: none !important;
+}
+#agent-zcode-session-mask .agent-zcode-session-actions > .agent-quiet-btn.is-primary,
+#agent-zcode-session-mask .agent-settings-footer .agent-quiet-btn.is-primary {
+  border-color: transparent !important;
+  background: var(--agent-accent) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+#agent-zcode-session-mask .agent-zcode-session-actions > .agent-quiet-btn.is-primary:hover,
+#agent-zcode-session-mask .agent-settings-footer .agent-quiet-btn.is-primary:hover {
+  background: var(--agent-accent) !important;
+  color: #fff !important;
+  filter: brightness(1.06);
+}
+:root[data-theme='dark'] #agent-zcode-session-mask .agent-zcode-session-actions > .agent-quiet-btn.is-primary,
+:root[data-theme='dark'] #agent-zcode-session-mask .agent-settings-footer .agent-quiet-btn.is-primary,
+:root[data-theme='dark'] #agent-zcode-session-mask .agent-zcode-session-actions > .agent-quiet-btn.is-primary:hover,
+:root[data-theme='dark'] #agent-zcode-session-mask .agent-settings-footer .agent-quiet-btn.is-primary:hover {
+  color: #0b1220 !important;
+}
+#agent-zcode-session-mask #agent-zcode-goal-clear { color: #b91c1c !important; }
+:root[data-theme='dark'] #agent-zcode-session-mask #agent-zcode-goal-clear { color: #fca5a5 !important; }
+#agent-zcode-session-mask button:disabled { opacity: 0.55; cursor: not-allowed; filter: none !important; }
+#agent-zcode-session-mask button:focus-visible { outline: 2px solid var(--agent-accent) !important; outline-offset: 2px; }
+
+#agent-zcode-session-mask #agent-zcode-session-refresh.agent-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 9px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#agent-zcode-session-mask #agent-zcode-session-refresh.agent-mini-btn:hover { background: var(--agent-surface-strong) !important; color: var(--agent-ink) !important; }
+#agent-zcode-session-mask #agent-zcode-session-refresh svg { display: block; width: 12px !important; height: 12px !important; flex: 0 0 12px; }
+
+/* ---- 底部固定操作栏 ---- */
+#agent-zcode-session-mask .agent-settings-footer {
+  flex: 0 0 auto !important;
+  flex-wrap: wrap;
+  justify-content: space-between !important;
+  gap: 10px 14px !important;
+  min-height: 58px;
+  padding: 12px 22px !important;
+  border-top: 1px solid var(--agent-line) !important;
+  border-bottom: 0 !important;
+  background: var(--agent-surface) !important;
+}
+#agent-zcode-session-mask .agent-settings-footer #agent-zcode-session-error {
+  flex: 1 1 160px;
+  color: var(--agent-deleted) !important;
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+#agent-zcode-session-mask .agent-settings-footer #agent-zcode-session-error:empty { flex: 0 1 auto; }
+#agent-zcode-session-mask .agent-settings-footer > div {
+  display: flex !important;
+  align-items: center;
+  gap: 8px !important;
+  margin-left: auto;
+}
+#agent-zcode-session-mask .agent-settings-footer .agent-quiet-btn { height: 32px !important; min-height: 32px !important; padding: 0 14px !important; }
+
+/* ---- 手机窄屏适配 ---- */
+@media (max-width: 760px) {
+  #agent-zcode-session-mask.agent-settings-mask { padding: 10px !important; }
+  #agent-zcode-session-mask .agent-zcode-session-dialog.agent-settings-dialog {
+    width: 100% !important;
+    max-height: calc(100dvh - 20px) !important;
+    border-radius: 14px !important;
+  }
+  #agent-zcode-session-mask .agent-settings-head { padding: 13px 16px 11px !important; }
+  #agent-zcode-session-mask .agent-zcode-session-body.agent-settings-body { padding: 4px 16px 6px !important; }
+  #agent-zcode-session-mask .agent-zcode-session-section { padding: 14px 0 !important; gap: 9px !important; }
+  #agent-zcode-session-mask #agent-zcode-goal-input { resize: none !important; }
+  #agent-zcode-session-mask .agent-zcode-session-section:first-child { padding-top: 10px !important; }
+  #agent-zcode-session-mask .agent-zcode-session-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important; }
+  #agent-zcode-session-mask .agent-zcode-session-actions { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
+  #agent-zcode-session-mask .agent-zcode-session-actions .agent-quiet-btn { width: auto !important; min-height: 32px !important; height: 32px !important; font-size: 12px !important; }
+  #agent-zcode-session-mask .agent-settings-footer { padding: 10px 16px !important; min-height: 0; flex-wrap: nowrap !important; }
+  #agent-zcode-session-mask .agent-settings-footer #agent-zcode-session-error { flex: 1 1 auto; min-width: 0; font-size: 11px !important; }
+  #agent-zcode-session-mask .agent-settings-footer > div { flex: 0 0 auto; margin-left: auto; }
+  #agent-zcode-session-mask .agent-settings-footer .agent-quiet-btn { height: 32px !important; min-height: 32px !important; padding: 0 11px !important; font-size: 12px !important; white-space: nowrap; }
+}
+
+/* ==========================================================================
+   工作台设置弹窗（#agent-settings-mask）：与「1-5+7」和会话控制弹窗统一风格
+   - flex 自适应高度壳 + 顶部分区快速跳转胶囊条 + 柔和画布上的白色分区卡
+   - 勾选行去 19 个碎边框盒改整齐软行（风险项保留轻色提醒），勾选框统一品牌青色
+   - 所有字段 id / label 内部结构保留；按钮 display 不加 !important 以兼容只读与 .hidden
+   ========================================================================== */
+#agent-settings-mask.agent-settings-mask {
+  background: rgba(15, 23, 42, 0.44) !important;
+  backdrop-filter: blur(4px) !important;
+  padding: 20px !important;
+  place-items: center !important;
+}
+#agent-settings-mask .agent-settings-dialog.agent-settings-dialog {
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(900px, 100%) !important;
+  height: auto !important;
+  max-height: min(860px, calc(100dvh - 40px)) !important;
+  min-height: 0 !important;
+  grid-template-rows: none !important;
+  overflow: hidden !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 16px !important;
+  background: var(--agent-surface) !important;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.2) !important;
+}
+
+/* ---- 头部 + 快速跳转条 ---- */
+#agent-settings-mask .agent-settings-head {
+  flex: 0 0 auto !important;
+  gap: 12px !important;
+  padding: 16px 22px 10px !important;
+  border-bottom: 0 !important;
+  background: var(--agent-surface) !important;
+}
+#agent-settings-mask .agent-settings-head > div { gap: 4px !important; }
+#agent-settings-mask .agent-settings-head .agent-eyebrow {
+  color: var(--agent-muted) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
+  line-height: 1.3 !important;
+}
+#agent-settings-mask #agent-settings-title {
+  color: var(--agent-ink) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+}
+#agent-settings-mask .agent-settings-head > div > span:last-child {
+  color: var(--agent-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+#agent-settings-mask #agent-settings-close.agent-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  max-width: 30px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--agent-muted) !important;
+  box-shadow: none !important;
+}
+#agent-settings-mask #agent-settings-close.agent-icon-btn:hover { background: var(--agent-surface-soft) !important; color: var(--agent-ink) !important; }
+#agent-settings-mask #agent-settings-close svg { display: block; width: 16px !important; height: 16px !important; }
+
+#agent-settings-mask .agent-pref-nav {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 0 22px 11px !important;
+  border-bottom: 1px solid var(--agent-line) !important;
+  background: var(--agent-surface) !important;
+  scrollbar-width: none;
+}
+#agent-settings-mask .agent-pref-nav::-webkit-scrollbar { display: none; }
+#agent-settings-mask .agent-pref-nav button {
+  flex: 0 0 auto;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 11px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#agent-settings-mask .agent-pref-nav button:hover { background: var(--agent-surface-strong) !important; color: var(--agent-ink) !important; }
+#agent-settings-mask .agent-pref-nav button.is-active { background: var(--agent-accent-soft) !important; color: var(--agent-accent) !important; }
+
+/* ---- 主体画布与分区卡片 ---- */
+#agent-settings-mask .agent-settings-body {
+  flex: 0 1 auto !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 14px 16px 16px !important;
+  background: var(--agent-bg) !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--agent-line-strong) transparent;
+}
+#agent-settings-mask .agent-settings-body::-webkit-scrollbar { width: 6px; }
+#agent-settings-mask .agent-settings-body::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--agent-line-strong); }
+#agent-settings-mask .agent-settings-grid {
+  display: flex !important;
+  flex-direction: column;
+  grid-template-columns: none !important;
+  gap: 12px !important;
+  padding: 0 !important;
+}
+#agent-settings-mask .agent-pref-card.agent-settings-group,
+#agent-settings-mask .agent-pref-card.agent-settings-subgroup {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0 !important;
+  gap: 12px !important;
+  padding: 16px 18px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 12px !important;
+  background: var(--agent-surface) !important;
+  box-shadow: none !important;
+}
+#agent-settings-mask .agent-pref-pair-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+#agent-settings-mask .agent-settings-group-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px !important;
+  min-width: 0;
+}
+#agent-settings-mask .agent-settings-group-head strong {
+  color: var(--agent-ink) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+}
+#agent-settings-mask .agent-settings-group-head > span {
+  color: var(--agent-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+}
+#agent-settings-mask .agent-settings-note {
+  color: var(--agent-muted) !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  line-height: 1.55 !important;
+}
+
+/* ---- 勾选行：整齐软行 + 品牌青勾选框 + 风险项轻色提醒 ---- */
+#agent-settings-mask .agent-pref-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+#agent-settings-mask #agent-pref-notify .agent-pref-check-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+#agent-settings-mask .agent-setting-check {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 2px 10px !important;
+  min-height: 0 !important;
+  padding: 8px 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: var(--agent-ink) !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+#agent-settings-mask .agent-setting-check:hover { background: var(--agent-surface-soft) !important; }
+@media (hover: none) {
+  #agent-settings-mask .agent-setting-check:not(.agent-write-master):not(.agent-privilege-check):not(.agent-write-scope):hover { background: transparent !important; }
+}
+#agent-settings-mask .agent-setting-check > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px !important;
+  min-width: 0;
+}
+#agent-settings-mask .agent-setting-check strong {
+  color: var(--agent-ink) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+}
+#agent-settings-mask .agent-setting-check small {
+  color: var(--agent-muted) !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+}
+#agent-settings-mask #agent-zcode-status { color: var(--agent-accent) !important; }
+#agent-settings-mask .agent-setting-check input[type='checkbox'] {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
+  margin: 1px 0 0 !important;
+  padding: 0 !important;
+  accent-color: var(--agent-accent) !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#agent-settings-mask .agent-setting-check input[type='checkbox']:focus-visible {
+  box-shadow: 0 0 0 3px var(--agent-accent-soft) !important;
+  outline: none !important;
+}
+#agent-settings-mask .agent-setting-check:has(input:disabled) { opacity: 0.58; cursor: not-allowed; }
+#agent-settings-mask .agent-setting-check:has(input:disabled) input { cursor: not-allowed; }
+
+#agent-settings-mask .agent-setting-check.agent-write-master,
+#agent-settings-mask .agent-setting-check.agent-write-master:hover {
+  border-color: rgba(245, 158, 11, 0.2) !important;
+  background: rgba(245, 158, 11, 0.075) !important;
+}
+#agent-settings-mask .agent-setting-check.agent-write-master:has(input:checked) {
+  background: rgba(245, 158, 11, 0.12) !important;
+}
+#agent-settings-mask .agent-setting-check.agent-privilege-check,
+#agent-settings-mask .agent-setting-check.agent-privilege-check:hover {
+  border-color: rgba(239, 68, 68, 0.15) !important;
+  background: rgba(239, 68, 68, 0.04) !important;
+}
+#agent-settings-mask .agent-setting-check.agent-privilege-check:has(input:checked) {
+  border-color: rgba(239, 68, 68, 0.24) !important;
+  background: rgba(239, 68, 68, 0.08) !important;
+}
+#agent-settings-mask .agent-setting-check.agent-write-scope,
+#agent-settings-mask .agent-setting-check.agent-write-scope:hover {
+  border-style: solid !important;
+  border-color: transparent !important;
+  background: var(--agent-surface-soft) !important;
+  padding: 7px 10px !important;
+}
+:root[data-theme='dark'] #agent-settings-mask .agent-setting-check.agent-write-master { background: rgba(245, 158, 11, 0.12) !important; }
+:root[data-theme='dark'] #agent-settings-mask .agent-setting-check.agent-privilege-check { background: rgba(239, 68, 68, 0.09) !important; }
+
+/* 目录写入授权子块 */
+#agent-settings-mask .agent-pref-scope-block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#agent-settings-mask .agent-pref-mini-title { color: var(--agent-ink) !important; font-size: 11.5px !important; font-weight: 600 !important; }
+#agent-settings-mask .agent-pref-mini-title small { margin-left: 6px; color: var(--agent-muted) !important; font-size: 11px !important; font-weight: 400 !important; }
+#agent-settings-mask .agent-pref-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+#agent-settings-mask #agent-write-custom-list {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#agent-settings-mask #agent-write-custom-list.hidden,
+#agent-settings-mask .agent-compact-field.hidden { display: none !important; }
+
+/* ---- 字段、下拉与文本域 ---- */
+#agent-settings-mask .agent-compact-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px !important;
+  min-width: 0;
+  color: var(--agent-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.4;
+}
+#agent-settings-mask .agent-compact-field > span {
+  color: var(--agent-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+}
+#agent-settings-mask .agent-compact-field input:not([type='checkbox']),
+#agent-settings-mask .agent-compact-field select {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 4px 10px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 8px !important;
+  background: var(--agent-surface) !important;
+  color: var(--agent-ink) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+#agent-settings-mask .agent-compact-field textarea:not(.hidden) {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-height: 84px;
+  padding: 9px 11px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 9px !important;
+  background: var(--agent-surface) !important;
+  color: var(--agent-ink) !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  resize: vertical;
+}
+#agent-settings-mask .agent-compact-field input:focus,
+#agent-settings-mask .agent-compact-field select:focus,
+#agent-settings-mask .agent-compact-field textarea:focus {
+  border-color: var(--agent-accent) !important;
+  box-shadow: 0 0 0 3px var(--agent-accent-soft) !important;
+  outline: none !important;
+}
+#agent-settings-mask .agent-compact-field input:disabled,
+#agent-settings-mask .agent-compact-field select:disabled,
+#agent-settings-mask .agent-compact-field textarea:disabled {
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-muted) !important;
+  cursor: not-allowed;
+}
+
+#agent-settings-mask .agent-pref-card .agent-settings-inline-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px 12px !important;
+  padding-top: 2px !important;
+}
+#agent-settings-mask .agent-pref-card .agent-settings-inline-grid > :last-child { grid-column: auto !important; }
+#agent-settings-mask .agent-pref-card .agent-compact-settings-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  padding-top: 0 !important;
+}
+#agent-settings-mask .agent-pref-action-field { justify-content: flex-start; }
+#agent-settings-mask #agent-zcode-cleanup-btn {
+  align-self: flex-start;
+  justify-self: start;
+}
+
+/* MCP 摘要条 */
+#agent-settings-mask .agent-zcode-mcp-field { gap: 6px !important; }
+#agent-settings-mask .agent-zcode-mcp-summary.agent-zcode-mcp-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  gap: 10px;
+  padding: 4px 6px 4px 11px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 9px !important;
+  background: var(--agent-surface-soft) !important;
+  box-shadow: none !important;
+}
+#agent-settings-mask .agent-zcode-mcp-summary > span#agent-zcode-mcp-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--agent-ink) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
+#agent-settings-mask #agent-zcode-mcp-manage.agent-mini-btn {
+  flex: 0 0 auto;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 11px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 7px !important;
+  background: var(--agent-surface) !important;
+  color: var(--agent-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+#agent-settings-mask #agent-zcode-mcp-manage.agent-mini-btn:hover { background: var(--agent-surface-strong) !important; color: var(--agent-ink) !important; }
+
+/* OpenCode 原生配置（保留深色代码编辑器质感） */
+#agent-settings-mask .agent-settings-native-grid {
+  display: flex;
+  flex-direction: column;
+  grid-template-columns: none !important;
+  gap: 12px !important;
+}
+#agent-settings-mask .agent-native-config-field.agent-compact-field { align-items: stretch !important; }
+#agent-settings-mask .agent-compact-field textarea#agent-zcode-instructions { min-height: 104px !important; }
+#agent-settings-mask .agent-compact-field.agent-native-config-field textarea,
+#agent-settings-mask .agent-native-config-helper .agent-compact-field textarea {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-height: 140px !important;
+  padding: 10px 12px !important;
+  border: 1px solid var(--agent-line-strong) !important;
+  border-radius: 9px !important;
+  background: var(--agent-code) !important;
+  color: var(--agent-code-ink) !important;
+  font-family: Consolas, "SFMono-Regular", monospace !important;
+  font-size: 11.5px !important;
+  line-height: 1.55 !important;
+  box-shadow: none !important;
+  resize: vertical;
+}
+#agent-settings-mask .agent-native-config-helper .agent-compact-field textarea { min-height: 112px !important; }
+#agent-settings-mask .agent-native-config-helper {
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 10px !important;
+  background: var(--agent-surface-soft) !important;
+}
+#agent-settings-mask .agent-native-config-helper summary {
+  color: var(--agent-ink) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  list-style-position: inside;
+}
+#agent-settings-mask .agent-native-config-helper[open] summary {
+  margin-bottom: 10px;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid var(--agent-line) !important;
+}
+#agent-settings-mask .agent-native-config-helper-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+#agent-settings-mask .agent-native-config-helper .agent-mini-btn {
+  background: var(--agent-surface) !important;
+  border: 1px solid var(--agent-line) !important;
+}
+#agent-settings-mask .agent-native-config-helper .agent-mini-btn:hover { background: var(--agent-surface-strong) !important; }
+#agent-settings-mask .agent-native-config-helper .agent-compact-field {
+  flex-direction: column !important;
+  grid-template-columns: none !important;
+  margin-bottom: 10px;
+}
+#agent-settings-mask .agent-native-config-helper .agent-compact-field > span { width: auto !important; }
+
+/* 桌面提醒整行两栏排布 */
+@media (min-width: 761px) {
+  #agent-settings-mask #agent-pref-desktop.agent-pref-card {
+    display: grid !important;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: 12px 18px !important;
+  }
+}
+
+/* ---- 按钮统一去光晕与底部栏 ---- */
+#agent-settings-mask button { box-shadow: none !important; }
+#agent-settings-mask .agent-quiet-btn,
+#agent-settings-mask .agent-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#agent-settings-mask .agent-mini-btn { height: 28px !important; min-height: 28px !important; font-size: 11.5px !important; }
+#agent-settings-mask .agent-quiet-btn:hover,
+#agent-settings-mask .agent-mini-btn:hover {
+  border-color: transparent !important;
+  background: var(--agent-surface-strong) !important;
+  color: var(--agent-ink) !important;
+}
+#agent-settings-mask #agent-zcode-cleanup-btn { background: var(--agent-surface-soft) !important; }
+#agent-settings-mask #agent-save-btn.agent-settings-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--agent-accent) !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#agent-settings-mask #agent-save-btn.agent-settings-save-btn:hover { filter: brightness(1.06); color: #fff !important; }
+:root[data-theme='dark'] #agent-settings-mask #agent-save-btn.agent-settings-save-btn,
+:root[data-theme='dark'] #agent-settings-mask #agent-save-btn.agent-settings-save-btn:hover { color: #0b1220 !important; }
+#agent-settings-mask button:disabled { opacity: 0.55; cursor: not-allowed; filter: none !important; }
+#agent-settings-mask button:focus-visible { outline: 2px solid var(--agent-accent) !important; outline-offset: 2px; }
+
+#agent-settings-mask .agent-settings-footer {
+  flex: 0 0 auto !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap;
+  gap: 10px 14px !important;
+  min-height: 58px;
+  padding: 12px 22px !important;
+  border-top: 1px solid var(--agent-line) !important;
+  border-bottom: 0 !important;
+  background: var(--agent-surface) !important;
+}
+#agent-settings-mask .agent-settings-footer > span {
+  flex: 1 1 200px;
+  min-width: 0;
+  color: var(--agent-muted) !important;
+  font-size: 11px !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+#agent-settings-mask .agent-settings-footer > div {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px !important;
+  width: auto !important;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+#agent-settings-mask .agent-settings-footer .agent-quiet-btn { height: 32px !important; min-height: 32px !important; padding: 0 14px !important; }
+
+/* ---- 响应式 ---- */
+@media (max-width: 960px) {
+  #agent-settings-mask .agent-pref-pair-row { grid-template-columns: minmax(0, 1fr); }
+  #agent-settings-mask .agent-pref-scope-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #agent-settings-mask .agent-pref-card .agent-settings-inline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 760px) {
+  #agent-settings-mask.agent-settings-mask { padding: 10px !important; place-items: center !important; }
+  #agent-settings-mask .agent-settings-dialog.agent-settings-dialog {
+    width: 100% !important;
+    height: auto !important;
+    max-height: calc(100dvh - 20px) !important;
+    border-radius: 14px !important;
+  }
+  #agent-settings-mask .agent-settings-head { padding: 13px 16px 9px !important; }
+  #agent-settings-mask .agent-pref-nav { padding: 0 16px 10px !important; }
+  #agent-settings-mask .agent-settings-body { padding: 10px 10px 12px !important; }
+  #agent-settings-mask .agent-pref-card.agent-settings-group,
+  #agent-settings-mask .agent-pref-card.agent-settings-subgroup { padding: 13px 12px !important; gap: 10px !important; border-radius: 11px !important; }
+  #agent-settings-mask .agent-pref-check-grid,
+  #agent-settings-mask .agent-pref-scope-grid,
+  #agent-settings-mask #agent-write-custom-list,
+  #agent-settings-mask .agent-pref-card .agent-settings-inline-grid,
+  #agent-settings-mask .agent-pref-card .agent-compact-settings-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+  #agent-settings-mask .agent-setting-check { padding: 8px 8px !important; }
+  #agent-settings-mask .agent-compact-field textarea { resize: none !important; }
+  #agent-settings-mask .agent-native-config-field textarea,
+  #agent-settings-mask .agent-native-config-helper textarea { resize: none !important; }
+  #agent-settings-mask .agent-settings-footer { flex-direction: column !important; align-items: stretch !important; padding: 10px 14px !important; gap: 8px !important; }
+  #agent-settings-mask .agent-settings-footer > span { flex: 0 0 auto; width: 100% !important; font-size: 10.5px !important; }
+  #agent-settings-mask .agent-settings-footer > div { width: auto !important; flex: 0 0 auto !important; margin-left: auto !important; justify-content: flex-end !important; gap: 8px !important; }
+  #agent-settings-mask .agent-settings-footer #agent-settings-cancel,
+  #agent-settings-mask .agent-settings-footer #agent-save-btn { flex: 0 0 auto !important; width: auto !important; white-space: nowrap !important; }
+}
+
+/* ==========================================================================
+   能力中心弹窗（#agent-native-mask）：与工作台新风格统一（覆盖全部 7 个视图）
+   - 去 tab 与按钮蓝色光晕，tab 改软胶囊（激活为 accent-soft 青绿）
+   - 卡片统一白底细边，控件统一 32px 高、12px 字号与青色聚焦环
+   - Git 工作流改两行清晰分组（切分支 / 新建分支）+ 对齐的暂存提交行
+   - 铁律：所有按钮显式 width:auto !important 压全局 (0,11,1) width:100%；
+     display 不写 !important 于会被 .hidden / body.agent-readonly 控制的元素
+   ========================================================================== */
+#agent-native-mask.agent-native-mask {
+  background: rgba(15, 23, 42, 0.44) !important;
+  backdrop-filter: blur(4px) !important;
+  padding: 20px !important;
+}
+#agent-native-mask .agent-native-dialog {
+  display: grid !important;
+  grid-template-rows: auto auto minmax(0, 1fr) !important;
+  width: min(960px, 100%) !important;
+  height: min(760px, calc(100dvh - 40px)) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 16px !important;
+  background: var(--agent-surface) !important;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.2) !important;
+}
+
+/* ---- 头部与标签胶囊条 ---- */
+#agent-native-mask .agent-native-head {
+  padding: 16px 22px 10px !important;
+  border-bottom: 0 !important;
+  background: var(--agent-surface) !important;
+  gap: 12px;
+}
+#agent-native-mask .agent-native-head > div { gap: 4px !important; }
+#agent-native-mask .agent-native-head .agent-eyebrow {
+  color: var(--agent-muted) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
+  line-height: 1.3 !important;
+}
+#agent-native-mask .agent-native-head strong#agent-native-title {
+  color: var(--agent-ink) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+}
+#agent-native-mask .agent-native-head > div > span:last-child {
+  color: var(--agent-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+#agent-native-mask .agent-native-head #agent-native-close.agent-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  min-width: 30px !important;
+  max-width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--agent-muted) !important;
+  box-shadow: none !important;
+}
+#agent-native-mask .agent-native-head #agent-native-close.agent-icon-btn:hover { background: var(--agent-surface-soft) !important; color: var(--agent-ink) !important; }
+#agent-native-mask #agent-native-close svg { display: block; width: 16px !important; height: 16px !important; }
+
+#agent-native-mask .agent-native-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px !important;
+  padding: 0 22px 11px !important;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--agent-line) !important;
+  background: var(--agent-surface) !important;
+  scrollbar-width: none;
+}
+#agent-native-mask .agent-native-tabs::-webkit-scrollbar { display: none; }
+#agent-native-mask .agent-native-tabs button {
+  flex: 0 0 auto;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#agent-native-mask .agent-native-tabs button:hover { background: var(--agent-surface-strong) !important; color: var(--agent-ink) !important; }
+#agent-native-mask .agent-native-tabs button.is-active { border-color: transparent !important; background: var(--agent-accent-soft) !important; color: var(--agent-accent) !important; }
+
+/* ---- 主体画布、视图滚动与卡片 ---- */
+#agent-native-mask .agent-native-body { min-height: 0 !important; overflow: hidden !important; background: var(--agent-bg) !important; }
+#agent-native-mask .agent-native-view {
+  display: grid;
+  align-content: start;
+  gap: 12px !important;
+  height: 100%;
+  min-width: 0;
+  padding: 14px 16px 16px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  background: transparent !important;
+  scrollbar-width: thin;
+  scrollbar-color: var(--agent-line-strong) transparent;
+}
+#agent-native-mask .agent-native-view::-webkit-scrollbar { width: 6px; }
+#agent-native-mask .agent-native-view::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--agent-line-strong); }
+#agent-native-mask .agent-native-view.hidden,
+#agent-native-mask [data-opencode-only].hidden,
+#agent-native-mask #agent-native-provider-note.hidden { display: none !important; }
+
+#agent-native-mask .agent-native-card,
+#agent-native-mask .agent-native-git-section.agent-native-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 13px 15px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 12px !important;
+  background: var(--agent-surface) !important;
+  box-shadow: none !important;
+}
+#agent-native-mask .agent-native-session-grid > section,
+#agent-native-mask .agent-native-tool-grid > section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 8px !important;
+  margin: 0;
+  padding: 11px 12px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 11px !important;
+  background: var(--agent-surface) !important;
+}
+#agent-native-mask .agent-native-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px !important;
+  min-height: 24px;
+  color: var(--agent-ink) !important;
+  font-size: 13px !important;
+}
+#agent-native-mask .agent-native-section-head strong { color: var(--agent-ink) !important; font-size: 13px !important; font-weight: 600 !important; }
+#agent-native-mask .agent-native-section-head > span { color: var(--agent-muted) !important; font-size: 11px !important; font-weight: 400 !important; }
+#agent-native-mask #agent-native-todo-count,
+#agent-native-mask #agent-native-child-count,
+#agent-native-mask #agent-native-mcp-count,
+#agent-native-mask #agent-native-skill-count,
+#agent-native-mask #agent-native-command-count {
+  padding: 1px 8px !important;
+  border-radius: 999px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-muted) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+}
+#agent-native-mask #agent-native-provider-note {
+  padding: 8px 11px !important;
+  border-radius: 8px !important;
+  background: var(--agent-accent-soft) !important;
+  color: var(--agent-ink) !important;
+  font-size: 11.5px !important;
+  line-height: 1.55 !important;
+  text-align: left !important;
+}
+
+/* ---- 表单控件统一 ---- */
+#agent-native-mask .agent-native-field {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px !important;
+  color: var(--agent-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+}
+#agent-native-mask .agent-native-field > span { font-size: 11.5px !important; font-weight: 500 !important; color: var(--agent-muted) !important; }
+#agent-native-mask input[type='text'],
+#agent-native-mask input[type='search'],
+#agent-native-mask select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 4px 10px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 8px !important;
+  background: var(--agent-surface) !important;
+  color: var(--agent-ink) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+#agent-native-mask input[type='text']:focus,
+#agent-native-mask input[type='search']:focus,
+#agent-native-mask select:focus {
+  border-color: var(--agent-accent) !important;
+  background: var(--agent-surface) !important;
+  box-shadow: 0 0 0 3px var(--agent-accent-soft) !important;
+  outline: none !important;
+}
+#agent-native-mask input[readonly], #agent-native-mask input:disabled, #agent-native-mask select:disabled {
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-muted) !important;
+  cursor: not-allowed;
+}
+#agent-native-mask input[readonly] { cursor: default; }
+#agent-native-mask input[type='checkbox'] { accent-color: var(--agent-accent) !important; box-shadow: none !important; }
+
+/* ---- 按钮统一（压全局 width:100% 与蓝色投影） ---- */
+#agent-native-mask button { width: auto !important; max-width: 100%; box-shadow: none !important; }
+#agent-native-mask button:disabled { opacity: 0.5; cursor: not-allowed !important; }
+#agent-native-mask button:focus-visible, #agent-native-mask a.agent-mini-btn:focus-visible { outline: 2px solid var(--agent-accent) !important; outline-offset: 2px; }
+
+#agent-native-mask .agent-mini-btn,
+#agent-native-mask a.agent-mini-btn,
+#agent-native-mask .agent-native-row-actions button,
+#agent-native-mask .agent-native-diff-restore,
+#agent-native-mask .agent-opencode-runtime-foot button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 11px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#agent-native-mask .agent-mini-btn:hover,
+#agent-native-mask a.agent-mini-btn:hover,
+#agent-native-mask .agent-native-row-actions button:hover,
+#agent-native-mask .agent-native-diff-restore:hover,
+#agent-native-mask .agent-opencode-runtime-foot button:hover {
+  border-color: transparent !important;
+  background: var(--agent-surface-strong) !important;
+  color: var(--agent-ink) !important;
+}
+#agent-native-mask .agent-mini-btn svg { display: block; width: 12px !important; height: 12px !important; flex: 0 0 12px; }
+#agent-native-mask .agent-native-section-head > .agent-mini-btn,
+#agent-native-mask .agent-native-section-head > div .agent-mini-btn { margin-left: 0; }
+#agent-native-mask .agent-native-section-head:has(#agent-native-diff-summary) { justify-content: flex-start; }
+#agent-native-mask .agent-native-section-head:has(#agent-native-diff-summary) #agent-native-diff-refresh { margin-left: auto; }
+
+/* 会话页动作按钮网格 */
+#agent-native-mask .agent-native-action-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px !important;
+}
+#agent-native-mask .agent-native-action-grid button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#agent-native-mask .agent-native-action-grid button:hover { border-color: transparent !important; background: var(--agent-surface-strong) !important; color: var(--agent-ink) !important; }
+#agent-native-mask .agent-native-action-grid button.is-danger { color: #b91c1c !important; }
+:root[data-theme='dark'] #agent-native-mask .agent-native-action-grid button.is-danger { color: #fca5a5 !important; }
+
+/* Git 工作流：两行清晰分组 + 32px 统一高度 */
+#agent-native-mask .agent-native-git-toolbar {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto auto !important;
+  gap: 8px !important;
+  align-items: center;
+}
+#agent-native-mask #agent-native-git-branch { grid-column: 1; grid-row: 1; width: 100% !important; }
+#agent-native-mask #agent-native-git-checkout { grid-column: 2; grid-row: 1; }
+#agent-native-mask #agent-native-git-refresh { grid-column: 3; grid-row: 1; }
+#agent-native-mask #agent-native-git-new-branch { grid-column: 1; grid-row: 2; width: 100% !important; }
+#agent-native-mask #agent-native-git-create-branch { grid-column: 2; grid-row: 2; }
+#agent-native-mask .agent-native-git-toolbar button { height: 32px !important; min-height: 32px !important; }
+
+#agent-native-mask .agent-native-git-files {
+  display: grid;
+  gap: 3px !important;
+  max-height: 190px;
+  min-height: 40px;
+  overflow: auto;
+  padding: 5px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 9px !important;
+  background: var(--agent-surface-soft) !important;
+  box-shadow: none !important;
+}
+#agent-native-mask .agent-native-git-files > .agent-context-empty { padding: 5px 6px; font-size: 11.5px !important; color: var(--agent-muted) !important; }
+#agent-native-mask .agent-native-git-file {
+  display: grid;
+  grid-template-columns: auto 24px minmax(0, 1fr);
+  gap: 8px !important;
+  align-items: center;
+  min-width: 0;
+  padding: 5px 6px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  cursor: pointer;
+}
+#agent-native-mask .agent-native-git-file:hover { background: var(--agent-surface) !important; }
+#agent-native-mask .agent-native-git-file input { width: 14px !important; height: 14px !important; margin: 0 !important; accent-color: var(--agent-accent) !important; }
+#agent-native-mask .agent-native-git-file code { min-width: 0; overflow: hidden; color: var(--agent-ink) !important; font-size: 11.5px !important; text-overflow: ellipsis; white-space: nowrap; }
+#agent-native-mask .agent-git-file-status { color: var(--agent-accent) !important; font: 11px Consolas, monospace !important; text-align: center; }
+
+#agent-native-mask .agent-native-git-actions {
+  display: grid !important;
+  grid-template-columns: auto auto minmax(0, 1fr) auto !important;
+  gap: 8px !important;
+  align-items: center;
+}
+#agent-native-mask .agent-native-git-actions button { height: 32px !important; min-height: 32px !important; }
+#agent-native-mask #agent-native-git-message { width: 100% !important; }
+#agent-native-mask #agent-native-git-commit.agent-git-commit-btn {
+  background: var(--agent-accent) !important;
+  color: #fff !important;
+}
+#agent-native-mask #agent-native-git-commit.agent-git-commit-btn:hover { background: var(--agent-accent) !important; color: #fff !important; filter: brightness(1.06); }
+:root[data-theme='dark'] #agent-native-mask #agent-native-git-commit.agent-git-commit-btn,
+:root[data-theme='dark'] #agent-native-mask #agent-native-git-commit.agent-git-commit-btn:hover { color: #0b1220 !important; }
+
+/* ---- 通用列表与卡片组件字号层级 ---- */
+#agent-native-mask .agent-native-list { display: grid; gap: 7px !important; min-width: 0; }
+#agent-native-mask .agent-context-empty { color: var(--agent-muted) !important; font-size: 11.5px !important; line-height: 1.5 !important; }
+#agent-native-mask .agent-native-item {
+  display: grid;
+  gap: 8px !important;
+  min-width: 0;
+  padding: 11px 12px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 10px !important;
+  background: var(--agent-surface) !important;
+}
+#agent-native-mask .agent-native-item-head strong { color: var(--agent-ink) !important; font-size: 12px !important; font-weight: 600 !important; }
+#agent-native-mask .agent-native-item-head span { color: var(--agent-muted) !important; font-size: 11px !important; }
+#agent-native-mask .agent-native-item > code { color: var(--agent-muted) !important; font-size: 11px !important; overflow-wrap: anywhere; }
+#agent-native-mask .agent-native-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px !important;
+  min-width: 0;
+  padding: 7px 10px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--agent-surface-soft) !important;
+}
+#agent-native-mask .agent-native-row strong { flex: 1 1 auto !important; color: var(--agent-ink) !important; font-size: 11.5px !important; font-weight: 500 !important; }
+#agent-native-mask .agent-native-row span { color: var(--agent-muted) !important; font-size: 11px !important; text-align: right !important; }
+#agent-native-mask .agent-native-mcp-main { flex: 1 1 160px !important; display: flex !important; flex-direction: column; gap: 2px; }
+#agent-native-mask .agent-native-mcp-main span { text-align: left !important; }
+
+/* 模型 chips */
+#agent-native-mask .agent-native-model-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 7px !important; }
+#agent-native-mask .agent-native-chip {
+  width: 100% !important;
+  min-height: 30px !important;
+  height: auto !important;
+  padding: 5px 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  text-align: left;
+  box-shadow: none !important;
+}
+#agent-native-mask .agent-native-chip:hover { border-color: transparent !important; background: var(--agent-accent-soft) !important; color: var(--agent-accent) !important; }
+
+/* 工具页：技能 / 命令结果按钮与命令执行行 */
+#agent-native-mask .agent-native-search-result {
+  display: grid;
+  gap: 4px !important;
+  width: 100% !important;
+  padding: 9px 11px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 9px !important;
+  background: var(--agent-surface) !important;
+  color: var(--agent-ink) !important;
+  text-align: left;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#agent-native-mask .agent-native-tool-grid .agent-native-search-result { background: var(--agent-surface-soft) !important; border-color: transparent !important; }
+#agent-native-mask .agent-native-search-result:hover { border-color: var(--agent-accent) !important; background: var(--agent-accent-soft) !important; }
+#agent-native-mask .agent-native-search-result strong { color: var(--agent-ink) !important; font-size: 12px !important; font-weight: 500 !important; }
+#agent-native-mask .agent-native-search-result span { color: var(--agent-muted) !important; font-size: 11px !important; white-space: normal !important; line-height: 1.45 !important; }
+#agent-native-mask .agent-native-tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px !important; }
+#agent-native-mask .agent-native-session-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px !important; }
+
+/* 终端、搜索、命令、Worktree 表单 */
+#agent-native-mask .agent-native-terminal-toolbar {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px !important;
+}
+#agent-native-mask .agent-native-terminal-toolbar select { flex: 1 1 180px !important; width: auto !important; min-width: 140px; }
+#agent-native-mask .agent-native-view[data-native-panel='terminal'] { grid-template-rows: auto minmax(0, 1fr) auto !important; }
+#agent-native-mask #agent-terminal-output.agent-terminal-output {
+  min-height: 260px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 10px !important;
+  background: var(--agent-code) !important;
+  color: var(--agent-code-ink) !important;
+  box-shadow: none !important;
+}
+#agent-native-mask .agent-terminal-form { display: grid; grid-template-columns: minmax(0, 1fr) auto !important; gap: 8px !important; }
+#agent-native-mask .agent-terminal-form input { width: 100% !important; }
+#agent-native-mask .agent-terminal-form button,
+#agent-native-mask .agent-native-search-form button,
+#agent-native-mask .agent-native-command-form button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--agent-accent-soft) !important;
+  color: var(--agent-accent) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#agent-native-mask .agent-terminal-form button:hover,
+#agent-native-mask .agent-native-search-form button:hover,
+#agent-native-mask .agent-native-command-form button:hover { background: var(--agent-accent-soft) !important; color: var(--agent-accent) !important; filter: brightness(0.97); }
+
+#agent-native-mask .agent-native-search-form { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto !important; gap: 8px !important; }
+#agent-native-mask .agent-native-search-form input,
+#agent-native-mask .agent-native-search-form select { width: 100% !important; }
+#agent-native-mask .agent-native-command-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto !important; gap: 6px !important; }
+#agent-native-mask .agent-native-command-form input,
+#agent-native-mask .agent-native-command-form select { width: 100% !important; height: 30px !important; min-height: 30px !important; font-size: 11.5px !important; }
+#agent-native-mask .agent-native-command-form button { height: 30px !important; min-height: 30px !important; padding: 0 12px !important; }
+#agent-native-mask #agent-worktree-create-form.agent-native-command-form { grid-template-columns: minmax(0, 1fr) auto !important; gap: 8px !important; }
+#agent-native-mask #agent-worktree-create-form input { height: 32px !important; min-height: 32px !important; font-size: 12px !important; }
+#agent-native-mask #agent-worktree-create-form button { height: 32px !important; min-height: 32px !important; font-size: 12px !important; }
+#agent-native-mask [data-worktree-action='remove'],
+#agent-native-mask [data-worktree-action='reset'] { font-size: 11.5px !important; }
+
+/* 运行时视图：KPI 与运行卡片指标放大到可读字号 */
+#agent-native-mask .agent-resource-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px !important; margin: 2px 0 !important; }
+#agent-native-mask .agent-resource-item { gap: 4px !important; padding: 10px 11px !important; border: 1px solid var(--agent-line) !important; border-radius: 9px !important; background: var(--agent-surface) !important; }
+#agent-native-mask .agent-resource-item small { color: var(--agent-muted) !important; font-size: 11px !important; }
+#agent-native-mask .agent-resource-item strong { color: var(--agent-ink) !important; font-size: 16px !important; font-weight: 600 !important; }
+#agent-native-mask .agent-resource-item span { color: var(--agent-muted) !important; font-size: 10.5px !important; }
+#agent-native-mask .agent-native-runtime-actions { display: flex; align-items: center; gap: 8px !important; }
+#agent-native-mask .agent-native-runtime-actions span { color: var(--agent-muted) !important; font-size: 11px !important; }
+#agent-native-mask .agent-opencode-runtime-metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px !important; }
+#agent-native-mask .agent-opencode-runtime-metrics > span { gap: 2px !important; padding: 7px 8px !important; border: 0 !important; border-radius: 7px !important; background: var(--agent-surface-soft) !important; }
+#agent-native-mask .agent-opencode-runtime-metrics small { color: var(--agent-muted) !important; font-size: 10.5px !important; }
+#agent-native-mask .agent-opencode-runtime-metrics strong { color: var(--agent-ink) !important; font-size: 12px !important; font-weight: 600 !important; }
+#agent-native-mask .agent-opencode-runtime-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px !important; }
+#agent-native-mask .agent-opencode-runtime-foot span { color: var(--agent-muted) !important; font-size: 11px !important; }
+#agent-native-mask .agent-opencode-runtime-tasks span { font-size: 11px !important; padding: 3px 8px !important; color: var(--agent-accent) !important; }
+
+/* 原生 Diff 列表项与 diff 恢复按钮 */
+#agent-native-mask .agent-native-diff-item { border-radius: 10px !important; }
+#agent-native-mask .agent-native-diff-item summary { font-size: 12px !important; }
+#agent-native-mask .agent-diff-restore { font-size: 11.5px !important; }
+
+/* ---- 手机窄屏适配 ---- */
+@media (max-width: 760px) {
+  #agent-native-mask.agent-native-mask { padding: 10px !important; }
+  #agent-native-mask .agent-native-dialog {
+    width: 100% !important;
+    height: calc(100dvh - 20px) !important;
+    max-height: calc(100dvh - 20px) !important;
+    border-radius: 14px !important;
+  }
+  #agent-native-mask .agent-native-head { padding: 13px 16px 9px !important; }
+  #agent-native-mask .agent-native-tabs { padding: 0 16px 10px !important; gap: 6px !important; }
+  #agent-native-mask .agent-native-tabs button { min-width: 0 !important; min-height: 30px !important; height: 30px !important; font-size: 11.5px !important; padding: 0 11px !important; }
+  #agent-native-mask .agent-native-view { padding: 10px 10px 12px !important; gap: 10px !important; }
+  #agent-native-mask .agent-native-card,
+  #agent-native-mask .agent-native-git-section.agent-native-card { padding: 12px !important; }
+
+  #agent-native-mask .agent-native-field { grid-template-columns: minmax(0, 1fr); gap: 5px !important; }
+  #agent-native-mask .agent-native-action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  #agent-native-mask .agent-native-tool-grid,
+  #agent-native-mask .agent-native-session-grid { grid-template-columns: minmax(0, 1fr) !important; }
+
+  #agent-native-mask .agent-native-git-toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 8px !important; }
+  #agent-native-mask #agent-native-git-branch { grid-column: 1 / -1 !important; grid-row: 1 !important; }
+  #agent-native-mask #agent-native-git-checkout { grid-column: 1 !important; grid-row: 2 !important; }
+  #agent-native-mask #agent-native-git-refresh { grid-column: 2 !important; grid-row: 2 !important; }
+  #agent-native-mask #agent-native-git-new-branch { grid-column: 1 / -1 !important; grid-row: 3 !important; }
+  #agent-native-mask #agent-native-git-create-branch { grid-column: 1 / -1 !important; grid-row: 4 !important; }
+  #agent-native-mask .agent-native-git-toolbar button { width: 100% !important; min-height: 32px !important; height: 32px !important; }
+
+  #agent-native-mask .agent-native-git-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 8px !important; }
+  #agent-native-mask #agent-native-git-stage { grid-column: 1; grid-row: 1; }
+  #agent-native-mask #agent-native-git-unstage { grid-column: 2; grid-row: 1; }
+  #agent-native-mask #agent-native-git-message { grid-column: 1 / -1 !important; grid-row: 2 !important; width: 100% !important; }
+  #agent-native-mask #agent-native-git-commit { grid-column: 1 / -1 !important; grid-row: 3 !important; width: 100% !important; }
+  #agent-native-mask .agent-native-git-actions button { width: 100% !important; min-height: 32px !important; height: 32px !important; }
+
+  #agent-native-mask .agent-native-terminal-toolbar { align-items: center !important; }
+  #agent-native-mask .agent-native-terminal-toolbar select { flex-basis: 100% !important; }
+  #agent-native-mask .agent-native-terminal-toolbar .agent-mini-btn { flex: 1 1 auto; width: auto !important; }
+  #agent-native-mask .agent-terminal-form { grid-template-columns: minmax(0, 1fr) auto !important; }
+
+  #agent-native-mask .agent-native-search-form { grid-template-columns: 90px minmax(0, 1fr) !important; }
+  #agent-native-mask .agent-native-search-form button { grid-column: 1 / -1 !important; width: 100% !important; }
+  #agent-native-mask .agent-native-command-form { grid-template-columns: minmax(0, 1fr) !important; }
+  #agent-native-mask .agent-native-command-form button { width: 100% !important; height: 32px !important; min-height: 32px !important; }
+  #agent-native-mask #agent-worktree-create-form.agent-native-command-form { grid-template-columns: minmax(0, 1fr) auto !important; }
+  #agent-native-mask #agent-worktree-create-form button { width: auto !important; }
+
+  #agent-native-mask .agent-native-model-chips { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #agent-native-mask .agent-resource-summary { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #agent-native-mask .agent-opencode-runtime-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  #agent-native-mask .agent-opencode-runtime-foot { flex-direction: row !important; align-items: center !important; }
+  #agent-native-mask .agent-opencode-runtime-foot button { width: auto !important; min-height: 30px !important; }
+}
+
+/* 能力中心终端页补强：工具栏白底细边小胶囊 + 终端区铺满中间网格行 */
+#agent-native-mask .agent-native-terminal-toolbar .agent-mini-btn {
+  background: var(--agent-surface) !important;
+  border: 1px solid var(--agent-line) !important;
+}
+#agent-native-mask .agent-native-terminal-toolbar .agent-mini-btn:hover {
+  background: var(--agent-surface-soft) !important;
+  border-color: var(--agent-line-strong) !important;
+}
+#agent-native-mask .agent-native-view[data-native-panel='terminal'] { align-content: stretch !important; }
+#agent-native-mask #agent-terminal-output.agent-terminal-output {
+  max-height: none !important;
+  height: 100% !important;
+  align-self: stretch !important;
+  min-height: 0 !important;
+}
+
+/* 左侧栏标题去掉 WORKSPACE 角标后单行垂直居中 */
+.agent-workbench-page .agent-sidebar-head { align-items: center !important; }
+.agent-workbench-page .agent-sidebar-head strong { line-height: 1.4; }
+
+/* ==========================================================================
+   会话列表批量管理模式修复：
+   普通模式 time 固定在 grid-column:3，管理模式插入 checkbox 后若不显式指定各子项
+   槽位，Grid 先放显式定位的 time 到第3列，再把 checkbox/状态点/标题自动排到 1/2/4 列，
+   导致标题被挤进第4列 max-content 撑到 470px 跑出侧栏。
+   解法：两种模式全部显式指定 row/col，杜绝 auto-placement 抢位。
+   ========================================================================== */
+.agent-workbench-page .agent-task-list { min-width: 0 !important; }
+.agent-workbench-page .agent-task-list:not(.is-managing) .agent-task-item {
+  grid-template-columns: 9px minmax(0, 1fr) max-content !important;
+  min-width: 0 !important;
+}
+.agent-workbench-page .agent-task-item > .agent-task-state-cell { grid-column: 1; grid-row: 1; }
+.agent-workbench-page .agent-task-item > .agent-task-title { grid-column: 2; grid-row: 1; min-width: 0; }
+.agent-workbench-page .agent-task-item > .agent-task-time { grid-column: 3; grid-row: 1; justify-self: end; }
+
+.agent-workbench-page .agent-task-list.is-managing .agent-task-item {
+  grid-template-columns: 16px 9px minmax(0, 1fr) max-content !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  padding: 6px 5px !important;
+  border-radius: 8px !important;
+}
+.agent-workbench-page .agent-task-list.is-managing .agent-task-item > .agent-task-check {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  justify-self: center;
+  align-self: center;
+  box-sizing: border-box;
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
+  max-width: 15px !important;
+  max-height: 15px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  accent-color: var(--agent-accent) !important;
+  box-shadow: none !important;
+}
+.agent-workbench-page .agent-task-list.is-managing .agent-task-item > .agent-task-state-cell { grid-column: 2 !important; grid-row: 1 !important; }
+.agent-workbench-page .agent-task-list.is-managing .agent-task-item > .agent-task-title { grid-column: 3 !important; grid-row: 1 !important; min-width: 0 !important; }
+.agent-workbench-page .agent-task-list.is-managing .agent-task-item > .agent-task-time { grid-column: 4 !important; grid-row: 1 !important; justify-self: end !important; }
+.agent-workbench-page .agent-task-list.is-managing .agent-task-item:hover .agent-task-time,
+.agent-workbench-page .agent-task-list.is-managing .agent-task-item:focus-within .agent-task-time { opacity: 1 !important; }
+.agent-workbench-page .agent-task-list.is-managing .agent-task-item.is-checked { background: var(--agent-accent-soft) !important; }
+
+/* 批量操作工具条：上排全选+计数、下排右对齐软胶囊动作按钮 */
+#agent-batch-bar.agent-batch-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 8px;
+  width: 100% !important;
+  box-sizing: border-box;
+  margin: 6px 0 6px !important;
+  padding: 9px 11px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 10px !important;
+  background: var(--agent-surface) !important;
+  box-shadow: none !important;
+}
+#agent-batch-bar.hidden { display: none !important; }
+#agent-batch-bar .agent-batch-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px !important;
+  margin: 0;
+  color: var(--agent-ink) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+#agent-batch-bar #agent-batch-all {
+  box-sizing: border-box;
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  min-height: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: var(--agent-accent) !important;
+  box-shadow: none !important;
+}
+#agent-batch-bar .agent-batch-count { color: var(--agent-muted) !important; font-size: 11.5px !important; white-space: nowrap; }
+#agent-batch-bar .agent-batch-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+#agent-batch-bar .agent-batch-actions .agent-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: var(--agent-surface-soft) !important;
+  color: var(--agent-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  white-space: nowrap;
+}
+#agent-batch-bar .agent-batch-actions .agent-mini-btn:hover { background: var(--agent-surface-strong) !important; color: var(--agent-ink) !important; }
+#agent-batch-bar .agent-batch-actions .agent-batch-danger {
+  border-color: transparent !important;
+  background: rgba(239, 68, 68, 0.08) !important;
+  color: #b91c1c !important;
+}
+:root[data-theme='dark'] #agent-batch-bar .agent-batch-actions .agent-batch-danger { color: #fca5a5 !important; background: rgba(239, 68, 68, 0.14) !important; }
+
+/* ===== 新建任务草稿首页（ZCode 风格居中草稿页：执行目录 + 分支胶囊融合在输入卡顶部） ===== */
+.agent-workbench-page .agent-chat-panel.is-draft-home {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 24px 24px max(36px, 6vh);
+  background: var(--agent-bg);
+}
+.agent-workbench-page .agent-chat-panel.is-draft-home .agent-chat-header,
+.agent-workbench-page .agent-chat-panel.is-draft-home #agent-output-alert,
+.agent-workbench-page .agent-chat-panel.is-draft-home #agent-jump-bottom {
+  display: none !important;
+}
+.agent-workbench-page .agent-chat-panel.is-draft-home #agent-output.agent-draft-stream {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 0;
+  min-block-size: 0;
+  overflow: visible;
+  padding: 0;
+  background: transparent !important;
+}
+.agent-workbench-page .agent-chat-panel.is-draft-home .agent-key-hint,
+.agent-workbench-page .agent-chat-panel.is-draft-home #agent-context-usage-menu {
+  display: none !important;
+}
+.agent-draft-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  margin: 0 auto 22px;
+  text-align: center;
+  color: var(--agent-ink);
+}
+.agent-draft-mark {
+  width: 94px;
+  height: 52px;
+  color: var(--agent-muted);
+  opacity: 0.58;
+  margin-bottom: 2px;
+}
+.agent-draft-greeting {
+  margin: 0;
+  color: var(--agent-ink);
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+.agent-draft-sub {
+  margin: -1px 0 0;
+  color: var(--agent-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.agent-workbench-page .agent-chat-panel.is-draft-home .agent-composer {
+  flex: 0 0 auto;
+  width: min(760px, 100%);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 0 10px;
+  border: 1px solid var(--agent-line-strong);
+  border-radius: 16px;
+  background: var(--agent-surface);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+}
+.agent-workbench-page .agent-chat-panel.is-draft-home .agent-composer:focus-within {
+  border-color: color-mix(in srgb, var(--agent-accent) 50%, var(--agent-line-strong));
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+}
+.agent-workbench-page .agent-chat-panel.is-draft-home .agent-composer textarea#agent-prompt,
+.agent-workbench-page .agent-chat-panel.is-draft-home .agent-composer textarea#agent-prompt:focus {
+  width: 100%;
+  height: 88px;
+  min-height: 88px;
+  margin: 0;
+  padding: 6px 15px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  resize: none !important;
+}
+.agent-workbench-page .agent-chat-panel.is-draft-home .agent-composer textarea#agent-prompt::placeholder {
+  color: var(--agent-muted);
+}
+.agent-workbench-page .agent-chat-panel.is-draft-home .agent-composer #agent-attachment-list:not(:empty) {
+  margin: 4px 14px 2px;
+}
+.agent-workbench-page .agent-chat-panel.is-draft-home .agent-composer .agent-composer-footer {
+  padding: 6px 10px 0;
+}
+.agent-workbench-page .agent-chat-panel.is-draft-home .agent-composer #agent-composer-options {
+  margin: 8px 12px 2px;
+}
+
+/* 输入卡顶部的执行目录 / 分支 / worktree 融合条 */
+.agent-workbench-page .agent-draft-workspace-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 6px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--agent-line);
+  border-radius: 15px 15px 0 0;
+  background: var(--agent-surface-soft);
+}
+.agent-workbench-page .agent-draft-workspace-bar.hidden,
+.agent-workbench-page .agent-draft-suggestions.hidden,
+.agent-workbench-page .agent-draft-menu.hidden,
+.agent-workbench-page .agent-draft-anchor.hidden,
+.agent-workbench-page .agent-draft-manual-row.hidden {
+  display: none !important;
+}
+.agent-draft-ws-controls {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.agent-draft-anchor {
+  position: relative;
+  min-width: 0;
+}
+.agent-workbench-page .agent-draft-ws-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto !important;
+  max-width: 230px;
+  height: 28px;
+  min-height: 28px !important;
+  margin: 0;
+  padding: 0 7px !important;
+  border: 0 !important;
+  border-radius: 7px;
+  background: transparent !important;
+  color: var(--agent-ink) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.agent-workbench-page .agent-draft-ws-pill:hover,
+.agent-workbench-page .agent-draft-ws-pill[aria-expanded='true'] {
+  background: var(--agent-surface) !important;
+  color: var(--agent-ink) !important;
+  box-shadow: none !important;
+}
+.agent-draft-ws-pill .agent-draft-ws-icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--agent-muted);
+}
+.agent-draft-ws-pill .agent-draft-ws-chevron {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  color: var(--agent-muted);
+}
+.agent-workbench-page #agent-draft-ws-label {
+  max-width: 156px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-workbench-page #agent-draft-branch-label {
+  max-width: 108px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-workbench-page .agent-draft-ws-pill.is-loading {
+  cursor: progress;
+}
+.agent-workbench-page .agent-draft-ws-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px !important;
+  min-width: 26px !important;
+  height: 28px;
+  min-height: 28px !important;
+  margin: 0 0 0 2px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 7px;
+  background: transparent !important;
+  color: var(--agent-muted) !important;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.agent-workbench-page .agent-draft-ws-plus:hover {
+  background: var(--agent-surface) !important;
+  color: var(--agent-ink) !important;
+}
+.agent-draft-ws-plus svg {
+  width: 14px;
+  height: 14px;
+}
+.agent-workbench-page .agent-draft-worktree {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: var(--agent-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+.agent-workbench-page .agent-draft-worktree.is-disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.agent-workbench-page .agent-draft-worktree input[type='checkbox'] {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  min-height: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: var(--agent-accent);
+  box-shadow: none !important;
+}
+
+/* 下拉菜单（浮在输入卡上方，z-index 高于模式 26 / 模型 24 菜单） */
+.agent-draft-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  width: 324px;
+  max-width: min(324px, calc(100vw - 44px));
+  max-height: 336px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--agent-line-strong);
+  border-radius: 12px;
+  background: var(--agent-surface);
+  color: var(--agent-ink);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+  text-align: left;
+}
+.agent-draft-branch-menu {
+  width: 236px;
+}
+.agent-draft-menu-head {
+  padding: 4px 8px 6px;
+  color: var(--agent-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.agent-draft-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.agent-workbench-page .agent-draft-menu-item,
+.agent-workbench-page .agent-draft-menu-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100% !important;
+  min-height: 32px !important;
+  margin: 0;
+  padding: 6px 8px !important;
+  border: 0 !important;
+  border-radius: 8px;
+  background: transparent !important;
+  color: var(--agent-ink) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.agent-workbench-page .agent-draft-menu-item:hover,
+.agent-workbench-page .agent-draft-menu-action:hover,
+.agent-workbench-page .agent-draft-menu-item.is-selected {
+  background: var(--agent-surface-soft) !important;
+  box-shadow: none !important;
+}
+.agent-draft-menu-item .agent-draft-item-icon,
+.agent-draft-menu-action svg {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--agent-muted);
+}
+.agent-draft-item-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.agent-draft-item-main strong {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-draft-item-main small {
+  overflow: hidden;
+  color: var(--agent-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: ltr;
+}
+.agent-draft-ws-badge {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--agent-surface-soft);
+  color: var(--agent-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.agent-draft-ws-badge.is-writable {
+  background: color-mix(in srgb, var(--agent-accent) 11%, transparent);
+  color: var(--agent-accent);
+}
+.agent-draft-item-check {
+  flex: 0 0 14px;
+  width: 14px;
+  color: var(--agent-accent);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.agent-draft-menu-sep {
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--agent-line);
+}
+.agent-draft-menu-empty {
+  margin: 6px 8px;
+  color: var(--agent-muted);
+  font-size: 12px;
+}
+.agent-draft-manual-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px 2px;
+}
+.agent-workbench-page .agent-draft-manual-row input[type='text'] {
+  flex: 1 1 auto;
+  width: auto !important;
+  min-width: 0;
+  height: 30px;
+  min-height: 30px !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 7px;
+  background: var(--agent-bg) !important;
+  color: var(--agent-ink) !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+}
+.agent-workbench-page .agent-draft-manual-row input[type='text']:focus {
+  border-color: var(--agent-accent) !important;
+  box-shadow: none !important;
+}
+.agent-workbench-page .agent-draft-manual-row .agent-mini-btn {
+  flex: 0 0 auto;
+  width: auto !important;
+  min-height: 30px !important;
+  height: 30px;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border-radius: 7px !important;
+  font-size: 11.5px !important;
+  box-shadow: none !important;
+}
+.agent-draft-manual-row input:focus,
+.agent-workbench-page .agent-draft-ws-pill:focus-visible,
+.agent-workbench-page .agent-draft-ws-plus:focus-visible,
+.agent-workbench-page .agent-draft-menu-item:focus-visible,
+.agent-workbench-page .agent-draft-menu-action:focus-visible,
+.agent-workbench-page .agent-draft-suggestion:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--agent-accent) 42%, transparent) !important;
+  outline-offset: 1px;
+  box-shadow: none !important;
+}
+
+/* 卡片下方的快捷任务建议胶囊 */
+.agent-workbench-page .agent-draft-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  gap: 10px;
+  width: min(760px, 100%);
+  margin: 14px auto 0;
+}
+.agent-workbench-page .agent-draft-suggestion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto !important;
+  height: 32px;
+  min-height: 32px !important;
+  margin: 0;
+  padding: 0 13px !important;
+  border: 1px solid var(--agent-line) !important;
+  border-radius: 9px;
+  background: var(--agent-surface) !important;
+  color: var(--agent-muted) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.agent-workbench-page .agent-draft-suggestion:hover {
+  border-color: var(--agent-line-strong) !important;
+  color: var(--agent-ink) !important;
+  box-shadow: none !important;
+}
+.agent-draft-suggestion svg {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+
+/* 草稿首页时侧栏「新建任务」入口轻量高亮 */
+.agent-workbench-page .agent-new-session-actions > .agent-new-task-btn.is-active {
+  background: color-mix(in srgb, var(--agent-accent) 11%, transparent) !important;
+  color: var(--agent-accent) !important;
+}
+.agent-workbench-page .agent-new-session-actions > .agent-new-task-btn.is-active svg {
+  color: var(--agent-accent);
+}
+
+@media (max-width: 720px) {
+  .agent-workbench-page .agent-chat-panel.is-draft-home {
+    justify-content: flex-start;
+    padding: 20px 12px 24px;
+  }
+  .agent-draft-hero {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .agent-draft-mark {
+    width: 78px;
+    height: 42px;
+  }
+  .agent-draft-greeting {
+    font-size: 19px;
+  }
+  .agent-draft-sub {
+    font-size: 11.5px;
+  }
+  .agent-workbench-page .agent-chat-panel.is-draft-home .agent-composer {
+    width: 100%;
+    margin: 0;
+  }
+  .agent-workbench-page .agent-draft-workspace-bar {
+    gap: 6px;
+    padding: 5px 8px;
+  }
+  .agent-workbench-page .agent-draft-ws-pill {
+    padding: 0 5px !important;
+    font-size: 12px !important;
+  }
+  .agent-workbench-page #agent-draft-ws-label {
+    max-width: 102px;
+  }
+  .agent-workbench-page #agent-draft-branch-label {
+    max-width: 66px;
+  }
+  .agent-workbench-page .agent-draft-worktree {
+    gap: 4px;
+    font-size: 11.5px;
+  }
+  .agent-workbench-page .agent-chat-panel.is-draft-home .agent-composer textarea#agent-prompt {
+    height: 76px;
+    min-height: 76px;
+    padding: 4px 12px;
+    font-size: 13px;
+  }
+  .agent-draft-suggestions {
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .agent-workbench-page .agent-draft-suggestion {
+    height: 30px;
+    min-height: 30px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
+  }
+  .agent-draft-menu {
+    top: calc(100% + 6px);
+    width: min(276px, calc(100vw - 48px));
+    max-width: calc(100vw - 48px);
+    max-height: 320px;
+  }
+  .agent-draft-branch-menu {
+    width: min(228px, calc(100vw - 48px));
+  }
 }
