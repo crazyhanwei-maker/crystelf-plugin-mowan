@@ -15,7 +15,7 @@
         <div class="qq-simulator-search-row">
           <label class="qq-simulator-search-box">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
-            <input id="qq-simulator-session-search" type="search" placeholder="搜索会话" aria-label="搜索会话" autocomplete="off" />
+            <input id="qq-simulator-session-search" type="search" placeholder="搜索模拟事件" aria-label="搜索模拟事件" autocomplete="off" />
           </label>
         </div>
 
@@ -27,7 +27,7 @@
           </div>
         </div>
 
-        <div class="qq-simulator-session-label">群聊</div>
+        <div class="qq-simulator-session-label">事件预设</div>
 
         <div class="qq-simulator-session-list" role="list">
           <button class="qq-simulator-session-item is-active" type="button" data-preset="message" data-sim-event="message" role="listitem">
@@ -71,6 +71,18 @@
             <span class="qq-simulator-session-tag">互动</span>
           </button>
         </div>
+
+        <div class="qq-simulator-quick-card" aria-label="快捷身份与触发">
+          <div class="qq-simulator-quick-title">身份与触发</div>
+          <div class="qq-simulator-quick-seg" role="group" aria-label="用户群角色">
+            <button type="button" class="qq-simulator-quick-role is-active" data-quick-role="member">成员</button>
+            <button type="button" class="qq-simulator-quick-role" data-quick-role="admin">管理员</button>
+            <button type="button" class="qq-simulator-quick-role" data-quick-role="owner">群主</button>
+          </div>
+          <label class="qq-simulator-quick-check"><input id="qq-sim-quick-at" type="checkbox" checked /> <span>@机器人</span></label>
+          <label class="qq-simulator-quick-check"><input id="qq-sim-quick-master" type="checkbox" /> <span>主人身份</span></label>
+          <div class="qq-simulator-quick-hint">即时同步右侧摘要与事件参数</div>
+        </div>
       </aside>
 
       <main class="qq-simulator-chat-card">
@@ -88,6 +100,9 @@
             <button id="qq-simulator-clear-top-btn" class="qq-simulator-title-btn" type="button" title="清空消息与排查结果">清空</button>
             <button id="theme-toggle-btn" class="qq-simulator-title-btn" type="button">深色主题</button>
             <a class="qq-simulator-title-btn link-btn" href="/" title="返回控制台">返回</a>
+            <button id="qq-simulator-open-profile-btn" class="qq-simulator-title-btn qq-simulator-profile-trigger" type="button" title="会话信息、参与者与请求摘要" aria-label="打开会话信息面板" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+            </button>
           </div>
         </div>
 
@@ -123,10 +138,14 @@
         </div>
       </main>
 
-      <aside class="qq-simulator-profile-pane">
+      <aside class="qq-simulator-profile-pane" aria-label="会话信息与请求摘要">
+        <div class="qq-simulator-profile-mobile-head">
+          <strong>会话信息</strong>
+          <button type="button" id="qq-simulator-close-profile-btn" aria-label="关闭会话信息面板">✕</button>
+        </div>
         <section class="qq-simulator-side-card qq-simulator-notice-card">
           <div class="qq-simulator-side-title">
-            <h3>会话信息</h3>
+            <h3>当前会话</h3>
           </div>
           <h2 id="qq-simulator-dock-group-name">群 10001</h2>
           <p id="qq-simulator-dock-group-meta">当前群聊模拟环境</p>
@@ -162,156 +181,136 @@
 
     <details class="panel qq-simulator-config-drawer">
       <summary>事件参数、附件与排查</summary>
-      <div class="qq-simulator-config-layout">
-        <section class="qq-simulator-config-column">
-          <div class="sandbox-panel-head">
-            <h2>模拟输入</h2>
-            <div id="qq-simulator-status" class="setting-status">选择事件并填写身份信息。</div>
+      <div class="qq-sim-drawer-dialog">
+        <div class="qq-sim-drawer-head">
+          <div class="qq-sim-drawer-head-top">
+            <div class="qq-sim-drawer-title">
+              <strong>事件参数、附件与排查</strong>
+              <span>分类调整模拟参数、管理场景库或查看回放与日志</span>
+            </div>
+            <div class="qq-sim-drawer-head-right">
+              <span class="qq-sim-drawer-esc-hint">Esc 或点击空白处关闭</span>
+              <button type="button" id="qq-simulator-drawer-close-btn" class="qq-sim-drawer-close" aria-label="关闭参数与排查面板" title="关闭">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
           </div>
+          <nav class="qq-sim-drawer-tabs" role="tablist" aria-label="参数与排查分类">
+            <button type="button" role="tab" aria-selected="true" class="qq-sim-drawer-tab is-active" data-qq-drawer-tab="identity">事件与身份</button>
+            <button type="button" role="tab" aria-selected="false" class="qq-sim-drawer-tab" data-qq-drawer-tab="message">消息与附件</button>
+            <button type="button" role="tab" aria-selected="false" class="qq-sim-drawer-tab" data-qq-drawer-tab="segments">消息段与 CQ</button>
+            <button type="button" role="tab" aria-selected="false" class="qq-sim-drawer-tab" data-qq-drawer-tab="scenarios">场景库</button>
+            <button type="button" role="tab" aria-selected="false" class="qq-sim-drawer-tab" data-qq-drawer-tab="diagnostics">排查与报告</button>
+          </nav>
+        </div>
 
-          <details class="sandbox-group" open>
-            <summary>预设场景</summary>
-            <div class="sandbox-group-body">
-              <div class="toolbar">
-                <button data-preset="message">普通群聊</button>
-                <button data-preset="private_message">私聊消息</button>
-                <button data-preset="join_request">加群申请</button>
-                <button data-preset="group_increase">新成员入群</button>
-                <button data-preset="poke">戳一戳</button>
-                <button data-preset="master">主人消息</button>
+        <div class="qq-sim-drawer-body">
+          <section class="qq-sim-drawer-pane is-active" data-drawer-pane="identity" role="tabpanel">
+            <section class="qq-sim-card">
+              <div class="qq-sim-card-head">
+                <h3>事件与身份</h3>
+                <span class="qq-sim-card-sub">决定事件类型、发送者权限与适配器格式</span>
               </div>
-            </div>
-          </details>
-
-          <details class="sandbox-group" open>
-            <summary>场景库</summary>
-            <div class="sandbox-group-body">
-              <div class="toolbar qq-simulator-scenario-toolbar">
-                <input id="qq-simulator-scenario-name" placeholder="场景名称，例如 入群等级不足" />
-                <input id="qq-simulator-scenario-search" placeholder="搜索群号 / 用户 / 名称 / 备注" />
-                <select id="qq-simulator-scenario-filter" aria-label="场景筛选">
-                  <option value="all">全部标签</option>
-                  <option value="message">消息</option>
-                  <option value="private_message">私聊消息</option>
-                  <option value="join_request">加群申请</option>
-                  <option value="group_increase">新成员入群</option>
-                  <option value="poke">戳一戳</option>
-                  <option value="regression">回归场景</option>
-                  <option value="group-management-log">群管理日志</option>
-                </select>
-                <select id="qq-simulator-conflict-strategy" aria-label="导入冲突策略">
-                  <option value="overwrite">冲突覆盖</option>
-                  <option value="skip">冲突跳过</option>
-                  <option value="rename">冲突重命名</option>
-                </select>
-                <button id="qq-simulator-save-scenario-btn" type="button">保存当前</button>
-                <button id="qq-simulator-run-all-scenarios-btn" type="button">批量回放</button>
-                <button id="qq-simulator-export-scenarios-btn" type="button">导出场景</button>
-                <button id="qq-simulator-import-scenarios-btn" type="button">导入场景</button>
-                <input id="qq-simulator-import-scenarios-file" type="file" accept="application/json,.json" hidden />
-                <button id="qq-simulator-scenario-backups-btn" type="button">回收站</button>
-                <button id="qq-simulator-clear-scenarios-btn" type="button" class="danger">清空场景</button>
-              </div>
-              <div class="setting-help">场景优先保存到服务端，失败时回退当前浏览器；不保存本地截图和语音大附件，图片 URL、语音转写和身份参数会保留。</div>
-              <div id="qq-simulator-scenario-list" class="qq-simulator-scenario-list">暂无保存场景</div>
-            </div>
-          </details>
-
-          <details class="sandbox-group" open>
-            <summary>事件与身份</summary>
-            <div class="sandbox-group-body">
-              <div class="toolbar">
-                <select id="qq-simulator-event-type" aria-label="事件类型">
-                  <option value="message">message 消息</option>
-                  <option value="private_message">private_message 私聊消息</option>
-                  <option value="join_request">join_request 加群申请</option>
-                  <option value="group_increase">group_increase 新成员入群</option>
-                  <option value="poke">poke 戳一戳</option>
-                </select>
-                <select id="qq-simulator-role" aria-label="群角色">
-                  <option value="member">member 成员</option>
-                  <option value="admin">admin 管理员</option>
-                  <option value="owner">owner 群主</option>
-                </select>
-                <select id="qq-simulator-bot-role" aria-label="机器人群角色">
-                  <option value="member">机器人是成员</option>
-                  <option value="admin">机器人是管理员</option>
-                  <option value="owner">机器人是群主</option>
-                </select>
-                <select id="qq-simulator-adapter-format" aria-label="适配器事件格式">
-                  <option value="onebot">OneBot 标准</option>
-                  <option value="icqq">icqq / oicq</option>
-                  <option value="go-cqhttp">go-cqhttp</option>
-                  <option value="napcat">NapCat</option>
-                </select>
-              </div>
-              <div class="toolbar">
-                <input id="qq-simulator-group-id" placeholder="群号，例如 10001" />
-                <input id="qq-simulator-user-id" placeholder="用户 QQ，例如 20001" />
-                <input id="qq-simulator-nickname" placeholder="用户昵称，例如 测试用户" />
-              </div>
-              <div class="toolbar">
-                <select id="qq-simulator-is-master" aria-label="是否主人">
-                  <option value="false">非主人身份</option>
-                  <option value="true">主人身份</option>
-                </select>
-                <select id="qq-simulator-include-at" aria-label="是否包含 @机器人">
-                  <option value="true">消息包含 @机器人</option>
-                  <option value="false">消息不包含 @机器人</option>
-                </select>
-                <select id="qq-simulator-conversation-mode" aria-label="连续对话">
-                  <option value="true">连续对话开启</option>
-                  <option value="false">单次事件</option>
-                </select>
-                <select id="qq-simulator-dispatch-mode" aria-label="模拟模式">
-                  <option value="safe">安全模拟</option>
-                  <option value="replay">链路回放</option>
-                  <option value="live-image">真实生图</option>
-                </select>
-              </div>
-            </div>
-          </details>
-
-          <details class="sandbox-group" open>
-            <summary>加群申请资料</summary>
-            <div class="sandbox-group-body">
-              <div class="toolbar qq-simulator-applicant-toolbar">
-                <input id="qq-simulator-qq-level" type="number" min="0" max="255" placeholder="QQ等级，例如 25" />
-                <input id="qq-simulator-age" type="number" min="0" max="150" placeholder="年龄，例如 18" />
-                <select id="qq-simulator-sex" aria-label="性别">
-                  <option value="">性别未知</option>
-                  <option value="male">男</option>
-                  <option value="female">女</option>
-                  <option value="unknown">未知</option>
-                </select>
-              </div>
-              <div class="toolbar qq-simulator-applicant-toolbar">
-                <input id="qq-simulator-warning-count" type="number" min="0" max="100" placeholder="警告积分，例如 0" />
-                <select id="qq-simulator-list-status" aria-label="群管名单状态">
-                  <option value="normal">普通用户</option>
-                  <option value="whitelist">模拟白名单</option>
-                  <option value="blacklist">模拟黑名单</option>
-                </select>
-              </div>
-            </div>
-          </details>
-
-          <details class="sandbox-group" open>
-            <summary>消息与附加内容</summary>
-            <div class="sandbox-group-body">
-              <div class="qq-simulator-segment-builder">
-                <div class="toolbar qq-simulator-segment-toolbar">
-                  <input id="qq-simulator-segment-user-id" placeholder="@用户 QQ，例如 20001" inputmode="numeric" />
-                  <input id="qq-simulator-segment-media-url" placeholder="图片/语音链接或本地文件" />
+              <div class="qq-sim-card-body">
+                <div class="qq-sim-field-grid cols-3">
+                  <div class="qq-sim-field"><span>事件类型</span><select id="qq-simulator-event-type" aria-label="事件类型"><option value="message">message 消息</option><option value="private_message">private_message 私聊消息</option><option value="join_request">join_request 加群申请</option><option value="group_increase">group_increase 新成员入群</option><option value="poke">poke 戳一戳</option></select></div>
+                  <div class="qq-sim-field"><span>用户群角色</span><select id="qq-simulator-role" aria-label="群角色"><option value="member">member 成员</option><option value="admin">admin 管理员</option><option value="owner">owner 群主</option></select></div>
+                  <div class="qq-sim-field"><span>机器人群角色</span><select id="qq-simulator-bot-role" aria-label="机器人群角色"><option value="member">机器人是成员</option><option value="admin">机器人是管理员</option><option value="owner">机器人是群主</option></select></div>
+                  <div class="qq-sim-field"><span>群号</span><input id="qq-simulator-group-id" aria-label="群号" placeholder="例如 10001" /></div>
+                  <div class="qq-sim-field"><span>用户 QQ</span><input id="qq-simulator-user-id" aria-label="用户 QQ" placeholder="例如 20001" /></div>
+                  <div class="qq-sim-field"><span>用户昵称</span><input id="qq-simulator-nickname" aria-label="用户昵称" placeholder="例如 测试用户" /></div>
+                  <div class="qq-sim-field"><span>主人身份</span><select id="qq-simulator-is-master" aria-label="是否主人"><option value="false">非主人身份</option><option value="true">主人身份</option></select></div>
+                  <div class="qq-sim-field"><span>是否 @ 机器人</span><select id="qq-simulator-include-at" aria-label="是否包含 @机器人"><option value="true">消息包含 @机器人</option><option value="false">消息不包含 @机器人</option></select></div>
+                  <div class="qq-sim-field"><span>连续对话模式</span><select id="qq-simulator-conversation-mode" aria-label="连续对话"><option value="true">连续对话开启</option><option value="false">单次事件</option></select></div>
+                  <div class="qq-sim-field"><span>适配器事件格式</span><select id="qq-simulator-adapter-format" aria-label="适配器事件格式"><option value="onebot">OneBot 标准</option><option value="icqq">icqq / oicq</option><option value="go-cqhttp">go-cqhttp</option><option value="napcat">NapCat</option></select></div>
+                  <div class="qq-sim-field"><span>模拟执行模式</span><select id="qq-simulator-dispatch-mode" aria-label="模拟模式"><option value="safe">安全模拟</option><option value="replay">链路回放</option><option value="live-image">真实生图</option></select></div>
                 </div>
-                <div class="toolbar qq-simulator-segment-toolbar">
-                  <input id="qq-simulator-segment-face-id" placeholder="表情 ID，例如 14" inputmode="numeric" />
-                  <input id="qq-simulator-segment-reply-id" placeholder="回复消息 ID，例如 900001" inputmode="numeric" />
+              </div>
+            </section>
+
+            <section class="qq-sim-card">
+              <div class="qq-sim-card-head">
+                <h3>加群申请资料</h3>
+                <span class="qq-sim-card-sub">仅「加群申请」事件使用，测试等级/年龄/名单校验</span>
+              </div>
+              <div class="qq-sim-card-body">
+                <div class="qq-sim-field-grid cols-3">
+                  <div class="qq-sim-field"><span>QQ 等级</span><input id="qq-simulator-qq-level" type="number" min="0" max="255" aria-label="QQ等级" placeholder="例如 25" /></div>
+                  <div class="qq-sim-field"><span>年龄</span><input id="qq-simulator-age" type="number" min="0" max="150" aria-label="年龄" placeholder="例如 18" /></div>
+                  <div class="qq-sim-field"><span>性别</span><select id="qq-simulator-sex" aria-label="性别"><option value="">性别未知</option><option value="male">男</option><option value="female">女</option><option value="unknown">未知</option></select></div>
+                  <div class="qq-sim-field"><span>警告积分</span><input id="qq-simulator-warning-count" type="number" min="0" max="100" aria-label="警告积分" placeholder="例如 0" /></div>
+                  <div class="qq-sim-field"><span>群管名单状态</span><select id="qq-simulator-list-status" aria-label="群管名单状态"><option value="normal">普通用户</option><option value="whitelist">模拟白名单</option><option value="blacklist">模拟黑名单</option></select></div>
                 </div>
-                <div class="toolbar qq-simulator-segment-toolbar">
-                  <input id="qq-simulator-segment-meme-character" placeholder="表情包角色，例如 芙宁娜" />
-                  <input id="qq-simulator-segment-meme-emotion" placeholder="表情包情绪，例如 default" />
-                  <input id="qq-simulator-segment-cq-code" placeholder="自定义 CQ 码，例如 [CQ:poke,qq=10000]" />
+              </div>
+            </section>
+          </section>
+
+          <section class="qq-sim-drawer-pane hidden" data-drawer-pane="message" role="tabpanel">
+            <div class="qq-sim-two-col">
+              <section class="qq-sim-card">
+                <div class="qq-sim-card-head"><h3>消息正文与备注</h3></div>
+                <div class="qq-sim-card-body">
+                  <div class="qq-sim-field"><span>消息正文（与聊天输入框实时同步）</span><textarea id="qq-simulator-message-text" class="sandbox-input" aria-label="消息正文" placeholder="发送消息时填写正文"></textarea></div>
+                  <div class="qq-sim-field"><span>加群申请理由 / 事件备注</span><textarea id="qq-simulator-comment" class="sandbox-input" aria-label="申请理由或备注" placeholder="加群申请理由、事件备注或额外说明"></textarea></div>
+                </div>
+              </section>
+
+              <section class="qq-sim-card">
+                <div class="qq-sim-card-head"><h3>图片与截图</h3></div>
+                <div class="qq-sim-card-body">
+                  <div class="qq-sim-field"><span>图片 URL（每行一个，可留空）</span><textarea id="qq-simulator-images" class="sandbox-input" aria-label="图片 URL 列表" placeholder="图片 URL：每行一个，可留空"></textarea></div>
+                  <div class="toolbar qq-simulator-upload-row">
+                    <label class="qq-simulator-file-btn">选择图片/截图<input id="qq-simulator-image-files" type="file" accept="image/*" multiple /></label>
+                    <button id="qq-simulator-capture-btn" type="button">截取屏幕</button>
+                    <button id="qq-simulator-clear-images-btn" type="button">清除图片</button>
+                  </div>
+                  <div id="qq-simulator-image-preview" class="qq-simulator-attachment-list">暂无本地截图</div>
+                </div>
+              </section>
+
+              <section class="qq-sim-card">
+                <div class="qq-sim-card-head"><h3>语音消息</h3></div>
+                <div class="qq-sim-card-body">
+                  <div class="toolbar qq-simulator-upload-row">
+                    <label class="qq-simulator-file-btn">选择语音<input id="qq-simulator-voice-file" type="file" accept="audio/*" /></label>
+                    <button id="qq-simulator-clear-voice-btn" type="button">清除语音</button>
+                  </div>
+                  <div class="qq-sim-field"><span>语音转写（模拟识别结果）</span><textarea id="qq-simulator-voice-transcript" class="sandbox-input" aria-label="语音转写" placeholder="语音转写：模拟机器人识别到的语音文字，可留空"></textarea></div>
+                  <div id="qq-simulator-voice-preview" class="qq-simulator-attachment-list">暂无语音</div>
+                </div>
+              </section>
+
+              <section class="qq-sim-card">
+                <div class="qq-sim-card-head">
+                  <h3>群历史上下文</h3>
+                  <div class="toolbar qq-simulator-history-toolbar">
+                    <button id="qq-simulator-history-sample-btn" type="button">填入示例</button>
+                    <button id="qq-simulator-history-clear-btn" type="button">清空历史</button>
+                  </div>
+                </div>
+                <div class="qq-sim-card-body">
+                  <div class="qq-sim-field"><span>历史消息（每行：昵称|QQ号|类型|内容）</span><textarea id="qq-simulator-group-history" class="sandbox-input qq-simulator-history-input" aria-label="群历史上下文" placeholder="每行一条历史：昵称|QQ号|类型|内容&#10;例如：花花|20001|text|刚才有人问群总结&#10;类型支持 text/image/record/at/reply"></textarea></div>
+                  <div class="setting-help">这些历史会作为模拟群聊上下文使用，方便测试连续对话和 #群总结。</div>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="qq-sim-drawer-pane hidden" data-drawer-pane="segments" role="tabpanel">
+            <section class="qq-sim-card">
+              <div class="qq-sim-card-head">
+                <h3>QQ 消息段构造器</h3>
+                <span class="qq-sim-card-sub">填写参数后点击下方按钮插入正文</span>
+              </div>
+              <div class="qq-sim-card-body qq-simulator-segment-builder">
+                <div class="qq-sim-field-grid cols-3">
+                  <div class="qq-sim-field"><span>@ 用户 QQ</span><input id="qq-simulator-segment-user-id" aria-label="@用户 QQ" placeholder="例如 20001" inputmode="numeric" /></div>
+                  <div class="qq-sim-field"><span>图片 / 语音链接</span><input id="qq-simulator-segment-media-url" aria-label="图片或语音链接" placeholder="图片/语音链接或本地文件" /></div>
+                  <div class="qq-sim-field"><span>表情 ID</span><input id="qq-simulator-segment-face-id" aria-label="表情 ID" placeholder="例如 14" inputmode="numeric" /></div>
+                  <div class="qq-sim-field"><span>回复消息 ID</span><input id="qq-simulator-segment-reply-id" aria-label="回复消息 ID" placeholder="例如 900001" inputmode="numeric" /></div>
+                  <div class="qq-sim-field"><span>表情包角色</span><input id="qq-simulator-segment-meme-character" aria-label="表情包角色" placeholder="例如 芙宁娜" /></div>
+                  <div class="qq-sim-field"><span>表情包情绪</span><input id="qq-simulator-segment-meme-emotion" aria-label="表情包情绪" placeholder="例如 default" /></div>
+                  <div class="qq-sim-field span-all"><span>自定义 CQ 码</span><input id="qq-simulator-segment-cq-code" aria-label="自定义 CQ 码" placeholder="例如 [CQ:poke,qq=10000]" /></div>
                 </div>
                 <div class="toolbar qq-simulator-segment-buttons">
                   <button type="button" data-segment-insert="at">插入 @用户</button>
@@ -330,93 +329,102 @@
                   <pre id="qq-simulator-segment-preview">[]</pre>
                 </div>
               </div>
-              <textarea id="qq-simulator-message-text" class="sandbox-input" placeholder="发送消息时填写正文"></textarea>
-              <textarea id="qq-simulator-images" class="sandbox-input" placeholder="图片 URL：每行一个，可留空"></textarea>
-              <div class="qq-simulator-upload-row">
-                <label class="qq-simulator-file-btn">
-                  选择图片/截图
-                  <input id="qq-simulator-image-files" type="file" accept="image/*" multiple />
-                </label>
-                <button id="qq-simulator-capture-btn" type="button">截取屏幕</button>
-                <button id="qq-simulator-clear-images-btn" type="button">清除图片</button>
-              </div>
-              <div id="qq-simulator-image-preview" class="qq-simulator-attachment-list">暂无本地截图</div>
-              <div class="qq-simulator-upload-row">
-                <label class="qq-simulator-file-btn">
-                  选择语音
-                  <input id="qq-simulator-voice-file" type="file" accept="audio/*" />
-                </label>
-                <button id="qq-simulator-clear-voice-btn" type="button">清除语音</button>
-              </div>
-              <textarea id="qq-simulator-voice-transcript" class="sandbox-input" placeholder="语音转写：模拟机器人识别到的语音文字，可留空"></textarea>
-              <div id="qq-simulator-voice-preview" class="qq-simulator-attachment-list">暂无语音</div>
-              <textarea id="qq-simulator-comment" class="sandbox-input" placeholder="加群申请理由、事件备注或额外说明"></textarea>
-            </div>
-          </details>
+            </section>
+          </section>
 
-          <details class="sandbox-group">
-            <summary>群历史上下文</summary>
-            <div class="sandbox-group-body">
-              <div class="toolbar qq-simulator-history-toolbar">
-                <button id="qq-simulator-history-sample-btn" type="button">填入示例</button>
-                <button id="qq-simulator-history-clear-btn" type="button">清空历史</button>
+          <section class="qq-sim-drawer-pane hidden" data-drawer-pane="scenarios" role="tabpanel">
+            <section class="qq-sim-card">
+              <div class="qq-sim-card-head"><h3>快捷场景预设</h3></div>
+              <div class="qq-sim-card-body">
+                <div class="toolbar qq-sim-preset-buttons">
+                  <button type="button" data-preset="message">普通群聊</button>
+                  <button type="button" data-preset="private_message">私聊消息</button>
+                  <button type="button" data-preset="join_request">加群申请</button>
+                  <button type="button" data-preset="group_increase">新成员入群</button>
+                  <button type="button" data-preset="poke">戳一戳</button>
+                  <button type="button" data-preset="master">主人消息</button>
+                </div>
               </div>
-              <textarea id="qq-simulator-group-history" class="sandbox-input qq-simulator-history-input" placeholder="每行一条历史：昵称|QQ号|类型|内容&#10;例如：花花|20001|text|刚才有人问群总结&#10;类型支持 text/image/record/at/reply"></textarea>
-              <div class="setting-help">这些历史会作为模拟群聊上下文使用，方便测试连续对话和 #群总结。</div>
-            </div>
-          </details>
+            </section>
 
-          <div class="actions">
-            <button id="qq-simulator-send-message-btn">发送消息</button>
-            <button id="qq-simulator-join-request-btn">模拟加群申请</button>
-            <button id="qq-simulator-group-increase-btn">模拟新成员入群</button>
-            <button id="qq-simulator-poke-btn">模拟戳一戳</button>
-            <button id="qq-simulator-cancel-btn" type="button" disabled>取消请求</button>
-            <button id="qq-simulator-clear-btn" class="danger">清空</button>
+            <section class="qq-sim-card">
+              <div class="qq-sim-card-head"><h3>场景库管理</h3><span class="qq-sim-card-sub">载入后关闭面板即可查看并发送</span></div>
+              <div class="qq-sim-card-body">
+                <div class="qq-sim-field-grid scenario-inputs">
+                  <div class="qq-sim-field"><span>新场景名称</span><input id="qq-simulator-scenario-name" aria-label="场景名称" placeholder="例如：入群等级不足" /></div>
+                  <div class="qq-sim-field"><span>搜索场景</span><input id="qq-simulator-scenario-search" aria-label="搜索场景" placeholder="搜索群号 / 用户 / 名称 / 备注" /></div>
+                </div>
+                <div class="qq-sim-field-grid scenario-filters">
+                  <div class="qq-sim-field"><span>标签筛选</span><select id="qq-simulator-scenario-filter" aria-label="场景筛选"><option value="all">全部标签</option><option value="message">消息</option><option value="private_message">私聊消息</option><option value="join_request">加群申请</option><option value="group_increase">新成员入群</option><option value="poke">戳一戳</option><option value="regression">回归场景</option><option value="group-management-log">群管理日志</option></select></div>
+                  <div class="qq-sim-field"><span>导入冲突策略</span><select id="qq-simulator-conflict-strategy" aria-label="导入冲突策略"><option value="overwrite">冲突覆盖</option><option value="skip">冲突跳过</option><option value="rename">冲突重命名</option></select></div>
+                </div>
+                <div class="toolbar qq-simulator-scenario-toolbar">
+                  <button id="qq-simulator-save-scenario-btn" type="button">保存当前</button>
+                  <button id="qq-simulator-run-all-scenarios-btn" type="button">批量回放</button>
+                  <button id="qq-simulator-export-scenarios-btn" type="button">导出场景</button>
+                  <button id="qq-simulator-import-scenarios-btn" type="button">导入场景</button>
+                  <input id="qq-simulator-import-scenarios-file" type="file" accept="application/json,.json" hidden />
+                  <button id="qq-simulator-scenario-backups-btn" type="button">回收站</button>
+                  <button id="qq-simulator-clear-scenarios-btn" type="button" class="danger">清空场景</button>
+                </div>
+                <div class="setting-help">场景优先保存到服务端，失败时回退当前浏览器；不保存本地截图和语音大附件，图片 URL、语音转写和身份参数会保留。</div>
+                <div id="qq-simulator-scenario-list" class="qq-simulator-scenario-list">暂无保存场景</div>
+              </div>
+            </section>
+          </section>
+
+          <section class="qq-sim-drawer-pane hidden" data-drawer-pane="diagnostics" role="tabpanel">
+            <div class="qq-sim-diag-grid">
+              <section class="qq-sim-card">
+                <div class="qq-sim-card-head"><h3>时间线</h3></div>
+                <div class="qq-sim-card-body"><div id="qq-simulator-timeline" class="list qq-simulator-event-list">暂无时间线</div></div>
+              </section>
+              <section class="qq-sim-card">
+                <div class="qq-sim-card-head"><h3>动作</h3></div>
+                <div class="qq-sim-card-body"><div id="qq-simulator-actions" class="list qq-simulator-event-list">暂无动作</div></div>
+              </section>
+              <section class="qq-sim-card">
+                <div class="qq-sim-card-head"><h3>日志</h3></div>
+                <div class="qq-sim-card-body"><div id="qq-simulator-logs" class="list qq-simulator-event-list">暂无日志</div></div>
+              </section>
+              <section class="qq-sim-card">
+                <div class="qq-sim-card-head"><h3>错误</h3></div>
+                <div class="qq-sim-card-body"><div id="qq-simulator-errors" class="list qq-simulator-event-list">暂无错误</div></div>
+              </section>
+            </div>
+            <section class="qq-sim-card">
+              <div class="qq-sim-card-head">
+                <h3>批量回放报告</h3>
+                <div class="qq-simulator-report-actions">
+                  <select id="qq-simulator-report-filter" aria-label="报告筛选" disabled><option value="all">全部结果</option><option value="failed">只看失败</option><option value="success">只看成功</option><option value="skipped">只看跳过</option></select>
+                  <button id="qq-simulator-copy-report-btn" type="button" class="mini-btn" disabled>复制报告</button>
+                  <button id="qq-simulator-export-report-md-btn" type="button" class="mini-btn" disabled>导出报告</button>
+                  <button id="qq-simulator-clear-report-btn" type="button" class="mini-btn" disabled>清空报告</button>
+                </div>
+              </div>
+              <div class="qq-sim-card-body"><div id="qq-simulator-batch-report" class="qq-simulator-batch-report">暂无批量回放报告</div></div>
+            </section>
+            <section class="qq-sim-card">
+              <div class="qq-sim-card-head"><h3>排查面板</h3></div>
+              <div class="qq-sim-card-body"><pre id="qq-simulator-debug" class="detail-box sandbox-scroll-box">尚无排查数据</pre></div>
+            </section>
+          </section>
+        </div>
+
+        <div class="qq-sim-drawer-footer">
+          <div class="qq-sim-drawer-status-box">
+            <div id="qq-simulator-status" class="setting-status">选择事件并填写身份信息。</div>
+            <div class="risk-box">本页面只调用模拟接口，不直接操作真实 QQ 群、真实会话文件或后端配置。</div>
           </div>
-
-          <div class="risk-box">本页面只调用模拟接口，不直接操作真实 QQ 群、真实会话文件或后端配置。</div>
-        </section>
-
-        <section class="qq-simulator-config-column">
-          <section class="panel-inner">
-            <h2>时间线</h2>
-            <div id="qq-simulator-timeline" class="list qq-simulator-event-list">暂无时间线</div>
-          </section>
-          <section class="panel-inner">
-            <h2>动作</h2>
-            <div id="qq-simulator-actions" class="list qq-simulator-event-list">暂无动作</div>
-          </section>
-          <section class="panel-inner">
-            <h2>日志</h2>
-            <div id="qq-simulator-logs" class="list qq-simulator-event-list">暂无日志</div>
-          </section>
-          <section class="panel-inner">
-            <h2>错误</h2>
-            <div id="qq-simulator-errors" class="list qq-simulator-event-list">暂无错误</div>
-          </section>
-          <section class="panel-inner">
-            <div class="qq-simulator-panel-title">
-              <h2>批量回放报告</h2>
-              <div class="qq-simulator-report-actions">
-                <select id="qq-simulator-report-filter" aria-label="报告筛选" disabled>
-                  <option value="all">全部结果</option>
-                  <option value="failed">只看失败</option>
-                  <option value="success">只看成功</option>
-                  <option value="skipped">只看跳过</option>
-                </select>
-                <button id="qq-simulator-copy-report-btn" type="button" class="mini-btn" disabled>复制报告</button>
-                <button id="qq-simulator-export-report-md-btn" type="button" class="mini-btn" disabled>导出报告</button>
-                <button id="qq-simulator-clear-report-btn" type="button" class="mini-btn" disabled>清空报告</button>
-              </div>
-            </div>
-            <div id="qq-simulator-batch-report" class="qq-simulator-batch-report">暂无批量回放报告</div>
-          </section>
-          <section class="panel-inner">
-            <h2>排查面板</h2>
-            <pre id="qq-simulator-debug" class="detail-box sandbox-scroll-box">尚无排查数据</pre>
-          </section>
-        </section>
+          <div class="actions qq-sim-drawer-actions">
+            <button id="qq-simulator-send-message-btn" type="button">发送消息</button>
+            <button id="qq-simulator-join-request-btn" type="button">模拟加群申请</button>
+            <button id="qq-simulator-group-increase-btn" type="button">模拟新成员入群</button>
+            <button id="qq-simulator-poke-btn" type="button">模拟戳一戳</button>
+            <button id="qq-simulator-cancel-btn" type="button" disabled>取消请求</button>
+            <button id="qq-simulator-clear-btn" type="button" class="danger">清空</button>
+          </div>
+        </div>
       </div>
     </details>
   </div>
