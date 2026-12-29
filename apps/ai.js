@@ -1,6 +1,7 @@
 import axios from 'axios';
 import ConfigControl from '../lib/config/configControl.js';
 import cfg from '../../../lib/config/config.js';
+import { getLiveMasterIdsForBot, isEmailableMasterQq, resolveEventIsMaster } from '../lib/masterIdentity.js';
 import { defaultConfig as pluginDefaultConfig } from '../constants/path.js';
 import SessionManager, { RateLimiter, MessageQueueManager, SkillSessionManager } from '../lib/ai/sessionManager.js';
 import AiCaller from '../lib/ai/aiCaller.js';
@@ -777,8 +778,8 @@ function parseSessionControlCommand(text = '') {
 }
 
 function isMasterUser(e) {
-  const masterList = Array.isArray(cfg?.masterQQ) ? cfg.masterQQ.map(item => String(item)) : [];
-  return masterList.includes(String(e?.user_id || ''));
+  // 与框架 e.isMaster 对齐：框架显式 false 不被全局 masterQQ 翻案；仅未填 isMaster 时按 bot 主人映射兜底
+  return resolveEventIsMaster(e, cfg);
 }
 
 function parseFeatureToggleCommand(text = '') {
@@ -2454,7 +2455,7 @@ export class crystelfAI extends plugin {
       }
       const safetyDecision = await evaluatePrivateAiSafety(e, content, config?.config?.privateAiSafety || {}, {
         aiConfig,
-        masterIds: Array.isArray(cfg?.masterQQ) ? cfg.masterQQ : [],
+        masterIds: getLiveMasterIdsForBot(cfg, e?.self_id).filter(isEmailableMasterQq),
       });
       if (!safetyDecision.allow) {
         if (safetyDecision.replyText) {
