@@ -17,6 +17,7 @@ import { HumanizeEngine } from '../lib/humanize/index.js';
 import { runChat, shouldForceSearch } from '../lib/ai/chatEngine.js';
 import { shouldCircuitBreakSync } from '../lib/ai/usageLogger.js';
 import { resolvePreferredMemeCharacter } from '../lib/ai/personaIdentity.js';
+import { sharedAiTraceStore } from '../lib/ai/aiTraceStore.js';
 import affinityManager from '../lib/ai/affinityManager.js';
 import { clearSessionDebugSnapshot, setSessionDebugSnapshot } from '../lib/ai/runtimeDebugStore.js';
 import { processPokeFollowUpMessage } from './poke.js';
@@ -2842,6 +2843,14 @@ export class crystelfAI extends plugin {
           quote: -1,
           recall: false,
         }], aiConfig);
+        try {
+          sharedAiTraceStore.recordDelivery(chatResult?.traceId, {
+            sentSegments: ['[兜底回复] 模型没有产出可发送内容'],
+            hasEmoji: Boolean(hasEmojiReply),
+            hasVoice: hasVoiceMessages,
+            failureReason: chatResult.failureReason || '模型没有产出可发送内容',
+          });
+        } catch {}
         return true;
       }
 
@@ -2882,6 +2891,14 @@ export class crystelfAI extends plugin {
       }
 
       const hasTextReply = parsedMessages.length > 0;
+      try {
+        sharedAiTraceStore.recordDelivery(chatResult?.traceId, {
+          sentSegments: parsedMessages.map(item => String(item?.data?.text ?? item?.data ?? item?.text ?? item?.type ?? '')).filter(Boolean),
+          hasEmoji: hasSentEmojiReply,
+          hasVoice: hasVoiceMessages,
+          failureReason: chatResult.failureReason || '',
+        });
+      } catch {}
       setSessionDebugSnapshot(sessionId, {
         knowledgeMatches,
         toolCalls: Array.isArray(chatResult.toolCalls) ? chatResult.toolCalls : [],
@@ -3336,6 +3353,14 @@ export class crystelfAI extends plugin {
           quote: -1,
           recall: false,
         }], aiConfig);
+        try {
+          sharedAiTraceStore.recordDelivery(chatResult?.traceId, {
+            sentSegments: ['[兜底回复] 模型没有产出可发送内容'],
+            hasEmoji: Boolean(hasEmojiReply),
+            hasVoice: hasVoiceMessages,
+            failureReason: chatResult.failureReason || '模型没有产出可发送内容',
+          });
+        } catch {}
         return;
       }
 
@@ -3385,6 +3410,15 @@ export class crystelfAI extends plugin {
         this.groupLastBotMessageTime.set(groupSessionId, Date.now());
         this.groupMessageCountAfterBot.set(groupSessionId, 0);
       }
+
+      try {
+        sharedAiTraceStore.recordDelivery(chatResult?.traceId, {
+          sentSegments: parsedMessages.map(item => String(item?.data?.text ?? item?.data ?? item?.text ?? item?.type ?? '')).filter(Boolean),
+          hasEmoji: hasSentEmojiReply,
+          hasVoice: hasVoiceMessages,
+          failureReason: chatResult.failureReason || '',
+        });
+      } catch {}
 
       setSessionDebugSnapshot(groupSessionId, {
         knowledgeMatches,

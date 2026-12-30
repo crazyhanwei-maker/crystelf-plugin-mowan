@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔丸控制台 - AI 对话 Trace</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/trace-center.css" />
+</head>
+<body class="trace-center-page auth-guarded-page">
+  <div class="page trace-center-shell auth-guarded-content">
+    <header class="hero trace-hero">
+      <div class="hero-copy">
+        <div class="hero-badge">诊断与调试</div>
+        <h1>AI 对话 Trace</h1>
+        <p class="trace-subtitle">追踪主对话从入站、上下文拼装、多轮模型调用、工具执行到最终回包的完整链路；重启后仍可从历史用量日志还原单次模型调用。</p>
+      </div>
+      <div class="actions trace-hero-actions">
+        <label class="trace-auto-label" for="trace-auto-refresh">
+          <input id="trace-auto-refresh" type="checkbox" />
+          <span>自动刷新（5s）</span>
+        </label>
+        <button id="trace-refresh-btn" type="button" class="trace-btn trace-btn-primary">刷新</button>
+        <button id="trace-clear-btn" type="button" class="trace-btn trace-btn-ghost">清空内存记录</button>
+      </div>
+    </header>
+
+    <div id="trace-stats" class="trace-stats-strip" aria-live="polite">
+      <span class="trace-stat-chip">正在读取统计...</span>
+    </div>
+
+    <section class="panel trace-filter-panel" aria-label="Trace 筛选">
+      <div class="trace-filter-bar">
+        <input id="trace-query" class="trace-input" type="search" maxlength="200" placeholder="搜索回复内容、入站消息、群号、QQ、模型、会话 ID..." aria-label="搜索 Trace" />
+        <select id="trace-status" class="trace-select" aria-label="按状态筛选">
+          <option value="">全部状态</option>
+          <option value="success">成功完成</option>
+          <option value="error">异常 / 失败</option>
+          <option value="running">执行中</option>
+        </select>
+        <select id="trace-source" class="trace-select" aria-label="按来源筛选">
+          <option value="">全部来源</option>
+          <option value="live">实时完整链路</option>
+          <option value="history">历史用量记录</option>
+        </select>
+        <button id="trace-search-btn" type="button" class="trace-btn trace-btn-secondary">查询</button>
+      </div>
+    </section>
+
+    <div class="trace-workspace">
+      <aside class="panel trace-list-panel" aria-label="Trace 列表">
+        <div class="trace-panel-head">
+          <strong>Trace 列表</strong>
+          <span id="trace-list-meta" class="trace-meta-text">...</span>
+        </div>
+        <div id="trace-list" class="trace-list" role="listbox" aria-label="Trace 记录列表">加载中...</div>
+      </aside>
+
+      <section class="panel trace-detail-panel" aria-label="Trace 详情">
+        <div id="trace-detail-body" class="trace-detail-body">
+          <div class="trace-empty-state">
+            <strong>选择左侧任意一条 Trace</strong>
+            <p>查看耗时构成、上下文各段拼装、每轮模型输出与思考、每次工具调用的入参与结果，以及最终实际发出的回复。</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="trace-toast" class="trace-toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="/auth.js"></script>
+  <script src="/trace-center.js"></script>
+  <script src="/theme.js"></script>
+</body>
+</html>
