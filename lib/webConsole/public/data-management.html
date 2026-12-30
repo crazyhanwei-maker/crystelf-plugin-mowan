@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔丸控制台 - 数据导出与清理</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/data-management.css" />
+</head>
+<body class="data-management-page auth-guarded-page">
+  <div class="page data-management-shell auth-guarded-content">
+    <header class="hero dm-hero">
+      <div class="hero-copy">
+        <div class="hero-badge">魔丸控制台 · 数据洞察</div>
+        <h1>数据导出与清理</h1>
+        <p class="dm-subtitle">统一管理最近会话、用户画像、记忆与人设产物：按群 / 用户 / 时间先预览影响，再确认清理；支持导出 JSON 备份与导入合并恢复。清理前自动生成可再次导入的备份，不会执行不可追溯的删除。</p>
+      </div>
+      <div class="actions dm-hero-actions">
+        <button id="dm-refresh-btn" type="button" class="link-btn dm-btn dm-btn-secondary">刷新统计</button>
+        <a class="link-btn dm-btn dm-btn-ghost" href="/data-insight.html">数据洞察</a>
+      </div>
+    </header>
+
+    <div id="dm-alert" class="dm-alert hidden" role="alert"></div>
+    <div id="dm-stats" class="dm-stats"></div>
+
+    <section class="panel dm-filter-panel">
+      <div class="dm-section-head">
+        <div>
+          <h2>1. 选择范围</h2>
+          <div class="dm-muted">勾选要处理的数据类型；不填写任何筛选条件表示匹配该类型的全部数据（清理前仍需预览并确认）。</div>
+        </div>
+        <span id="dm-readonly-badge" class="tag dm-tag hidden">只读模式</span>
+      </div>
+      <div id="dm-dataset-grid" class="dm-dataset-grid"></div>
+      <div class="dm-filter-grid">
+        <label class="dm-field">
+          <span>会话 / 群 ID</span>
+          <input id="dm-session-id" class="dm-input" type="text" list="dm-session-list" placeholder="如 group:123456 或 private:12345" autocomplete="off" />
+          <datalist id="dm-session-list"></datalist>
+        </label>
+        <label class="dm-field">
+          <span>用户 ID</span>
+          <input id="dm-user-id" class="dm-input" type="text" list="dm-user-list" placeholder="QQ 号 / 用户 ID" autocomplete="off" />
+          <datalist id="dm-user-list"></datalist>
+        </label>
+        <label class="dm-field">
+          <span>关键词</span>
+          <input id="dm-query" class="dm-input" type="text" placeholder="消息内容 / 画像 / 记忆关键词" autocomplete="off" />
+        </label>
+        <label class="dm-field">
+          <span>开始时间</span>
+          <input id="dm-from" class="dm-input" type="datetime-local" />
+        </label>
+        <label class="dm-field">
+          <span>结束时间</span>
+          <input id="dm-to" class="dm-input" type="datetime-local" />
+        </label>
+        <label class="dm-field">
+          <span>记忆类型（仅记忆条目）</span>
+          <select id="dm-memory-kind" class="dm-input">
+            <option value="">全部类型</option>
+          </select>
+        </label>
+        <label class="dm-field">
+          <span>产物类型（仅记忆产物）</span>
+          <select id="dm-artifact-type" class="dm-input">
+            <option value="">全部类型</option>
+            <option value="persona">人设卡 persona</option>
+            <option value="skill">技能 skill</option>
+          </select>
+        </label>
+      </div>
+      <div class="dm-filter-actions">
+        <button id="dm-preview-btn" type="button" class="link-btn dm-btn dm-btn-primary">预览影响</button>
+        <button id="dm-export-btn" type="button" class="link-btn dm-btn dm-btn-secondary">导出所选 JSON</button>
+        <button id="dm-reset-btn" type="button" class="link-btn dm-btn dm-btn-ghost">重置筛选</button>
+        <span id="dm-filter-status" class="dm-muted" role="status"></span>
+      </div>
+      <div class="dm-hint-row">
+        <span>时间筛选：消息按发送时间，会话按最近更新时间，画像 / 记忆 / 产物按更新时间。整会话删除会同时移除关联消息、话题、表达、画像、图片（不删除记忆与产物）。仅导出消息不会附带会话记录，完整恢复请同时勾选「会话记录」与「会话消息」。</span>
+      </div>
+    </section>
+
+    <section class="panel dm-preview-panel">
+      <div class="dm-section-head">
+        <div>
+          <h2>2. 预览影响与清理</h2>
+          <div class="dm-muted">预览会锁定本次匹配的数据；执行清理时只删除预览锁定的记录，若整会话在预览后产生新消息会拒绝执行并要求重新预览。</div>
+        </div>
+        <span id="dm-preview-badge" class="tag dm-tag">尚未预览</span>
+      </div>
+      <div id="dm-preview-body" class="dm-preview-body"></div>
+      <div id="dm-preview-actions" class="dm-preview-actions"></div>
+      <div id="dm-cleanup-result" class="dm-result-box hidden"></div>
+    </section>
+
+    <section class="panel dm-import-panel">
+      <div class="dm-section-head">
+        <div>
+          <h2>3. 导出与导入合并</h2>
+          <div class="dm-muted">支持导入本页导出的 JSON 或清理前自动备份（格式 crystelf-data-export / crystelf-data-backup）。按会话 / 用户 / 内容去重；较新的画像与会话覆盖较旧记录，较旧记录跳过；导入前自动保存当前全量备份。</div>
+        </div>
+      </div>
+      <div class="dm-import-controls">
+        <input id="dm-import-file" class="hidden" type="file" accept=".json,application/json" />
+        <button id="dm-import-pick-btn" type="button" class="link-btn dm-btn dm-btn-secondary">选择 JSON 文件</button>
+        <span id="dm-import-file-name" class="dm-muted">尚未选择文件</span>
+      </div>
+      <div id="dm-import-info" class="dm-import-info hidden"></div>
+      <div class="dm-import-actions">
+        <button id="dm-import-btn" type="button" class="link-btn dm-btn dm-btn-primary" disabled>确认导入并合并</button>
+        <span class="dm-muted">单次请求最大约 8MB；文件较大时请按会话或时间分批导出。</span>
+      </div>
+      <div id="dm-import-result" class="dm-result-box hidden"></div>
+    </section>
+
+    <section class="panel dm-backups-panel">
+      <div class="dm-section-head">
+        <div>
+          <h2>最近数据备份</h2>
+          <div class="dm-muted">清理前 / 导入前自动生成，可下载后通过上方导入合并恢复。</div>
+        </div>
+        <button id="dm-backups-refresh-btn" type="button" class="link-btn dm-btn dm-btn-ghost dm-btn-small">刷新备份</button>
+      </div>
+      <div id="dm-backups-list" class="dm-backups-list">加载中...</div>
+    </section>
+  </div>
+
+  <div id="dm-toast" class="dm-toast hidden" role="status"></div>
+
+  <script src="/auth.js"></script>
+  <script src="/data-management.js"></script>
+  <script src="/theme.js"></script>
+</body>
+</html>
