@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔丸控制台 - 更新备份与回滚</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/version-update.css" />
+  <link rel="stylesheet" href="/update-backups.css" />
+</head>
+<body class="version-update-page update-backups-page auth-guarded-page">
+  <div class="page version-update-shell update-backups-shell auth-guarded-content">
+    <header class="hero vu-hero">
+      <div class="hero-copy">
+        <div class="hero-badge">魔丸控制台 · 插件与系统</div>
+        <h1>更新备份与回滚</h1>
+        <p class="vu-subtitle">查看安全更新时备份的冲突本地改动，恢复前逐文件预览影响并确认；支持保留策略与过期清理。同时汇总配置定时备份与 Agent 工作区会话备份。恢复只修改工作区文件，不改写 Git 提交历史。</p>
+      </div>
+      <div class="actions vu-hero-actions">
+        <button id="ub-refresh-btn" type="button" class="link-btn vu-btn vu-btn-secondary">刷新</button>
+        <a class="link-btn vu-btn vu-btn-ghost" href="/version-update.html">版本更新</a>
+        <a class="link-btn vu-btn vu-btn-ghost" href="/update-log.html">更新日志</a>
+      </div>
+    </header>
+
+    <div id="ub-alert" class="vu-alert hidden" role="alert"></div>
+    <div id="ub-stats" class="ub-stats"></div>
+
+    <section class="panel ub-policy-panel">
+      <div class="vu-section-head">
+        <div>
+          <h2>备份保留策略</h2>
+          <div class="vu-muted">超过保留天数的更新备份会在清理时删除；清理前仍需确认。超过保留天数的恢复前安全副本会一并清理。</div>
+        </div>
+        <span id="ub-readonly-badge" class="tag vu-tag vu-tone-warn hidden">只读模式</span>
+      </div>
+      <div class="ub-policy-row">
+        <label class="ub-policy-field">
+          <span>保留天数</span>
+          <input id="ub-retention-input" class="ub-input" type="number" min="1" max="3650" step="1" value="30" inputmode="numeric" />
+        </label>
+        <button id="ub-save-policy-btn" type="button" class="link-btn vu-btn vu-btn-secondary">保存保留策略</button>
+        <button id="ub-cleanup-btn" type="button" class="link-btn vu-btn vu-btn-danger">清理过期备份</button>
+        <span id="ub-policy-status" class="vu-muted" role="status"></span>
+      </div>
+    </section>
+
+    <section class="panel ub-update-panel">
+      <div class="vu-section-head">
+        <div>
+          <h2>更新冲突备份</h2>
+          <div id="ub-update-summary" class="vu-muted">正在读取更新备份...</div>
+        </div>
+      </div>
+      <div id="ub-update-list" class="ub-update-list">加载中...</div>
+    </section>
+
+    <section id="ub-restore-section" class="panel ub-restore-panel hidden">
+      <div class="vu-section-head">
+        <div>
+          <h2 id="ub-restore-title">恢复预览</h2>
+          <div id="ub-restore-subtitle" class="vu-muted"></div>
+        </div>
+        <span id="ub-restore-badge" class="tag vu-tag">待确认</span>
+      </div>
+      <div id="ub-restore-body" class="ub-restore-body"></div>
+      <div id="ub-restore-actions" class="ub-restore-actions"></div>
+      <div id="ub-restore-result" class="ub-result-box hidden"></div>
+    </section>
+
+    <section class="panel ub-scheduled-panel">
+      <div class="vu-section-head">
+        <div>
+          <h2>配置与 Agent 备份汇总</h2>
+          <div id="ub-scheduled-summary" class="vu-muted">正在读取配置定时备份...</div>
+        </div>
+        <a class="link-btn vu-btn vu-btn-ghost vu-btn-small" href="/task-center.html">去任务中心</a>
+      </div>
+      <div class="ub-scheduled-note">
+        <span>汇总自每日配置定时备份（同时包含 Agent 工作区会话数据）；Agent 会话恢复入口在 <a href="/system-settings.html">系统设置</a> 中。</span>
+      </div>
+      <div id="ub-scheduled-list" class="ub-scheduled-list">加载中...</div>
+    </section>
+  </div>
+
+  <div id="ub-toast" class="vu-toast hidden" role="status"></div>
+
+  <script src="/auth.js"></script>
+  <script src="/update-backups.js"></script>
+  <script src="/theme.js"></script>
+</body>
+</html>

@@ -578,3 +578,174 @@ body.task-center-page .console-app-shell .custom-task-panel.has-custom-tasks .se
     flex: 1 1 130px;
   }
 }
+
+/* 最近操作任务（版本更新 / 依赖 / 插件 / Agent） */
+.task-center-operation-panel {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.task-center-operation-panel > .section-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--soft-bg);
+}
+
+.task-center-operation-list {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.task-center-op-card {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border);
+  border-radius: 10px;
+  background: var(--soft-bg);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.task-center-op-card:hover {
+  border-color: var(--primary);
+}
+
+.task-center-op-card.tone-success {
+  border-left-color: #16a34a;
+}
+
+.task-center-op-card.tone-error {
+  border-left-color: #dc2626;
+}
+
+.task-center-op-card.tone-warning {
+  border-left-color: #d97706;
+}
+
+.task-center-op-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.task-center-op-head strong {
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-center-op-type,
+.task-center-op-status {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.task-center-op-type {
+  color: var(--soft-text);
+  background: var(--panel-bg);
+}
+
+.task-center-op-status.tone-success {
+  color: #16a34a;
+  border-color: rgba(22, 163, 74, 0.3);
+  background: rgba(22, 163, 74, 0.1);
+}
+
+.task-center-op-status.tone-error {
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.3);
+  background: rgba(220, 38, 38, 0.1);
+}
+
+.task-center-op-status.tone-warning {
+  color: #d97706;
+  border-color: rgba(217, 119, 6, 0.3);
+  background: rgba(217, 119, 6, 0.12);
+}
+
+.task-center-op-meta {
+  color: var(--muted-text);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.task-center-op-progress {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.task-center-op-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 0.25s ease;
+}
+
+.task-center-op-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted-text);
+  font-size: 11px;
+}
+
+.task-center-op-error {
+  color: #dc2626;
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.task-center-op-events {
+  display: grid;
+  gap: 3px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--border);
+}
+
+.task-center-op-event {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 6px;
+  align-items: baseline;
+  color: var(--muted-text);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.task-center-op-event span,
+.task-center-op-event strong {
+  flex: 0 0 auto;
+  color: var(--soft-text);
+  font-weight: 600;
+}
+
+.task-center-op-event em {
+  min-width: 0;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+
+.task-center-op-event.is-error em {
+  color: #dc2626;
+}
+

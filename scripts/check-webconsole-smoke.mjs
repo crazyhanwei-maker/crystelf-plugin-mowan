@@ -25,6 +25,10 @@ const protectedPages = [
   { path: '/agent-workbench.html', text: 'Agent 工作台' },
   { path: '/memory-center.html', text: '记忆与人设中心' },
   { path: '/data-insight.html', text: '数据洞察中心' },
+  { path: '/trace-center.html', text: 'AI 对话 Trace' },
+  { path: '/version-update.html', text: '版本检查与安全更新' },
+  { path: '/update-backups.html', text: '更新备份与回滚' },
+  { path: '/data-management.html', text: '数据导出与清理' },
 ];
 
 function isStructuredVersionCheckPayload(data) {
@@ -94,6 +98,44 @@ const apiChecks = [
     path: '/api/tasks',
     label: '任务中心',
     validate: data => data?.success === true && Array.isArray(data?.tasks),
+  },
+  {
+    path: '/api/trace-center',
+    label: 'AI 对话 Trace 列表',
+    validate: data => data?.success === true && Array.isArray(data?.items) && typeof data.stats === 'object',
+  },
+  {
+    path: '/api/plugin-update/task',
+    label: '版本安全更新任务状态',
+    validate: data => data?.success === true && typeof data.busy === 'boolean' && ('job' in data),
+  },
+  {
+    path: '/api/plugin-update/backups',
+    label: '更新备份中心',
+    validate: data => data?.success === true
+      && Array.isArray(data?.updateBackups)
+      && Array.isArray(data?.scheduledBackups)
+      && data?.summary
+      && Number.isInteger(data.summary.count)
+      && data?.settings
+      && Number.isInteger(data.settings.retentionDays),
+  },
+  {
+    path: '/api/data-management/overview',
+    label: '数据导出与清理概览',
+    validate: data => data?.success === true && data?.totals && typeof data.totals.memories === 'number' && Array.isArray(data?.sessions),
+  },
+  {
+    path: '/api/data-management/backups',
+    label: '数据备份列表',
+    validate: data => data?.success === true && Array.isArray(data?.items),
+  },
+  {
+    path: '/api/data-management/preview',
+    label: '数据清理预览（只读）',
+    method: 'POST',
+    body: { datasets: ['memories'], filters: { query: '__smoke_no_match_query__' } },
+    validate: data => data?.success === true && typeof data?.planToken === 'string' && data?.effectiveTotal === 0,
   },
   {
     path: '/api/memory-library',

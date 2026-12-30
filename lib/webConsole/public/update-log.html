@@ -16,7 +16,8 @@
         <h1>更新日志</h1>
       </div>
       <div class="actions">
-        <button id="update-log-check-btn" type="button" class="link-btn update-log-btn-secondary">检查更新</button>
+        <a class="link-btn update-log-btn-secondary" href="/version-update.html#check" title="前往版本检查与安全更新页，对比远端并安全更新">检查更新</a>
+        <a class="link-btn update-log-btn-secondary" href="/update-backups.html">更新备份</a>
         <a class="link-btn" href="/index.html">返回总览</a>
       </div>
     </header>
@@ -25,12 +26,10 @@
       <div class="section-head">
         <div>
           <h2>版本记录</h2>
-          <div class="setting-help">按版本倒序展示，来源为插件仓库的 GIT.md 更新记录章节。</div>
+          <div class="setting-help">按版本倒序展示，来源为插件仓库的 GIT.md 更新记录章节。检查与安装更新请统一使用「检查更新」进入版本安全更新页。</div>
         </div>
-        <span id="update-log-update-badge" class="tag hidden"></span>
         <span id="update-log-version-tag" class="tag"></span>
       </div>
-      <div id="update-log-update-status" class="update-log-update-status hidden"></div>
       <div id="update-log-timeline" class="update-log-timeline">加载中...</div>
     </section>
   </div>

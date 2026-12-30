@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔丸控制台 - 版本检查与安全更新</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="/brand-favicon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/version-update.css" />
+</head>
+<body class="version-update-page auth-guarded-page">
+  <div class="page version-update-shell auth-guarded-content">
+    <header class="hero vu-hero">
+      <div class="hero-copy">
+        <div class="hero-badge">魔丸控制台 · 插件与系统</div>
+        <h1>版本检查与安全更新</h1>
+        <p class="vu-subtitle">只读检查当前仓库与各远端分支，先预览提交与变更文件；执行时仅允许 fast-forward，与远端冲突的本地改动会先备份到插件目录之外再还原，绝不执行 reset --hard / clean -f。</p>
+      </div>
+      <div class="actions vu-hero-actions">
+        <button id="vu-refresh-btn" type="button" class="link-btn vu-btn vu-btn-secondary">重新检查</button>
+        <a class="link-btn vu-btn vu-btn-ghost" href="/update-backups.html">更新备份</a>
+        <a class="link-btn vu-btn vu-btn-ghost" href="/update-log.html">更新日志</a>
+      </div>
+    </header>
+
+    <div id="vu-alert" class="vu-alert hidden" role="alert"></div>
+
+    <section class="vu-overview-grid">
+      <article class="panel vu-card">
+        <div class="vu-card-head">
+          <h2>本地仓库</h2>
+          <span id="vu-repo-badge" class="tag vu-tag">加载中</span>
+        </div>
+        <div id="vu-local-body" class="vu-body">正在读取仓库状态...</div>
+      </article>
+
+      <article class="panel vu-card vu-remotes-card">
+        <div class="vu-card-head">
+          <h2>远端分支对比</h2>
+          <span id="vu-remote-summary" class="vu-muted">加载中...</span>
+        </div>
+        <div id="vu-remotes" class="vu-remotes"></div>
+      </article>
+
+      <article class="panel vu-card vu-restart-card">
+        <div class="vu-card-head">
+          <h2>进程重启</h2>
+          <span id="vu-restart-badge" class="tag vu-tag">加载中</span>
+        </div>
+        <div id="vu-restart-body" class="vu-body">正在检查进程托管方式...</div>
+      </article>
+    </section>
+
+    <section id="vu-preview-section" class="panel vu-preview hidden">
+      <div class="vu-section-head">
+        <div>
+          <h2 id="vu-preview-title">更新预览</h2>
+          <div id="vu-preview-subtitle" class="vu-muted"></div>
+        </div>
+        <span id="vu-preview-badge" class="tag vu-tag"></span>
+      </div>
+      <div id="vu-preview-body"></div>
+    </section>
+
+    <section id="vu-task-section" class="panel vu-task hidden">
+      <div class="vu-section-head">
+        <div>
+          <h2>更新任务</h2>
+          <div id="vu-task-subtitle" class="vu-muted"></div>
+        </div>
+        <span id="vu-task-badge" class="tag vu-tag"></span>
+      </div>
+      <div id="vu-task-body"></div>
+    </section>
+  </div>
+
+  <div id="vu-toast" class="vu-toast hidden" role="status"></div>
+
+  <script src="/auth.js"></script>
+  <script src="/version-update.js"></script>
+  <script src="/theme.js"></script>
+</body>
+</html>

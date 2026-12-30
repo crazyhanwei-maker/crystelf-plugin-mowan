@@ -11466,3 +11466,132 @@ mark.agent-search-hit.is-active { background: var(--agent-accent); color: #fffff
     width: auto !important;
   }
 }
+
+
+/* 回到底部悬浮按钮：
+   styles.css / console-modern.css 在窄屏用高特异性 button:not(...) 强制 width:100% / min-height:36px，
+   导致手机端变成横向半透明长条，圆心箭头被输入框盖住。这里用 ID + !important 锁回圆形尺寸，
+   并始终浮在输入框上方（JS 写入 --agent-jump-bottom-offset 适配输入框动态高度）。 */
+body.agent-workbench-page #agent-jump-bottom.agent-jump-bottom {
+  position: absolute !important;
+  right: 16px !important;
+  bottom: var(--agent-jump-bottom-offset, 140px) !important;
+  left: auto !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center;
+  border: 1px solid var(--agent-line-strong) !important;
+  border-radius: 50% !important;
+  background: var(--agent-surface) !important;
+  color: var(--agent-ink) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16) !important;
+  cursor: pointer !important;
+  z-index: 15 !important;
+  transition: transform 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+body.agent-workbench-page #agent-jump-bottom.agent-jump-bottom svg {
+  width: 18px !important;
+  height: 18px !important;
+  flex: 0 0 18px !important;
+  pointer-events: none;
+}
+
+body.agent-workbench-page #agent-jump-bottom.agent-jump-bottom:hover,
+body.agent-workbench-page #agent-jump-bottom.agent-jump-bottom:active {
+  border-color: var(--agent-accent) !important;
+  background: var(--agent-surface) !important;
+  color: var(--agent-accent) !important;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.2) !important;
+}
+
+body.agent-workbench-page #agent-jump-bottom.agent-jump-bottom:active {
+  transform: scale(0.94);
+}
+
+body.agent-workbench-page #agent-jump-bottom.agent-jump-bottom.hidden {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  body.agent-workbench-page #agent-jump-bottom.agent-jump-bottom {
+    right: 14px !important;
+    bottom: var(--agent-jump-bottom-offset, 140px) !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18) !important;
+  }
+}
+
+
+/* 弹窗头部关闭按钮：清除全局移动端 button padding/阴影/背景覆盖导致的字形右下偏移与“后面的框” */
+.agent-workbench-page .agent-settings-head .agent-icon-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--agent-muted) !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  transform: none !important;
+}
+
+.agent-workbench-page .agent-settings-head .agent-icon-btn svg {
+  display: block !important;
+  flex: 0 0 16px !important;
+  width: 16px !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  pointer-events: none;
+}
+
+.agent-workbench-page .agent-settings-head .agent-icon-btn:hover,
+.agent-workbench-page .agent-settings-head .agent-icon-btn:focus-visible {
+  border-color: transparent !important;
+  background: var(--agent-surface-soft) !important;
+  box-shadow: none !important;
+  color: var(--agent-ink) !important;
+}
+
+@media (max-width: 760px) {
+  .agent-workbench-page .agent-settings-head .agent-icon-btn {
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
+  }
+}
