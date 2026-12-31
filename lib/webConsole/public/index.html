@@ -98,21 +98,29 @@
       </div>
       <div id="overview-cards" class="grid cards dashboard-cards collapsible-body"></div>
       <div class="collapsible-body">
-        <div class="tab-header">
+        <div class="tab-header aidata-tab-header">
           <button class="tab-btn active" data-tab-target="usage-tab">今日 AI 用量</button>
           <button class="tab-btn" data-tab-target="image-monitor-usage-tab">图片监控小结</button>
           <button class="tab-btn" data-tab-target="trend-tab">最近 24 小时趋势</button>
         </div>
         <div id="usage-tab" class="tab-panel">
-          <pre id="usage-box">加载中...</pre>
+          <div id="usage-box" class="aidata-summary-box">加载中...</div>
         </div>
         <div id="image-monitor-usage-tab" class="tab-panel hidden">
-          <pre id="image-monitor-usage-box">加载中...</pre>
-          <div id="image-monitor-usage-trend" class="chart-box">加载中...</div>
-          <div id="poke-image-summary-trend" class="chart-box">加载中...</div>
+          <div id="image-monitor-usage-box" class="aidata-summary-box">加载中...</div>
+          <div class="aidata-subchart-grid">
+            <div class="aidata-subchart-card">
+              <div class="aidata-subchart-title">图片监控 · 最近 24 小时</div>
+              <div id="image-monitor-usage-trend" class="chart-box aidata-chart-box">加载中...</div>
+            </div>
+            <div class="aidata-subchart-card">
+              <div class="aidata-subchart-title">戳一戳图片摘要 · 最近 24 小时</div>
+              <div id="poke-image-summary-trend" class="chart-box aidata-chart-box">加载中...</div>
+            </div>
+          </div>
         </div>
         <div id="trend-tab" class="tab-panel hidden">
-          <div id="trend-chart" class="chart-box">加载中...</div>
+          <div id="trend-chart" class="chart-box aidata-chart-box">加载中...</div>
         </div>
       </div>
       <div class="collapsible-body aidata-affinity-details-wrap">
