@@ -1066,6 +1066,581 @@
   background: var(--help-surface-muted);
 }
 
+/* ===== 帮助 DIY 视觉美化（2026-12） ===== */
+#help-diy-page {
+  --help-radius: 14px;
+  --help-control-radius: 10px;
+  --help-bar-height: 121px;
+  --help-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 10px 28px rgba(15, 23, 42, .06);
+}
+
+/* 页头：主色竖条点缀 */
+#help-diy-page .help-page-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#help-diy-page .help-page-header h1::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--help-accent), color-mix(in srgb, var(--help-accent) 45%, #22d3ee));
+}
+
+#help-diy-page .help-page-header p {
+  max-width: 720px;
+  color: var(--help-text-muted);
+  font-size: 13px;
+}
+
+/* 顶部工具栏：玻璃卡片 + 分区 */
+#help-diy-page .help-workbench-bar {
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border-color: color-mix(in srgb, var(--help-border) 80%, transparent);
+  background: var(--help-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px rgba(15, 23, 42, .09);
+}
+
+:root[data-theme='dark'] #help-diy-page .help-workbench-bar {
+  background: var(--help-surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 34px rgba(0, 0, 0, .42);
+}
+
+#help-diy-page .help-workbench-navigation {
+  padding-top: 10px;
+  border-top: 1px dashed color-mix(in srgb, var(--help-border) 75%, transparent);
+}
+
+/* 启用开关胶囊 */
+#help-diy-page .help-diy-toggle-row {
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 12px 4px 8px;
+  border: 1px solid var(--help-border);
+  border-radius: 999px;
+  background: var(--help-surface-muted);
+  transition: border-color .15s ease, background-color .15s ease;
+}
+
+#help-diy-page .help-diy-toggle-row:hover {
+  border-color: var(--help-border-strong);
+}
+
+#help-diy-page .help-diy-toggle-row:has(input:checked) {
+  border-color: color-mix(in srgb, var(--help-accent) 36%, var(--help-border));
+  background: color-mix(in srgb, var(--help-accent) 8%, var(--help-surface));
+}
+
+#help-diy-page #help-diy-enabled {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--help-accent);
+}
+
+/* 保存状态胶囊 */
+#help-diy-page .help-dirty-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--help-border);
+  border-radius: 999px;
+  background: var(--help-surface-muted);
+  color: var(--help-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+#help-diy-page .help-dirty-status::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #22c55e 18%, transparent);
+}
+
+#help-diy-page .help-dirty-status.is-dirty {
+  border-color: color-mix(in srgb, #f59e0b 42%, var(--help-border));
+  background: color-mix(in srgb, #f59e0b 10%, var(--help-surface));
+  color: #b45309;
+}
+
+#help-diy-page .help-dirty-status.is-dirty::before {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #f59e0b 20%, transparent);
+}
+
+:root[data-theme='dark'] #help-diy-page .help-dirty-status.is-dirty {
+  color: #fbbf24;
+}
+
+/* 按钮细化 */
+#help-diy-page .help-button {
+  min-height: 34px;
+  padding: 6px 12px;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--help-text) 4%, transparent);
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+
+#help-diy-page .help-button:hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--help-accent) 32%, var(--help-border));
+  background: color-mix(in srgb, var(--help-accent) 5%, var(--help-surface));
+  color: var(--help-accent);
+}
+
+#help-diy-page .help-button svg {
+  opacity: .85;
+}
+
+#help-diy-page #help-diy-save-btn {
+  border-color: transparent;
+  background: var(--help-accent);
+  background-image: linear-gradient(135deg, var(--help-accent), color-mix(in srgb, var(--help-accent) 68%, #6366f1));
+  color: var(--help-accent-text);
+  font-weight: 600;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--help-accent) 28%, transparent);
+}
+
+#help-diy-page #help-diy-save-btn:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--help-accent-hover);
+  background-image: linear-gradient(135deg, var(--help-accent-hover), color-mix(in srgb, var(--help-accent-hover) 65%, #6366f1));
+  color: var(--help-accent-text);
+  filter: brightness(1.03);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--help-accent) 36%, transparent);
+}
+
+:root[data-theme='dark'] #help-diy-page #help-diy-save-btn,
+:root[data-theme='dark'] #help-diy-page #help-diy-save-btn:hover:not(:disabled) {
+  background-image: none;
+}
+
+#help-diy-page #help-diy-save-btn:disabled,
+#help-diy-page #help-diy-save-btn[aria-disabled="true"] {
+  border-color: var(--help-border);
+  background: var(--help-surface-muted);
+  background-image: none;
+  color: var(--help-text-muted);
+  opacity: .55;
+  box-shadow: none;
+}
+
+/* 分类标签：分段控件 + 主色实底高亮 */
+#help-diy-page .help-category-toolbar {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--help-border) 85%, transparent);
+  border-radius: 12px;
+  background: var(--help-surface-muted);
+}
+
+#help-diy-page .help-category-button {
+  min-height: 30px;
+  padding: 5px 14px;
+  border-radius: 8px;
+  color: var(--help-text-secondary);
+  font-weight: 500;
+}
+
+#help-diy-page .help-category-button:hover {
+  border-color: transparent;
+  background: var(--help-surface);
+  color: var(--help-text);
+}
+
+#help-diy-page .help-category-button.active,
+#help-diy-page .help-category-button[aria-pressed="true"],
+#help-diy-page .help-category-button.active:hover {
+  border-color: transparent;
+  background: var(--help-accent);
+  color: var(--help-accent-text);
+  font-weight: 600;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--help-accent) 30%, transparent);
+}
+
+/* 视图切换分段控件（窄屏） */
+#help-diy-page .help-view-toggle {
+  padding: 4px;
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--help-border) 85%, transparent);
+  background: var(--help-surface-muted);
+}
+
+#help-diy-page .help-view-button {
+  min-height: 30px;
+  border-radius: 8px;
+  color: var(--help-text-secondary);
+}
+
+#help-diy-page .help-view-button:hover {
+  border-color: transparent;
+  background: var(--help-surface);
+  color: var(--help-text);
+}
+
+#help-diy-page .help-view-button.active,
+#help-diy-page .help-view-button[aria-pressed="true"],
+#help-diy-page .help-view-button.active:hover {
+  border-color: transparent;
+  background: var(--help-accent);
+  color: var(--help-accent-text);
+  font-weight: 600;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--help-accent) 30%, transparent);
+}
+
+/* 状态提示条 */
+#help-diy-page .help-workbench-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  margin: 8px 2px 14px;
+  padding: 4px 11px;
+  border: 1px solid color-mix(in srgb, var(--help-border) 80%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--help-surface) 78%, transparent);
+  color: var(--help-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#help-diy-page .help-workbench-status::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--help-accent);
+  opacity: .75;
+}
+
+/* 面板层级 */
+#help-diy-page .help-slot-panel,
+#help-diy-page .help-preview-pane,
+#help-diy-page .help-global-style,
+#help-diy-page .help-disclosure {
+  border-color: color-mix(in srgb, var(--help-border) 85%, transparent);
+  box-shadow: var(--help-shadow);
+}
+
+#help-diy-page .help-slot-panel {
+  padding: 18px 20px;
+}
+
+#help-diy-page .help-preview-pane {
+  padding: 18px;
+}
+
+/* 面板标题与右侧命令胶囊 */
+#help-diy-page .help-slot-heading,
+#help-diy-page .help-preview-heading {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--help-border) 70%, transparent);
+}
+
+#help-diy-page .help-slot-heading h2,
+#help-diy-page .help-preview-heading h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15.5px;
+  font-weight: 650;
+}
+
+#help-diy-page .help-slot-heading h2::before,
+#help-diy-page .help-dialog-header h2::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--help-accent), color-mix(in srgb, var(--help-accent) 55%, #22d3ee));
+}
+
+#help-diy-page .help-preview-heading h2::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #22c55e 20%, transparent);
+}
+
+#help-diy-page .help-slot-command {
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--help-border) 85%, transparent);
+  border-radius: 7px;
+  background: var(--help-surface-muted);
+  color: var(--help-text-secondary);
+  line-height: 1.5;
+}
+
+#help-diy-page .help-preview-slot {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border-color: color-mix(in srgb, var(--help-accent) 26%, var(--help-border));
+  background: color-mix(in srgb, var(--help-accent) 9%, var(--help-surface));
+  color: var(--help-accent);
+  font-weight: 600;
+}
+
+/* 发送方式工具条：统一收纳进浅色条，桌面端一行排布 */
+#help-diy-page .help-diy-mode-toolbar {
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--help-border) 80%, transparent);
+  border-radius: 12px;
+  background: var(--help-surface-muted);
+}
+
+#help-diy-page .help-mode-field {
+  flex: 0 1 150px;
+}
+
+#help-diy-page .help-image-tools {
+  flex: 1 1 340px;
+  flex-wrap: nowrap;
+  align-items: end;
+  gap: 8px;
+  min-width: 0;
+}
+
+#help-diy-page .help-image-tools .help-diy-image-input {
+  flex: 1 1 auto;
+  min-width: 80px;
+  background: var(--help-control-bg);
+}
+
+#help-diy-page .help-image-tools .help-button {
+  flex: 0 0 auto;
+}
+
+#help-diy-page .help-context-tools {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  align-items: end;
+  gap: 8px;
+  min-width: 0;
+}
+
+#help-diy-page .help-diy-upload-btn {
+  border-color: color-mix(in srgb, var(--help-accent) 30%, var(--help-border));
+  background: color-mix(in srgb, var(--help-accent) 7%, var(--help-control-bg));
+  color: var(--help-accent);
+  font-weight: 600;
+}
+
+#help-diy-page .help-diy-upload-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--help-accent) 55%, var(--help-border));
+  background: color-mix(in srgb, var(--help-accent) 12%, var(--help-control-bg));
+  color: var(--help-accent-hover);
+}
+
+#help-diy-page .help-diy-clear-btn {
+  border-color: var(--help-border);
+  background: var(--help-control-bg);
+  color: var(--help-text-secondary);
+}
+
+#help-diy-page .help-diy-generate-btn {
+  border-color: color-mix(in srgb, #f59e0b 42%, var(--help-border));
+  background: color-mix(in srgb, #f59e0b 12%, var(--help-control-bg));
+  color: #b45309;
+  font-weight: 600;
+}
+
+#help-diy-page .help-diy-generate-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, #f59e0b 70%, var(--help-border));
+  background: color-mix(in srgb, #f59e0b 20%, var(--help-control-bg));
+  color: #92400e;
+}
+
+:root[data-theme='dark'] #help-diy-page .help-diy-generate-btn {
+  color: #fbbf24;
+}
+
+:root[data-theme='dark'] #help-diy-page .help-diy-generate-btn:hover:not(:disabled) {
+  color: #fcd34d;
+}
+
+/* 输入控件与文本域 */
+#help-diy-page .help-workbench-page input:not([type="checkbox"]):not([type="file"]):not([type="color"]),
+#help-diy-page .help-workbench-page select,
+#help-diy-page .help-workbench-page textarea {
+  border-radius: 10px;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+#help-diy-page .help-workbench-page input:not([type="checkbox"]):not([type="file"]):not([type="color"]):hover,
+#help-diy-page .help-workbench-page select:hover,
+#help-diy-page .help-workbench-page textarea:hover {
+  border-color: var(--help-border-strong);
+}
+
+#help-diy-page .help-workbench-page input:not([type="checkbox"]):not([type="file"]):not([type="color"]):focus,
+#help-diy-page .help-workbench-page select:focus,
+#help-diy-page .help-workbench-page textarea:focus,
+#help-diy-page .help-preview-dialog select:focus {
+  outline: none;
+  border-color: var(--help-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--help-accent) 14%, transparent);
+}
+
+#help-diy-page .help-mode-description {
+  margin: 0 2px 12px;
+}
+
+#help-diy-page .help-diy-text-input {
+  min-height: 300px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--help-control-bg);
+  color: var(--help-text);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+#help-diy-page .help-diy-text-input.is-image-mode {
+  min-height: 200px;
+  background: var(--help-surface-muted);
+  color: var(--help-text-secondary);
+}
+
+/* 预览面板 */
+#help-diy-page .help-preview-toolbar {
+  padding: 12px;
+  margin-bottom: 10px;
+  border: 1px solid color-mix(in srgb, var(--help-border) 80%, transparent);
+  border-radius: 12px;
+  background: var(--help-surface-muted);
+}
+
+#help-diy-page .help-zoom-field {
+  gap: 8px;
+}
+
+#help-diy-page .help-preview-actions .help-button {
+  min-height: 36px;
+  background: var(--help-control-bg);
+}
+
+#help-diy-page .help-preview-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 10px;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--help-border) 80%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--help-surface) 78%, transparent);
+  color: var(--help-text-secondary);
+  font-family: Consolas, "SFMono-Regular", monospace;
+  font-size: 11.5px;
+  letter-spacing: .02em;
+}
+
+#help-diy-page .help-preview-size::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--help-accent);
+  opacity: .8;
+}
+
+#help-diy-page .help-preview-size:empty {
+  display: none;
+}
+
+#help-diy-page .help-diy-preview-shell {
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--help-border) 85%, transparent);
+}
+
+#help-diy-page .help-diy-preview-shell.is-image-mode #help-diy-preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  max-height: none;
+  padding: 9px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--help-border) 80%, transparent);
+  background: color-mix(in srgb, var(--help-surface) 72%, transparent);
+  color: var(--help-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#help-diy-page .help-diy-preview-shell.is-image-mode #help-diy-preview::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--help-accent);
+  opacity: .8;
+}
+
+#help-diy-page #help-diy-preview-stage {
+  max-height: max(240px, calc(100dvh - var(--help-preview-top) - 285px));
+  padding: 14px;
+  border-radius: 0;
+  background-color: var(--help-surface-muted);
+  background-image: radial-gradient(color-mix(in srgb, var(--help-text-muted) 20%, transparent) 1px, transparent 0);
+  background-size: 14px 14px;
+}
+
+#help-diy-page #help-diy-image-preview {
+  border-radius: 10px;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, .16), 0 0 0 1px color-mix(in srgb, var(--help-border) 65%, transparent);
+}
+
+:root[data-theme='dark'] #help-diy-page #help-diy-image-preview {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .5), 0 0 0 1px rgba(148, 163, 184, .2);
+}
+
+#help-diy-page .help-preview-hint {
+  margin-top: 10px;
+  margin-bottom: 0;
+}
+
+/* 折叠区：悬停与展开背景 */
+#help-diy-page .help-global-style > summary,
+#help-diy-page .help-disclosure > summary {
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: 13px;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+#help-diy-page .help-global-style > summary:hover,
+#help-diy-page .help-disclosure > summary:hover {
+  background: color-mix(in srgb, var(--help-accent) 5%, var(--help-surface-muted));
+}
+
+#help-diy-page .help-global-style[open] > summary,
+#help-diy-page .help-disclosure[open] > summary {
+  border-radius: 13px 13px 0 0;
+  background: color-mix(in srgb, var(--help-accent) 4%, var(--help-surface-muted));
+  border-bottom: 1px solid color-mix(in srgb, var(--help-border) 80%, transparent);
+}
+
 /* Narrow editor containers include desktop layouts with the sidebar expanded. */
 @container miao-editor (max-width: 600px) {
   #help-diy-page .miao-editor .miao-editor-fields {
@@ -1149,7 +1724,7 @@
 
 @media (min-width: 961px) and (max-width: 1180px) {
   #help-diy-page {
-    --help-bar-height: 144px;
+    --help-bar-height: 163px;
   }
 
   #help-diy-page .help-save-actions {
@@ -1160,7 +1735,7 @@
 
 @media (max-width: 960px) {
   #help-diy-page {
-    --help-bar-height: 164px;
+    --help-bar-height: 167px;
     --help-control-height: 40px;
     --help-item-ops-width: 224px;
     --help-group-ops-width: 178px;
@@ -1239,7 +1814,7 @@
   #help-diy-page {
     --help-panel-padding: 14px;
     --help-gap: 12px;
-    --help-bar-height: 206px;
+    --help-bar-height: 207px;
     --help-control-height: 44px;
   }
 
@@ -1474,5 +2049,70 @@
   #help-diy-page .help-view-button,
   #help-diy-page .miao-editor button {
     transition: none;
+  }
+}
+
+/* ===== 帮助 DIY 视觉美化：移动端微调 ===== */
+@media (max-width: 600px) {
+  #help-diy-page .help-workbench-bar {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  #help-diy-page .help-category-toolbar {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+    padding: 3px;
+  }
+
+  #help-diy-page .help-category-button {
+    min-height: 34px;
+    padding: 4px 2px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  #help-diy-page .help-view-toggle {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  #help-diy-page .help-view-button {
+    min-height: 40px;
+    border-color: var(--help-border);
+    border-radius: 10px;
+  }
+
+  #help-diy-page .help-view-button.active,
+  #help-diy-page .help-view-button[aria-pressed="true"] {
+    border-color: transparent;
+  }
+
+  #help-diy-page .help-image-tools {
+    flex-wrap: wrap;
+    flex-basis: 100%;
+  }
+
+  #help-diy-page .help-image-tools .help-diy-image-input {
+    flex: 1 1 100%;
+  }
+
+  #help-diy-page .help-slot-panel,
+  #help-diy-page .help-preview-pane {
+    padding: 14px;
+  }
+
+  #help-diy-page .help-diy-mode-toolbar {
+    padding: 10px;
+  }
+
+  #help-diy-page .help-dirty-status {
+    padding: 3px 8px;
+  }
+
+  #help-diy-page .help-preview-pane {
+    padding: 14px;
   }
 }
