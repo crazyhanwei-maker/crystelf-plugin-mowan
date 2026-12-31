@@ -1,5 +1,11 @@
 /* AI 用量页专属细节优化（只服务 usage-center.html，不改共享 data-lists.css） */
 
+/* 标题去掉 Unicode 几何符号伪元素（▤/◈ 等易像缺字小方框），保持纯文字标题 */
+.usage-center-page .panel h2::before {
+  content: none !important;
+  display: none !important;
+}
+
 .usage-center-page .usage-view-tabs {
   display: inline-flex !important;
   align-items: center !important;
@@ -31,23 +37,58 @@
   border-color: var(--primary) !important;
 }
 
-/* 顶部标题 + 导出按钮对齐到卡片头右上角，说明文字通栏流式 */
+/* 顶部标题 + 刷新/导出按钮对齐到卡片头右上角，说明文字通栏流式 */
 .usage-center-page .panel[data-usage-view='logs'] > .section-head {
   display: flex !important;
   align-items: flex-start !important;
   justify-content: space-between !important;
-  gap: 10px !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
 }
 .usage-center-page .panel[data-usage-view='logs'] > .section-head > div:first-child {
-  flex: 1 1 auto !important;
+  flex: 1 1 320px !important;
   min-width: 0 !important;
 }
 .usage-center-page .panel[data-usage-view='logs'] > .section-head > .actions {
   flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
   margin-left: auto !important;
+  width: auto !important;
+}
+.usage-center-page .panel[data-usage-view='logs'] > .section-head .actions > .mini-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  background: var(--panel-bg) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+.usage-center-page .panel[data-usage-view='logs'] > .section-head .actions > .mini-btn:hover {
+  border-color: var(--primary) !important;
+  color: var(--primary-hover) !important;
+  background: var(--soft-bg) !important;
 }
 .usage-center-page .panel[data-usage-view='logs'] > .section-head .setting-help {
   text-wrap: pretty !important;
+}
+
+/* 筛选工具栏 */
+.usage-center-page .usage-log-toolbar {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  margin-bottom: 10px !important;
 }
 
 .usage-center-page .usage-log-filter-inputs {
@@ -56,11 +97,11 @@
   align-items: center !important;
   gap: 8px !important;
 }
-.usage-center-page .usage-log-filter-inputs input {
-  flex: 1 1 220px !important;
-  width: auto !important;
-  max-width: 340px !important;
+.usage-center-page .usage-log-filter-inputs > #usage-log-search {
+  flex: 1 1 260px !important;
   min-width: 0 !important;
+  width: auto !important;
+  max-width: none !important;
   height: 32px !important;
   min-height: 32px !important;
   padding: 0 10px !important;
@@ -68,7 +109,75 @@
   border-radius: 8px !important;
   box-sizing: border-box !important;
 }
+.usage-center-page .usage-log-filter-inputs > #usage-log-scene {
+  flex: 0 0 auto !important;
+  width: 178px !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 8px !important;
+  font-size: 12.5px !important;
+  border-radius: 8px !important;
+  box-sizing: border-box !important;
+}
 
+.usage-center-page .usage-error-toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  background: var(--panel-bg) !important;
+  color: var(--soft-text) !important;
+  box-shadow: none !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+.usage-center-page .usage-error-toggle svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+}
+.usage-center-page .usage-error-toggle:hover {
+  border-color: rgba(239, 68, 68, 0.5) !important;
+  color: #dc2626 !important;
+}
+
+.usage-center-page .usage-reset-btn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 1px dashed var(--border-strong) !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--muted-text) !important;
+  box-shadow: none !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+.usage-center-page .usage-reset-btn[hidden] { display: none !important; }
+.usage-center-page .usage-reset-btn:hover {
+  border-color: var(--primary) !important;
+  color: var(--primary-hover) !important;
+}
+
+/* 场景快捷胶囊 + 每页条数 */
 .usage-center-page .usage-log-filter-chips {
   display: flex !important;
   flex-wrap: wrap !important;
@@ -76,22 +185,11 @@
   gap: 6px !important;
 }
 .usage-center-page .usage-filter-group-label {
-  font-size: 11.5px !important;
+  flex: 0 0 auto !important;
   margin: 0 2px 0 0 !important;
+  font-size: 11.5px !important;
+  color: var(--muted-text) !important;
   white-space: nowrap !important;
-}
-.usage-center-page .usage-log-filter-chips .usage-filter-divider {
-  display: inline-block !important;
-  width: 1px !important;
-  max-width: 1px !important;
-  min-width: 1px !important;
-  flex: 0 0 1px !important;
-  flex-basis: 1px !important;
-  height: 16px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  background: var(--border-strong) !important;
-  margin: 0 4px !important;
 }
 .usage-center-page .usage-log-filter-chips .mini-btn {
   width: auto !important;
@@ -99,10 +197,55 @@
   min-width: 0 !important;
   height: 28px !important;
   min-height: 28px !important;
+  margin: 0 !important;
   padding: 0 10px !important;
+  border-radius: 999px !important;
   font-size: 12px !important;
   white-space: nowrap !important;
 }
+
+.usage-center-page .usage-page-size {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin-left: auto !important;
+  font-size: 12px !important;
+  color: var(--muted-text) !important;
+  white-space: nowrap !important;
+}
+.usage-center-page .usage-page-size select {
+  width: auto !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 7px !important;
+  background: var(--panel-bg) !important;
+  color: var(--text) !important;
+  font-size: 12px !important;
+}
+
+.usage-center-page #usage-log-box.list {
+  display: block !important;
+  width: 100% !important;
+}
+
+/* 底部状态行：把原本查不到元素的 #page-meta / #refresh-status 显示出来 */
+.usage-center-page .usage-log-statusbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 4px 16px !important;
+  margin-top: 2px !important;
+}
+.usage-center-page .usage-log-statusbar .setting-help {
+  margin: 0 !important;
+  font-size: 11.5px !important;
+}
+
 .usage-center-page .usage-empty-state-card {
   display: grid !important;
   justify-items: start !important;
@@ -116,7 +259,8 @@
   flex: 0 0 auto !important;
 }
 
-@media (max-width: 760px) {
+/* 窄屏（≤900px，自动切换卡片流）筛选区排版 */
+@media (max-width: 900px) {
   .usage-center-page .usage-view-tabs {
     display: flex !important;
     width: 100% !important;
@@ -128,16 +272,69 @@
     padding: 0 8px !important;
     font-size: 12px !important;
   }
-  .usage-center-page .usage-log-filter-inputs input {
+  .usage-center-page .panel[data-usage-view='logs'] > .section-head {
+    align-items: center !important;
+    gap: 6px !important;
+    margin-bottom: 10px !important;
+  }
+  .usage-center-page .panel[data-usage-view='logs'] > .section-head > div:first-child {
+    flex: 1 1 100% !important;
+  }
+  .usage-center-page .panel[data-usage-view='logs'] > .section-head > .actions {
+    width: auto !important;
+    margin-left: 0 !important;
+  }
+  .usage-center-page .usage-log-filter-inputs > #usage-log-search {
     flex: 1 1 100% !important;
     max-width: none !important;
     width: 100% !important;
+    height: 36px !important;
+    min-height: 36px !important;
   }
-  .usage-center-page .usage-filter-group-label:not(:first-child) {
-    margin-left: 2px !important;
+  .usage-center-page .usage-log-filter-inputs > #usage-log-scene {
+    flex: 1 1 150px !important;
+    width: auto !important;
+    height: 36px !important;
+    min-height: 36px !important;
   }
-  .usage-center-page .usage-log-filter-chips .usage-filter-divider,
+  .usage-center-page .usage-error-toggle,
+  .usage-center-page .usage-reset-btn {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 12px !important;
+  }
+  .usage-center-page .usage-page-size {
+    margin-left: 0 !important;
+    margin-top: 2px !important;
+  }
+  .usage-center-page .usage-page-size select {
+    height: 32px !important;
+    min-height: 32px !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .usage-center-page .usage-log-filter-chips .mini-btn {
+    height: 32px !important;
+    min-height: 32px !important;
+  }
   .usage-center-page .usage-log-filter-chips .usage-filter-group-label {
-    display: none !important;
+    flex-basis: 100% !important;
+    margin-bottom: -2px !important;
+  }
+  .usage-center-page .usage-log-statusbar {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+  }
+  .usage-center-page .usage-detail-top {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .usage-center-page .usage-detail-stats {
+    flex: 0 0 auto !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .usage-center-page .usage-detail-link {
+    text-align: center !important;
   }
 }

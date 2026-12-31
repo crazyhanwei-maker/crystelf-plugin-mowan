@@ -71,26 +71,65 @@
           <div class="setting-help">输入为总输入 tokens（含缓存命中），缓存输入为其中命中缓存的部分；无命中显示「—」。Agent 任务从本次更新后的新轮次起记录缓存命中。</div>
         </div>
         <div class="actions">
-          <button id="export-usage-logs-btn" class="mini-btn">导出日志</button>
+          <button id="refresh-btn" type="button" class="mini-btn">刷新数据</button>
+          <button id="export-usage-logs-btn" type="button" class="mini-btn">导出日志</button>
         </div>
       </div>
       <div class="collapsible-body">
-        <div class="toolbar usage-log-filter-inputs">
-          <input id="usage-log-search" placeholder="搜索模型 / 用户 / 关键词" />
-          <input id="usage-log-scene" placeholder="场景，如 chat" />
-        </div>
-        <div class="toolbar usage-log-filter-chips">
-          <span class="setting-help usage-filter-group-label">场景</span>
-          <button class="mini-btn active" data-usage-scene="">全部场景</button>
-          <button class="mini-btn" data-usage-scene="chat">普通对话</button>
-          <button class="mini-btn" data-usage-scene="image_monitor_review">图片监控审核</button>
-          <button class="mini-btn" data-usage-scene="poke_image_summary">戳一戳图片摘要</button>
-          <span class="usage-filter-divider" aria-hidden="true"></span>
-          <span class="setting-help usage-filter-group-label">状态</span>
-          <button id="usage-log-error-btn" type="button" class="mini-btn">只看失败</button>
+        <div class="usage-log-toolbar">
+          <div class="usage-log-filter-inputs">
+            <input id="usage-log-search" type="search" placeholder="搜索模型 / 用户 / 关键词" autocomplete="off" />
+            <select id="usage-log-scene" aria-label="场景筛选">
+              <option value="">全部场景</option>
+              <optgroup label="常用场景">
+                <option value="chat">普通对话</option>
+                <option value="agent_task">Agent 任务</option>
+                <option value="agent_request">Agent 请求</option>
+                <option value="image_monitor_review">图片监控审核</option>
+                <option value="poke_image_summary">戳一戳图片摘要</option>
+              </optgroup>
+              <optgroup label="更多场景">
+                <option value="daily_group_summary">每日群聊总结</option>
+                <option value="humanize_generate">拟人化生成</option>
+                <option value="poke_ai_reply">戳一戳 AI 回复</option>
+                <option value="poke_follow_reply">戳一戳接话回复</option>
+                <option value="chat_text">文本对话</option>
+                <option value="chat_multimodal">多模态对话</option>
+                <option value="chat_engine">对话引擎</option>
+                <option value="chat_engine_fallback">对话引擎兜底</option>
+                <option value="chat_engine_final">对话引擎最终回复</option>
+              </optgroup>
+            </select>
+            <button id="usage-log-error-btn" type="button" class="mini-btn usage-error-toggle" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+              <span>只看失败</span>
+            </button>
+            <button id="clear-filters-btn" type="button" class="mini-btn usage-reset-btn" hidden>重置筛选</button>
+          </div>
+          <div class="usage-log-filter-chips">
+            <span class="usage-filter-group-label">场景</span>
+            <button type="button" class="mini-btn active" data-usage-scene="">全部场景</button>
+            <button type="button" class="mini-btn" data-usage-scene="chat">普通对话</button>
+            <button type="button" class="mini-btn" data-usage-scene="agent_task">Agent 任务</button>
+            <button type="button" class="mini-btn" data-usage-scene="agent_request">Agent 请求</button>
+            <button type="button" class="mini-btn" data-usage-scene="image_monitor_review">图片监控审核</button>
+            <button type="button" class="mini-btn" data-usage-scene="poke_image_summary">戳一戳图片摘要</button>
+            <label class="usage-page-size">每页
+              <select id="usage-log-page-size" aria-label="每页显示条数">
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+              条
+            </label>
+          </div>
         </div>
         <div id="usage-log-box" class="list log-list">加载中...</div>
         <div id="usage-log-pagination" class="pagination"></div>
+        <div class="usage-log-statusbar">
+          <span id="page-meta" class="setting-help"></span>
+          <span id="refresh-status" class="setting-help"></span>
+        </div>
       </div>
     </section>
   </div>
