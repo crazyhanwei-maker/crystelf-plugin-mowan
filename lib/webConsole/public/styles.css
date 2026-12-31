@@ -5926,7 +5926,7 @@ body:not(.console-sidebar-collapsed) .console-nav-group-links .console-nav-link 
   font-size: 11px;
 }
 
-/* 主题设置抽屉（对齐 Art Design Pro SettingsPanel） */
+/* 主题设置抽屉（重设计：悬浮玻璃面板） */
 .console-settings-drawer {
   position: fixed;
   inset: 0;
@@ -5941,9 +5941,11 @@ body:not(.console-sidebar-collapsed) .console-nav-group-links .console-nav-link 
 .console-settings-mask {
   position: absolute;
   inset: 0;
-  background: rgba(2, 6, 23, 0.28);
+  background: rgba(2, 6, 23, 0.36);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
   opacity: 0;
-  transition: opacity 0.22s ease;
+  transition: opacity 0.24s ease;
 }
 
 .console-settings-drawer.is-open .console-settings-mask {
@@ -5952,17 +5954,31 @@ body:not(.console-sidebar-collapsed) .console-nav-group-links .console-nav-link 
 
 .console-settings-panel {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 300px;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: min(368px, calc(100vw - 24px));
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   background: var(--panel-bg);
-  border-left: 1px solid var(--border);
-  box-shadow: -18px 0 44px rgba(15, 23, 42, 0.16);
-  transform: translateX(100%);
-  transition: transform 0.22s ease;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 64px -16px rgba(15, 23, 42, 0.32),
+    0 6px 20px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(24px) saturate(1.18);
+  -webkit-backdrop-filter: blur(24px) saturate(1.18);
+  overflow: hidden;
+  transform: translateX(calc(100% + 28px));
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme='dark'] .console-settings-panel {
+  border-color: rgba(148, 163, 184, 0.2);
+  box-shadow:
+    0 28px 72px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
 }
 
 .console-settings-drawer.is-open .console-settings-panel {
@@ -5973,24 +5989,77 @@ body:not(.console-sidebar-collapsed) .console-nav-group-links .console-nav-link 
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  padding: 18px 18px 16px 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 58%),
+    linear-gradient(180deg, color-mix(in srgb, var(--soft-bg) 65%, transparent), transparent);
+}
+
+.console-settings-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.console-settings-title-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(140deg, var(--primary), color-mix(in srgb, var(--primary) 62%, #6366f1));
+  color: #ffffff;
+  box-shadow:
+    0 8px 18px -4px color-mix(in srgb, var(--primary) 55%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.console-settings-title-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.console-settings-title-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 
 .console-settings-head strong {
-  font-size: 15px;
+  color: var(--text);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+.console-settings-title-copy span {
+  color: var(--muted-text);
+  font-size: 11.5px;
+  line-height: 1.3;
 }
 
 .console-settings-close {
-  display: inline-grid;
+  display: inline-grid !important;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--soft-text);
+  flex: 0 0 32px;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px;
+  min-height: 32px !important;
+  max-height: 32px;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: var(--muted-text) !important;
+  box-shadow: none !important;
   cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
 .console-settings-close svg {
@@ -5999,203 +6068,737 @@ body:not(.console-sidebar-collapsed) .console-nav-group-links .console-nav-link 
 }
 
 .console-settings-close:hover {
-  background: var(--soft-bg);
-  color: var(--text);
+  background: color-mix(in srgb, var(--soft-bg) 90%, transparent) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
 }
 
 .console-settings-body {
   overflow-y: auto;
-  padding: 4px 16px 24px;
+  overscroll-behavior: contain;
+  padding: 4px 20px 20px;
+  scrollbar-width: thin;
+}
+
+.console-settings-section {
+  padding: 16px 0;
+}
+
+.console-settings-section + .console-settings-section {
+  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.console-settings-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .console-settings-body h4 {
-  margin: 18px 0 12px;
+  margin: 0;
   color: var(--soft-text);
   font-size: 12.5px;
   font-weight: 700;
-  text-align: center;
+  letter-spacing: 0.02em;
+  text-align: left;
 }
 
+/* 主题风格模式卡片 */
 .console-settings-mode-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .console-settings-mode-card {
-  display: grid;
-  justify-items: center;
-  gap: 7px;
-  padding: 10px 6px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--panel-bg);
+  position: relative;
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 9px;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 8px 8px 10px !important;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent) !important;
+  border-radius: 13px !important;
+  background: var(--soft-bg) !important;
+  color: var(--text) !important;
+  font-family: inherit;
+  box-shadow: none !important;
   cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
 }
 
 .console-settings-mode-card:hover {
-  border-color: var(--border-strong);
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border)) !important;
+  background: var(--panel-bg) !important;
+  box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.22) !important;
 }
 
 .console-settings-mode-card.active {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent);
+  border-color: var(--primary) !important;
+  background: color-mix(in srgb, var(--primary) 7%, var(--panel-bg)) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent) !important;
 }
 
 .console-mode-preview {
+  --cmp-page: #ffffff;
+  --cmp-border: rgba(148, 163, 184, 0.3);
+  --cmp-rail-bg: #edf2f9;
+  --cmp-rail-border: rgba(148, 163, 184, 0.22);
+  --cmp-line: #cbd5e1;
+  --cmp-line-strong: #94a3b8;
+  --cmp-bar: #dbe4f0;
+  --cmp-card: #f1f5f9;
+  --cmp-card-border: #e2e8f0;
+  --cmp-hero: #e8f1fb;
+  --cmp-hero-border: #d4e4f7;
+  position: relative;
   display: grid;
-  grid-template-rows: 8px 1fr;
-  width: 46px;
-  height: 32px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  grid-template-columns: 24% minmax(0, 1fr);
+  width: 100%;
+  height: 56px;
+  border: 1px solid var(--cmp-border);
+  border-radius: 8px;
+  background: var(--cmp-page);
   overflow: hidden;
-  background: #ffffff;
 }
 
-.console-mode-preview i {
-  display: block;
+.console-mode-preview.mode-dark,
+.console-mode-preview .cmp-split-dark {
+  --cmp-page: #0f172a;
+  --cmp-border: #334155;
+  --cmp-rail-bg: #162033;
+  --cmp-rail-border: #2b3a52;
+  --cmp-line: #3b4b66;
+  --cmp-line-strong: #60769a;
+  --cmp-bar: #334155;
+  --cmp-card: #1b2740;
+  --cmp-card-border: #2c3d5c;
+  --cmp-hero: #1f3050;
+  --cmp-hero-border: #35507a;
 }
 
-.console-mode-preview i:first-child {
-  background: #e2e8f0;
-}
-
-.console-mode-preview i:last-child {
-  margin: 3px 5px;
-  border-radius: 2px;
-  background: #f1f5f9;
-}
-
-.console-mode-preview.mode-dark {
-  background: #0f172a;
-  border-color: #334155;
-}
-
-.console-mode-preview.mode-dark i:first-child {
-  background: #1e293b;
-}
-
-.console-mode-preview.mode-dark i:last-child {
-  background: #334155;
+.console-mode-preview .cmp-split {
+  display: grid;
+  grid-template-columns: 24% minmax(0, 1fr);
+  min-width: 0;
+  height: 100%;
+  background: var(--cmp-page);
+  overflow: hidden;
 }
 
 .console-mode-preview.mode-system {
-  background: linear-gradient(90deg, #ffffff 50%, #0f172a 50%);
+  grid-template-columns: 1fr 1fr;
+}
+
+.console-mode-preview .cmp-split + .cmp-split {
+  border-left: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.console-mode-preview .cmp-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 4px;
+  background: var(--cmp-rail-bg);
+  border-right: 1px solid var(--cmp-rail-border);
+}
+
+.console-mode-preview .cmp-rail i {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--cmp-line);
+}
+
+.console-mode-preview .cmp-rail i:first-child {
+  width: 72%;
+  background: var(--cmp-line-strong);
+}
+
+.console-mode-preview .cmp-rail i:nth-child(2) {
+  width: 88%;
+}
+
+.console-mode-preview .cmp-rail i:nth-child(3) {
+  width: 64%;
+}
+
+.console-mode-preview .cmp-rail i:nth-child(4) {
+  width: 78%;
+}
+
+.console-mode-preview .cmp-main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 5px 5px 5px 6px;
+  min-width: 0;
+}
+
+.console-mode-preview .cmp-bar {
+  width: 56%;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--cmp-bar);
+}
+
+.console-mode-preview .cmp-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+}
+
+.console-mode-preview .cmp-cards i {
+  display: block;
+  border: 1px solid var(--cmp-card-border);
+  border-radius: 4px;
+  background: var(--cmp-card);
+}
+
+.console-mode-preview .cmp-cards i:first-child {
+  grid-column: 1 / -1;
+  background: var(--cmp-hero);
+  border-color: var(--cmp-hero-border);
 }
 
 .console-settings-mode-label {
   color: var(--text);
   font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
 }
 
+.console-settings-mode-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:root[data-theme='dark'] .console-settings-mode-check {
+  color: var(--primary-text);
+}
+
+.console-settings-mode-check svg {
+  width: 11px;
+  height: 11px;
+}
+
+.console-settings-mode-card.active .console-settings-mode-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.console-settings-mode-card.active .console-settings-mode-label {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* 系统主题色 */
 .console-settings-accent-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
 }
 
 .console-settings-accent {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  box-shadow: none;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 8px 0 6px !important;
+  border: 1px solid transparent !important;
+  border-radius: 11px !important;
+  background: transparent !important;
+  color: var(--text) !important;
+  font-family: inherit;
+  box-shadow: none !important;
   cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.console-settings-accent:hover {
+  background: color-mix(in srgb, var(--soft-bg) 90%, transparent) !important;
+  transform: translateY(-1px);
+  box-shadow: none !important;
 }
 
 .console-settings-accent-dot {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 48%),
+    var(--accent-swatch, var(--primary));
   color: #ffffff;
+  box-shadow:
+    0 4px 10px -2px color-mix(in srgb, var(--accent-swatch, var(--primary)) 55%, transparent),
+    inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .console-settings-accent-dot svg {
   width: 13px;
   height: 13px;
   opacity: 0;
+  transform: scale(0.5);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+  transition: opacity 0.14s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.console-settings-accent.active .console-settings-accent-dot {
+  box-shadow:
+    0 0 0 2px var(--panel-bg),
+    0 0 0 4px var(--accent-swatch, var(--primary)),
+    0 6px 14px -4px color-mix(in srgb, var(--accent-swatch, var(--primary)) 60%, transparent);
 }
 
 .console-settings-accent.active .console-settings-accent-dot svg {
   opacity: 1;
+  transform: scale(1);
 }
 
-.console-settings-accent.active {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+.console-settings-accent-name {
+  color: var(--muted-text);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.1;
+  transition: color 0.16s ease;
 }
 
-@media (max-width: 760px) {
-  /* 主题色圆点必须保持小圆点，不能吃移动端全局 button{width:100%} */
-  .console-settings-accent-grid .console-settings-accent {
-    flex: 0 0 32px;
-    width: 32px !important;
-    min-width: 32px;
-    height: 32px;
-    min-height: 32px !important;
-    padding: 0 !important;
-  }
-
-  /* 主题设置抽屉的关闭按钮不能被拉成整条蓝条 */
-  .console-settings-head .console-settings-close {
-    flex: 0 0 30px;
-    width: 30px !important;
-    min-width: 30px;
-    height: 30px;
-    min-height: 30px !important;
-    max-height: 30px;
-    padding: 0 !important;
-  }
-}
-
-.console-settings-boxseg {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.console-settings-boxseg button {
-  min-height: 38px;
-  border: 0;
-  background: var(--panel-bg);
-  color: var(--soft-text);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.console-settings-boxseg button + button {
-  border-left: 1px solid var(--border);
-}
-
-.console-settings-boxseg button.active {
-  background: var(--soft-bg);
+.console-settings-accent.active .console-settings-accent-name {
   color: var(--text);
   font-weight: 700;
 }
 
-/* 抽屉设置行（对齐 artd SettingItem：左标签右控件）+ 动作按钮 */
-.console-settings-row {
+/* 盒子样式分段控件 */
+.console-settings-boxseg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  border-radius: 13px;
+  background: var(--soft-bg);
+}
+
+.console-settings-boxseg button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 34px !important;
+  height: 34px;
+  padding: 0 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: var(--soft-text) !important;
+  font-family: inherit;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.console-settings-boxseg button svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+}
+
+.console-settings-boxseg button:hover {
+  color: var(--text) !important;
+  background: color-mix(in srgb, var(--panel-bg) 55%, transparent) !important;
+  box-shadow: none !important;
+}
+
+.console-settings-boxseg button.active {
+  border-color: color-mix(in srgb, var(--primary) 34%, var(--border)) !important;
+  background: var(--panel-bg) !important;
+  color: var(--primary) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.16) !important;
+}
+
+/* 壁纸卡片 */
+.console-settings-wallpaper {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 2px;
+  gap: 11px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  border-radius: 14px;
+  background: var(--soft-bg);
+}
+
+.console-settings-wallpaper-thumb {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--primary) 16%, var(--panel-bg));
+  background-image: var(--console-photo-image, linear-gradient(135deg, color-mix(in srgb, var(--primary) 55%, transparent), transparent));
+  background-size: cover;
+  background-position: center;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 3px 8px -2px rgba(15, 23, 42, 0.25);
+}
+
+.console-settings-wallpaper-copy {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
 }
 
 .console-settings-row-label {
   color: var(--text);
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.console-settings-row-hint {
+  color: var(--muted-text);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.console-settings-action-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px;
+  min-height: 32px !important;
+  padding: 0 11px !important;
+  border: 1px solid color-mix(in srgb, var(--primary) 36%, var(--border)) !important;
+  border-radius: 9px !important;
+  background: color-mix(in srgb, var(--primary) 10%, var(--panel-bg)) !important;
+  color: var(--primary) !important;
+  font-family: inherit;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.console-settings-action-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+
+.console-settings-action-btn:hover {
+  border-color: var(--primary) !important;
+  background: var(--primary) !important;
+  color: var(--primary-text) !important;
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--primary) 55%, transparent) !important;
+}
+
+.console-settings-action-btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.console-settings-action-btn.is-busy svg {
+  animation: console-settings-spin 0.9s linear infinite;
+}
+
+@keyframes console-settings-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 总览模块自定义（嵌入主题设置抽屉，仅总览页显示） */
+.console-settings-drawer .console-settings-section-head .console-settings-text-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 24px;
+  min-height: 24px !important;
+  max-height: 24px;
+  padding: 0 8px !important;
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: var(--primary) !important;
+  font-family: inherit;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.console-settings-drawer .console-settings-section-head .console-settings-text-btn:hover {
+  border-color: color-mix(in srgb, var(--primary) 24%, transparent) !important;
+  background: color-mix(in srgb, var(--primary) 10%, transparent) !important;
+  color: var(--primary) !important;
+  box-shadow: none !important;
+}
+
+.console-settings-section-desc {
+  margin: -4px 0 10px;
+  color: var(--muted-text);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.console-module-list {
+  display: grid;
+  gap: 5px;
+}
+
+.console-module-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 10px;
+  background: var(--soft-bg);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.console-module-row:hover {
+  background: color-mix(in srgb, var(--soft-bg) 72%, var(--panel-bg));
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+}
+
+.console-module-row.is-hidden .console-module-name {
+  color: var(--muted-text);
+}
+
+.console-module-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.console-module-switch {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.console-settings-drawer .console-module-switch input[type="checkbox"] {
+  position: absolute !important;
+  inset: 0;
+  z-index: 1;
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  max-height: 18px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  cursor: pointer;
+}
+
+.console-module-switch-track {
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.38);
+  transition: background 0.18s ease, box-shadow 0.16s ease;
+}
+
+.console-module-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.console-settings-drawer .console-module-switch input:checked + .console-module-switch-track {
+  background: var(--primary);
+}
+
+.console-settings-drawer .console-module-switch input:checked + .console-module-switch-track::after {
+  transform: translateX(14px);
+}
+
+.console-settings-drawer .console-module-switch input:focus-visible + .console-module-switch-track {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
+.console-module-move {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.console-settings-drawer .console-module-move-btn {
+  display: inline-grid !important;
+  place-items: center;
+  width: 26px !important;
+  min-width: 26px !important;
+  max-width: 26px;
+  height: 26px;
+  min-height: 26px !important;
+  max-height: 26px;
+  padding: 0 !important;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent) !important;
+  border-radius: 7px !important;
+  background: var(--panel-bg) !important;
+  color: var(--soft-text) !important;
+  font-family: inherit;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.console-settings-drawer .console-module-move-btn svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+
+.console-settings-drawer .console-module-move-btn:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border)) !important;
+  background: color-mix(in srgb, var(--primary) 8%, var(--panel-bg)) !important;
+  color: var(--primary) !important;
+  box-shadow: none !important;
+}
+
+.console-settings-drawer .console-module-move-btn:disabled,
+.console-settings-drawer .console-module-move-btn:disabled:hover {
+  border-color: color-mix(in srgb, var(--border) 50%, transparent) !important;
+  background: transparent !important;
+  color: var(--muted-text) !important;
+  opacity: 0.4;
+  box-shadow: none !important;
+  cursor: default;
+}
+
+.console-settings-footnote {
+  margin: 4px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  color: var(--muted-text);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .console-settings-panel {
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: min(360px, calc(100vw - 16px));
+    border-radius: 18px;
+  }
+
+  .console-settings-body {
+    padding: 2px 16px 18px;
+  }
+
+  .console-settings-head {
+    padding: 16px 14px 14px 16px;
+  }
+
+  .console-settings-mode-grid {
+    gap: 8px;
+  }
+
+  .console-settings-mode-card {
+    padding: 7px 7px 9px !important;
+  }
+
+  .console-settings-accent-grid {
+    gap: 2px;
+  }
+
+  .console-settings-close {
+    flex: 0 0 32px;
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px;
+    min-height: 32px !important;
+    max-height: 32px;
+    padding: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-settings-panel,
+  .console-settings-mask,
+  .console-settings-mode-card,
+  .console-settings-accent,
+  .console-settings-accent-dot,
+  .console-settings-mode-check,
+  .console-settings-action-btn {
+    transition: none !important;
+  }
+
+  .console-settings-action-btn.is-busy svg {
+    animation: none;
+  }
 }
 
 /* ===== artd 风格设置行（系统设置页）：左标签右控件 + 细分隔线 ===== */
@@ -6408,29 +7011,6 @@ body:not(.console-sidebar-collapsed) .console-nav .console-nav-subgroup-links .c
   .console-settings-item-control input[type='number'] {
     width: 100%;
   }
-}
-
-.console-settings-action-btn {
-  min-width: 74px;
-  min-height: 34px;
-  padding: 0 14px;
-  border: 1px solid var(--console-control-border, var(--border));
-  border-radius: 8px;
-  background: var(--console-control-bg, var(--soft-bg));
-  color: var(--text);
-  font-size: 13px;
-  cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
-}
-
-.console-settings-action-btn:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.console-settings-action-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 /* 盒子样式变体（全局生效）
@@ -8010,9 +8590,9 @@ body.flarum-flat .panel:has(#usage-log-box) h2::before { content: '▤'; }
 /* ===== 总览页空间利用率优化 ===== */
 .dashboard-page .page {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .dashboard-page .page > * {
@@ -8020,7 +8600,7 @@ body.flarum-flat .panel:has(#usage-log-box) h2::before { content: '▤'; }
   margin-bottom: 0;
 }
 
-/* 三个快捷入口面板并排 */
+/* 快捷入口面板并排（当前为操作任务中心 + 公网访问安全两个；若后续恢复健康总览面板可按两列继续排） */
 .dashboard-page .page > .console-health-overview-panel,
 .dashboard-page .page > .operation-task-center-panel,
 .dashboard-page .page > .public-security-panel {
@@ -8083,11 +8663,20 @@ body.flarum-flat .panel:has(#usage-log-box) h2::before { content: '▤'; }
   -webkit-line-clamp: 1;
 }
 
-/* 并排快捷面板：展开详情时占满整行（三分之一宽塞不下内容网格） */
+/* 并排快捷面板：展开详情时占满整行（半宽塞不下内容网格） */
 .dashboard-page .page > .console-health-overview-panel:not(.collapsed),
 .dashboard-page .page > .operation-task-center-panel:not(.collapsed),
 .dashboard-page .page > .public-security-panel:not(.collapsed) {
   grid-column: 1 / -1;
+}
+
+/* 并排快捷面板：折叠态只保留标题行，去掉分隔线下的空条 */
+.dashboard-page .page > .console-health-overview-panel.collapsed > .section-head,
+.dashboard-page .page > .operation-task-center-panel.collapsed > .section-head,
+.dashboard-page .page > .public-security-panel.collapsed > .section-head {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 /* 并排快捷面板：按钮紧凑化防止换行撑高 */
@@ -8101,30 +8690,66 @@ body.flarum-flat .panel:has(#usage-log-box) h2::before { content: '▤'; }
 .dashboard-page .page > .console-health-overview-panel .actions,
 .dashboard-page .page > .operation-task-center-panel .actions,
 .dashboard-page .page > .public-security-panel .actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 6px;
+  margin: 0;
 }
 
+/* 两个面板里的 a.link-btn / button.mini-btn 统一尺寸与底色：
+   console-modern 的 button:not(…×12) 会给 button 强加 min-height:36px，
+   导致同一面板里按钮一高一矮、连卡片高度也差 6px。 */
 .dashboard-page .page > .console-health-overview-panel .link-btn,
 .dashboard-page .page > .console-health-overview-panel .mini-btn,
 .dashboard-page .page > .operation-task-center-panel .link-btn,
 .dashboard-page .page > .operation-task-center-panel .mini-btn,
 .dashboard-page .page > .public-security-panel .link-btn,
 .dashboard-page .page > .public-security-panel .mini-btn {
-  min-height: 30px;
-  padding: 4px 10px;
-  font-size: 12px;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  background: var(--panel-bg) !important;
+  color: var(--text) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
   white-space: nowrap;
+  box-shadow: none !important;
 }
 
-@media (max-width: 1100px) {
-  .dashboard-page .page {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.dashboard-page .page > .console-health-overview-panel .link-btn:hover,
+.dashboard-page .page > .console-health-overview-panel .mini-btn:hover,
+.dashboard-page .page > .operation-task-center-panel .link-btn:hover,
+.dashboard-page .page > .operation-task-center-panel .mini-btn:hover,
+.dashboard-page .page > .public-security-panel .link-btn:hover,
+.dashboard-page .page > .public-security-panel .mini-btn:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border)) !important;
+  background: color-mix(in srgb, var(--primary) 8%, var(--panel-bg)) !important;
+  color: var(--primary) !important;
 }
 
 @media (max-width: 900px) {
   .dashboard-page .page {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard-page .page > .console-health-overview-panel .link-btn,
+  .dashboard-page .page > .console-health-overview-panel .mini-btn,
+  .dashboard-page .page > .operation-task-center-panel .link-btn,
+  .dashboard-page .page > .operation-task-center-panel .mini-btn,
+  .dashboard-page .page > .public-security-panel .link-btn,
+  .dashboard-page .page > .public-security-panel .mini-btn {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 12px !important;
   }
 }
 
