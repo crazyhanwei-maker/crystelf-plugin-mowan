@@ -695,3 +695,73 @@ button.danger:hover {
 .dependency-compact .dependency-item-actions .dependency-item-help {
   display: none;
 }
+
+/* ===== 深色主题对比度修复（一键修复面板 / 结果 / 建议 / 摘要数值 / 首页依赖横幅） ===== */
+.dependency-bulk-fix-panel {
+  border-color: color-mix(in srgb, var(--primary) 26%, var(--border));
+  background: color-mix(in srgb, var(--primary) 8%, var(--panel-bg));
+}
+
+.dependency-bulk-fix-result.tone-success {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+}
+
+.dependency-bulk-fix-result.tone-error {
+  border-color: var(--error-border);
+  background: var(--error-bg);
+}
+
+.dependency-bulk-fix-failure-item em {
+  color: var(--risk-text, #b91c1c);
+}
+
+.dependency-task-advice {
+  border-color: rgba(250, 204, 21, 0.36);
+  background: color-mix(in srgb, #f59e0b 12%, var(--panel-bg));
+}
+
+.dependency-stat-value.tone-success { color: #15803d; }
+.dependency-stat-value.tone-error { color: #dc2626; }
+
+:root[data-theme='dark'] .dependency-stat-value.tone-success { color: #4ade80; }
+:root[data-theme='dark'] .dependency-stat-value.tone-error { color: #fca5a5; }
+
+:root[data-theme='dark'] .dependency-status-banner {
+  border-color: var(--border);
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.86) 0%, rgba(15, 23, 42, 0.72) 100%);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+}
+
+:root[data-theme='dark'] .dependency-status-banner.tone-error {
+  border-color: var(--error-border);
+  background: linear-gradient(135deg, rgba(69, 10, 10, 0.76) 0%, rgba(69, 10, 10, 0.54) 100%);
+}
+
+:root[data-theme='dark'] .dependency-status-banner.tone-neutral {
+  border-color: rgba(250, 204, 21, 0.34);
+  background: linear-gradient(135deg, rgba(66, 32, 6, 0.78) 0%, rgba(66, 32, 6, 0.56) 100%);
+}
+
+:root[data-theme='dark'] .dependency-status-banner.tone-success {
+  border-color: var(--success-border);
+  background: linear-gradient(135deg, rgba(5, 46, 22, 0.78) 0%, rgba(5, 46, 22, 0.56) 100%);
+}
+
+/* ===== 依赖列表：桌面宽屏两列，缩短长页面 ===== */
+.dependency-stack .list.dependency-card-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-content: start;
+}
+
+.dependency-compact-versions {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 900px) {
+  .dependency-top-grid .panel,
+  .dependency-stack .panel {
+    margin-bottom: 16px;
+  }
+}

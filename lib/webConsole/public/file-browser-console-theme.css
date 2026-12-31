@@ -1,0 +1,1715 @@
+/* 文件管理器控制台风格统一主题。
+   加载顺序：file-browser.css → file-browser-polish.css → 本文件。
+   只做视觉层覆盖，不改任何 DOM id / 交互逻辑；浅色/深色与主题强调色全部走控制台变量。 */
+
+body.file-manager-page {
+  --fm-bg: transparent;
+  --fm-panel: rgba(255, 255, 255, 0.72);
+  --fm-border: var(--console-glass-border, rgba(148, 163, 184, 0.24));
+  --fm-border-soft: rgba(148, 163, 184, 0.16);
+  --fm-text: var(--text, #1f2937);
+  --fm-subtext: var(--soft-text, #475569);
+  --fm-muted: var(--muted-text, #64748b);
+  --fm-blue: var(--console-accent-blue, var(--primary-hover, #2563eb));
+  --fm-blue-hover: var(--console-accent-cyan, var(--primary-hover, #0284c7));
+  --fm-row-hover: color-mix(in srgb, var(--console-accent-blue, #2563eb) 7%, transparent);
+  --fm-disabled: rgba(148, 163, 184, 0.12);
+  --fm-disabled-text: rgba(100, 116, 139, 0.55);
+  --fm-disabled-border: rgba(148, 163, 184, 0.18);
+  --fm-folder: #fcd34d;
+  --fm-folder-edge: #f59e0b;
+  --fm-glass: rgba(255, 255, 255, 0.58);
+  --fm-glass-strong: rgba(255, 255, 255, 0.78);
+  --fm-glass-border: rgba(148, 163, 184, 0.26);
+  --fm-inset: rgba(255, 255, 255, 0.5);
+  --fm-table-head: rgba(248, 250, 252, 0.82);
+  --fm-check-text: #ffffff;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    linear-gradient(var(--console-grid-line, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, var(--console-grid-line, transparent) 1px, transparent 1px),
+    var(--console-page-wash),
+    var(--bg) !important;
+  background-size: 32px 32px, 32px 32px, auto, auto !important;
+  color: var(--fm-text);
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+:root[data-theme='dark'] body.file-manager-page {
+  --fm-panel: rgba(10, 18, 32, 0.72);
+  --fm-border: rgba(148, 163, 184, 0.18);
+  --fm-border-soft: rgba(148, 163, 184, 0.12);
+  --fm-subtext: var(--soft-text, #b7c6d8);
+  --fm-muted: var(--muted-text, #8fa3bb);
+  --fm-blue: var(--primary, #22d3ee);
+  --fm-blue-hover: var(--primary-hover, #38bdf8);
+  --fm-row-hover: rgba(34, 211, 238, 0.07);
+  --fm-disabled: rgba(15, 23, 42, 0.7);
+  --fm-disabled-text: rgba(148, 163, 184, 0.45);
+  --fm-disabled-border: rgba(148, 163, 184, 0.12);
+  --fm-glass: rgba(15, 23, 42, 0.55);
+  --fm-glass-strong: rgba(15, 23, 42, 0.72);
+  --fm-glass-border: rgba(148, 163, 184, 0.18);
+  --fm-inset: rgba(2, 6, 23, 0.45);
+  --fm-table-head: rgba(15, 23, 42, 0.82);
+  --fm-check-text: #031720;
+}
+
+/* 恢复控制台壁纸与遮罩（旧样式把 body 伪元素 display:none 了） */
+body.file-manager-page::before,
+body.file-manager-page::after {
+  display: block !important;
+}
+
+body.file-manager-page .file-manager-app {
+  background: transparent !important;
+}
+
+/* ── 顶栏 ───────────────────────────────────────── */
+body.file-manager-page .file-manager-topline {
+  margin: 14px 20px 0;
+  padding: 0 16px;
+  min-height: 56px;
+  border: 1px solid var(--fm-glass-border);
+  border-radius: 18px;
+  background: var(--console-topbar-bg, var(--fm-glass));
+  backdrop-filter: blur(20px) saturate(1.15);
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08);
+}
+
+body.file-manager-page .file-manager-brand {
+  gap: 12px;
+  color: var(--fm-subtext);
+  font-size: 14px;
+}
+
+body.file-manager-page .file-manager-brand-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fm-text);
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+body.file-manager-page .file-manager-brand-mark {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+body.file-manager-page .file-manager-brand-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border: 1px solid var(--console-active-border, transparent);
+  border-radius: 999px;
+  background: var(--console-active-bg, rgba(37, 99, 235, 0.12));
+  color: var(--console-active-text, var(--fm-blue));
+  font-size: 12px;
+  font-weight: 700;
+}
+
+body.file-manager-page .file-browser-banner {
+  padding: 6px 12px;
+  border: 1px solid var(--fm-glass-border);
+  border-radius: 12px;
+  background: var(--fm-glass);
+  color: var(--fm-subtext);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+body.file-manager-page #file-browser-auth-banner {
+  max-width: 46vw;
+  border-radius: 999px;
+}
+
+body.file-manager-page .file-browser-banner.tone-success {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: #15803d;
+}
+
+body.file-manager-page .file-browser-banner.tone-error {
+  border-color: var(--error-border);
+  background: var(--error-bg);
+  color: #b91c1c;
+}
+
+body.file-manager-page .file-browser-banner.tone-warning {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+:root[data-theme='dark'] body.file-manager-page .file-browser-banner.tone-success {
+  color: #86efac;
+}
+
+:root[data-theme='dark'] body.file-manager-page .file-browser-banner.tone-error {
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] body.file-manager-page .file-browser-banner.tone-warning {
+  border-color: rgba(251, 191, 36, 0.34);
+  background: rgba(120, 53, 15, 0.28);
+  color: #fde68a;
+}
+
+/* ── 按钮 / 输入框基础层 ─────────────────────────── */
+body.file-manager-page .file-manager-icon-btn,
+body.file-manager-page .mini-btn,
+body.file-manager-page .file-manager-secondary-btn,
+body.file-manager-page .file-manager-primary-btn,
+body.file-manager-page .file-manager-search-btn,
+body.file-manager-page .file-manager-pager-btn,
+body.file-manager-page .file-browser-view-btn,
+body.file-manager-page .file-browser-inline-secondary-btn,
+body.file-manager-page #file-browser-inline-save-btn,
+body.file-manager-page #file-browser-inline-reload-btn,
+body.file-manager-page #file-browser-replace-one-btn,
+body.file-manager-page #file-browser-replace-all-btn {
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--fm-glass-border) !important;
+  border-radius: 10px;
+  background: var(--fm-glass) !important;
+  color: var(--fm-subtext) !important;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 32px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+body.file-manager-page .file-manager-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  min-width: 34px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--fm-subtext) !important;
+  font-size: 15px;
+}
+
+body.file-manager-page .file-manager-icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+body.file-manager-page .file-manager-icon-btn:hover:not(:disabled),
+body.file-manager-page .mini-btn:hover:not(:disabled),
+body.file-manager-page .file-manager-secondary-btn:hover:not(:disabled),
+body.file-manager-page .file-manager-pager-btn:hover:not(:disabled),
+body.file-manager-page .file-manager-search-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--fm-blue) 36%, var(--fm-glass-border)) !important;
+  background: var(--fm-glass-strong) !important;
+  color: var(--fm-blue) !important;
+}
+
+body.file-manager-page .file-manager-icon-btn.is-active {
+  border-color: color-mix(in srgb, var(--fm-blue) 36%, transparent) !important;
+  background: var(--console-active-bg, rgba(37, 99, 235, 0.12)) !important;
+  color: var(--fm-blue) !important;
+}
+
+body.file-manager-page .file-manager-primary-btn,
+body.file-manager-page #file-browser-inline-save-btn,
+body.file-manager-page #file-browser-replace-one-btn {
+  border-color: transparent !important;
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.94), rgba(14, 165, 233, 0.94)) !important;
+  color: var(--primary-text, #ffffff) !important;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.22);
+}
+
+body.file-manager-page .file-manager-primary-btn:hover:not(:disabled),
+body.file-manager-page #file-browser-inline-save-btn:hover:not(:disabled),
+body.file-manager-page #file-browser-replace-one-btn:hover:not(:disabled) {
+  border-color: transparent !important;
+  background: linear-gradient(180deg, rgba(103, 232, 249, 0.98), rgba(56, 189, 248, 0.98)) !important;
+  color: var(--primary-text, #ffffff) !important;
+  box-shadow: 0 12px 26px rgba(14, 165, 233, 0.28);
+}
+
+body.file-manager-page .file-manager-search-btn {
+  border-color: color-mix(in srgb, var(--fm-blue) 32%, transparent) !important;
+  background: color-mix(in srgb, var(--fm-blue) 11%, transparent) !important;
+  color: var(--fm-blue) !important;
+}
+
+body.file-manager-page input:not([type="checkbox"]):not([type="radio"]),
+body.file-manager-page select,
+body.file-manager-page textarea {
+  border: 1px solid var(--fm-glass-border) !important;
+  border-radius: 10px;
+  background: var(--fm-glass) !important;
+  color: var(--fm-text) !important;
+  font-size: 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+body.file-manager-page input:not([type="checkbox"]):not([type="radio"]),
+body.file-manager-page select {
+  height: 34px;
+}
+
+body.file-manager-page input::placeholder,
+body.file-manager-page textarea::placeholder {
+  color: var(--fm-muted) !important;
+}
+
+body.file-manager-page input:focus,
+body.file-manager-page select:focus,
+body.file-manager-page textarea:focus {
+  border-color: var(--fm-blue) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fm-blue) 20%, transparent) !important;
+  outline: none;
+}
+
+/* ── 路径栏 ─────────────────────────────────────── */
+body.file-manager-page .file-manager-pathbar {
+  margin: 12px 20px 0;
+  padding: 10px 14px;
+  min-height: 60px;
+  border: 1px solid var(--fm-glass-border);
+  border-radius: 18px;
+  background-image: var(--console-panel-sheen), var(--console-panel-accent);
+  background-color: var(--console-panel-surface);
+  background-repeat: no-repeat;
+  backdrop-filter: blur(16px) saturate(1.1);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+}
+
+body.file-manager-page .file-manager-nav-buttons {
+  gap: 6px;
+}
+
+body.file-manager-page .file-manager-breadcrumbs {
+  height: 38px;
+  padding: 0 8px;
+  border: 1px solid var(--fm-glass-border);
+  border-radius: 12px;
+  background: var(--fm-glass);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+body.file-manager-page .file-browser-crumb {
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--fm-subtext);
+  font-size: 13px;
+}
+
+body.file-manager-page .file-browser-crumb:hover,
+body.file-manager-page .file-browser-crumb.is-active {
+  color: var(--fm-blue);
+}
+
+body.file-manager-page .file-browser-crumb + .file-browser-crumb::before {
+  content: "›";
+  margin-right: 4px;
+  color: var(--fm-muted);
+  font-size: 15px;
+  opacity: 0.72;
+}
+
+body.file-manager-page .file-browser-home-icon {
+  width: 14px;
+  height: 14px;
+}
+
+body.file-manager-page .file-manager-search-row {
+  gap: 6px;
+}
+
+body.file-manager-page .file-manager-search-row .mini-btn {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+}
+
+/* ── 操作工具栏 ─────────────────────────────────── */
+body.file-manager-page .file-manager-toolbar {
+  margin: 10px 20px 0;
+  padding: 10px 14px;
+  min-height: 56px;
+  border: 1px solid var(--fm-glass-border);
+  border-radius: 18px;
+  background-image: var(--console-panel-sheen), var(--console-panel-accent);
+  background-color: var(--console-panel-surface);
+  background-repeat: no-repeat;
+  backdrop-filter: blur(16px) saturate(1.1);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+  gap: 8px;
+}
+
+body.file-manager-page .file-manager-toolbar > button,
+body.file-manager-page .file-manager-toolbar > .file-manager-flag,
+body.file-manager-page .file-manager-toolbar > .file-manager-search-inline {
+  margin-right: 0;
+}
+
+body.file-manager-page .file-manager-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--fm-glass-border);
+  border-radius: 10px;
+  background: var(--fm-glass);
+  color: var(--fm-subtext);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+body.file-manager-page .file-manager-flag input {
+  accent-color: var(--fm-blue);
+}
+
+body.file-manager-page .file-manager-search-inline {
+  width: min(300px, 24vw);
+  gap: 6px;
+}
+
+body.file-manager-page .file-manager-search-inline input {
+  height: 34px;
+}
+
+body.file-manager-page .file-manager-search-inline .mini-btn {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 11px;
+  border-left: 1px solid var(--fm-glass-border) !important;
+  border-radius: 10px;
+  background: var(--fm-glass) !important;
+  color: var(--fm-subtext) !important;
+}
+
+body.file-manager-page .file-manager-search-inline .mini-btn:hover {
+  background: var(--fm-glass-strong) !important;
+  color: var(--fm-blue) !important;
+}
+
+/* ── 内容区 / 表格面板 ───────────────────────────── */
+body.file-manager-page .file-manager-content {
+  padding: 12px 20px 18px;
+  gap: 12px;
+}
+
+body.file-manager-page .file-manager-table-panel,
+body.file-manager-page .file-browser-project-search-panel {
+  border: 1px solid var(--fm-glass-border) !important;
+  border-radius: 20px !important;
+  background-image: var(--console-panel-sheen), var(--console-panel-accent) !important;
+  background-color: var(--console-panel-surface) !important;
+  background-repeat: no-repeat !important;
+  backdrop-filter: blur(18px) saturate(1.12);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+body.file-manager-page .file-manager-table-headline {
+  min-height: 64px;
+  padding: 16px 20px 14px;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  align-items: center;
+  gap: 16px;
+}
+
+body.file-manager-page .file-manager-table-headline h2 {
+  color: var(--fm-text) !important;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+body.file-manager-page .file-manager-table-headline .setting-status,
+body.file-manager-page #file-browser-directory-status {
+  margin-top: 4px;
+  color: var(--fm-muted) !important;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+body.file-manager-page .file-manager-table-actions {
+  gap: 6px;
+}
+
+body.file-manager-page .file-manager-table-actions > button {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  line-height: 30px;
+}
+
+/* 状态提示条：改为面板内正常流式提示，不再悬浮盖住标题操作按钮 */
+body.file-manager-page #file-browser-editor-status {
+  position: static;
+  align-self: flex-end;
+  top: auto;
+  right: auto;
+  z-index: auto;
+  max-width: min(520px, calc(100% - 40px));
+  margin: 0 20px 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--fm-glass-border);
+  border-radius: 12px;
+  background: var(--fm-glass-strong);
+  color: var(--fm-text);
+  font-size: 12.5px;
+  line-height: 1.45;
+  box-shadow: none !important;
+  pointer-events: auto;
+}
+
+body.file-manager-page #file-browser-editor-status.tone-success {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: #15803d;
+}
+
+body.file-manager-page #file-browser-editor-status.tone-error {
+  border-color: var(--error-border);
+  background: var(--error-bg);
+  color: #b91c1c;
+}
+
+body.file-manager-page #file-browser-editor-status.tone-warning {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+:root[data-theme='dark'] body.file-manager-page #file-browser-editor-status.tone-success {
+  color: #86efac;
+}
+
+:root[data-theme='dark'] body.file-manager-page #file-browser-editor-status.tone-error {
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] body.file-manager-page #file-browser-editor-status.tone-warning {
+  border-color: rgba(251, 191, 36, 0.34);
+  background: rgba(120, 53, 15, 0.28);
+  color: #fde68a;
+}
+
+body.file-manager-page .file-browser-batch-bar {
+  flex: none;
+  margin: 0 20px 10px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--fm-blue) 30%, var(--fm-border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--fm-blue) 8%, var(--fm-glass));
+  color: var(--fm-subtext);
+  gap: 8px;
+}
+
+body.file-manager-page .file-browser-batch-count {
+  color: var(--fm-subtext);
+  font-size: 12.5px;
+}
+
+body.file-manager-page .file-browser-batch-count strong {
+  color: var(--fm-blue);
+}
+
+body.file-manager-page .file-manager-table {
+  margin: 0 16px;
+  border: 1px solid var(--fm-border-soft) !important;
+  border-radius: 14px !important;
+  background: var(--fm-inset) !important;
+}
+
+body.file-manager-page .file-browser-file-table-head {
+  height: 42px;
+  border-bottom: 1px solid var(--fm-border-soft) !important;
+  background: var(--fm-table-head) !important;
+  backdrop-filter: blur(12px);
+  color: var(--fm-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+body.file-manager-page .file-browser-file-row {
+  min-height: 46px;
+  border-bottom: 1px solid var(--fm-border-soft);
+  background: transparent;
+  color: var(--fm-text);
+}
+
+body.file-manager-page .file-browser-file-row:hover {
+  background: var(--fm-row-hover);
+}
+
+body.file-manager-page .file-browser-file-row.is-active {
+  background: color-mix(in srgb, var(--fm-blue) 9%, transparent);
+}
+
+body.file-manager-page .file-browser-file-row.is-selected {
+  background: color-mix(in srgb, var(--fm-blue) 10%, transparent);
+}
+
+body.file-manager-page .file-browser-file-row.is-selected.is-active {
+  background: color-mix(in srgb, var(--fm-blue) 14%, transparent);
+}
+
+body.file-manager-page .file-browser-file-cell {
+  color: var(--fm-subtext);
+  font-size: 13px;
+  line-height: 46px;
+}
+
+body.file-manager-page .file-browser-file-name-cell {
+  color: var(--fm-text);
+  gap: 9px;
+}
+
+body.file-manager-page .file-browser-file-name-wrap strong {
+  color: var(--fm-text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+body.file-manager-page .file-browser-link-cell {
+  color: var(--fm-blue);
+}
+
+body.file-manager-page .file-browser-file-icon.is-directory {
+  border-color: var(--fm-folder-edge);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fde68a, var(--fm-folder));
+}
+
+body.file-manager-page .file-browser-file-icon.is-directory::before {
+  border-color: var(--fm-folder-edge);
+  background: #fcd34d;
+}
+
+body.file-manager-page .file-browser-row-check {
+  border: 1.5px solid var(--fm-border);
+  border-radius: 6px;
+  background: var(--fm-glass);
+  color: transparent;
+}
+
+body.file-manager-page .file-browser-row-check:hover {
+  border-color: var(--fm-blue);
+}
+
+body.file-manager-page .file-browser-row-check.is-checked {
+  border-color: var(--fm-blue);
+  background: var(--fm-blue);
+  color: var(--fm-check-text);
+}
+
+body.file-manager-page .file-browser-row-actions {
+  gap: 2px;
+  line-height: 1.2;
+}
+
+body.file-manager-page .file-browser-row-actions span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: var(--fm-blue);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+body.file-manager-page .file-browser-row-actions span:hover {
+  background: color-mix(in srgb, var(--fm-blue) 12%, transparent);
+  color: var(--fm-blue);
+}
+
+body.file-manager-page .file-browser-row-actions span[aria-disabled="true"] {
+  color: var(--fm-muted);
+  opacity: 0.55;
+}
+
+body.file-manager-page .file-browser-empty {
+  padding: 64px 20px;
+  color: var(--fm-muted);
+  font-size: 13px;
+}
+
+/* ── 页脚 / 分页 ────────────────────────────────── */
+body.file-manager-page .file-manager-footer {
+  min-height: 52px;
+  margin-top: 0;
+  padding: 10px 20px 12px;
+  border: 0 !important;
+  border-radius: 0 0 20px 20px;
+  background: transparent !important;
+  color: var(--fm-subtext);
+  font-size: 12.5px;
+}
+
+body.file-manager-page .file-manager-footer-left {
+  color: var(--fm-muted);
+}
+
+body.file-manager-page .file-manager-footer-right {
+  gap: 12px;
+}
+
+body.file-manager-page .file-manager-footer-stats {
+  color: var(--fm-subtext);
+  line-height: 1.4;
+}
+
+body.file-manager-page .file-manager-footer-controls {
+  gap: 6px;
+}
+
+body.file-manager-page .file-manager-footer-right select {
+  height: 32px;
+  min-width: 122px;
+  padding: 0 26px 0 10px;
+  border-radius: 10px;
+  color: var(--fm-text) !important;
+  font-size: 12.5px;
+}
+
+body.file-manager-page .file-manager-current-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--console-active-border, transparent);
+  border-radius: 9px;
+  background: var(--console-active-bg, rgba(37, 99, 235, 0.12));
+  color: var(--console-active-text, var(--fm-blue));
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+body.file-manager-page .file-manager-pager-btn {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 9px;
+  font-size: 16px;
+  line-height: 28px;
+}
+
+/* ── 全文搜索面板 ───────────────────────────────── */
+body.file-manager-page .file-browser-project-search-panel {
+  padding: 16px 18px;
+}
+
+body.file-manager-page .file-browser-project-search-head {
+  margin-bottom: 12px;
+}
+
+body.file-manager-page .file-browser-project-search-head h3 {
+  color: var(--fm-text);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+body.file-manager-page .file-browser-project-search-results {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-height: 0;
+  overflow: auto;
+}
+
+body.file-manager-page .file-browser-project-search-result {
+  border: 1px solid var(--fm-border-soft);
+  border-radius: 12px;
+  background: var(--fm-glass);
+  color: var(--fm-text);
+  padding: 12px;
+}
+
+body.file-manager-page .file-browser-project-search-result:hover {
+  border-color: color-mix(in srgb, var(--fm-blue) 35%, var(--fm-border));
+  background: var(--fm-glass-strong);
+}
+
+body.file-manager-page .file-browser-project-search-preview {
+  border-radius: 10px;
+  background: var(--fm-inset);
+  color: var(--fm-subtext);
+}
+
+/* ── 右键菜单 / 弹窗 ─────────────────────────────── */
+body.file-manager-page .file-browser-context-menu {
+  min-width: 200px;
+  padding: 8px;
+  border: 1px solid var(--fm-glass-border);
+  border-radius: 14px;
+  background-image: var(--console-panel-sheen), var(--console-panel-accent);
+  background-color: var(--console-panel-surface);
+  background-repeat: no-repeat;
+  backdrop-filter: blur(18px) saturate(1.12);
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.18);
+}
+
+body.file-manager-page .file-browser-context-menu-item {
+  padding: 9px 10px;
+  border-radius: 10px;
+  color: var(--fm-text);
+  font-size: 13px;
+}
+
+body.file-manager-page .file-browser-context-menu-item:hover {
+  background: color-mix(in srgb, var(--fm-blue) 10%, transparent);
+  color: var(--fm-blue);
+}
+
+body.file-manager-page .file-browser-context-menu-meta {
+  color: var(--fm-muted);
+  font-size: 11px;
+}
+
+body.file-manager-page .file-browser-context-menu-separator {
+  background: var(--fm-border-soft);
+}
+
+body.file-manager-page .modal-mask {
+  align-items: center;
+  padding: 24px;
+  background: rgba(2, 6, 23, 0.46);
+  backdrop-filter: blur(8px);
+}
+
+body.file-manager-page .modal-card {
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(78vh, 680px);
+  border: 1px solid var(--fm-glass-border);
+  border-radius: 20px;
+  background-image: var(--console-panel-sheen), var(--console-panel-accent);
+  background-color: var(--console-panel-surface);
+  background-repeat: no-repeat;
+  backdrop-filter: blur(20px) saturate(1.15);
+  color: var(--fm-text);
+  box-shadow: 0 28px 80px rgba(2, 6, 23, 0.28);
+  overflow: hidden;
+}
+
+body.file-manager-page .file-manager-modal-head {
+  min-height: 52px;
+  padding: 0 14px 0 20px;
+  border-bottom: 1px solid var(--fm-border-soft);
+  background: transparent;
+}
+
+body.file-manager-page .file-manager-modal-head h3 {
+  color: var(--fm-text);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+body.file-manager-page .file-manager-modal-head .file-manager-icon-btn,
+body.file-manager-page .file-manager-modal-head .file-manager-window-btn {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  border: 0 !important;
+  border-radius: 9px;
+  background: transparent !important;
+  color: var(--fm-muted) !important;
+  font-size: 18px;
+  line-height: 1;
+}
+
+body.file-manager-page .file-manager-modal-head .file-manager-icon-btn:hover,
+body.file-manager-page .file-manager-modal-head .file-manager-window-btn:hover {
+  background: var(--fm-glass) !important;
+  color: var(--fm-text) !important;
+}
+
+body.file-manager-page .modal-content {
+  max-height: min(52vh, 420px);
+  padding: 18px 20px;
+  color: var(--fm-subtext);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+body.file-manager-page .file-browser-modal-form label {
+  color: var(--fm-text);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+body.file-manager-page .file-browser-modal-help {
+  color: var(--fm-muted);
+  font-size: 12px;
+}
+
+body.file-manager-page .modal-card .actions {
+  gap: 8px;
+  padding: 12px 20px 18px;
+  border-top: 1px solid var(--fm-border-soft);
+}
+
+body.file-manager-page .modal-card .actions > button,
+body.file-manager-page .file-properties-foot > button {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--fm-glass-border) !important;
+  border-radius: 10px;
+  background: var(--fm-glass) !important;
+  color: var(--fm-subtext) !important;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 32px;
+  box-shadow: none;
+}
+
+body.file-manager-page .modal-card .actions > button:last-child,
+body.file-manager-page #file-properties-save-btn {
+  border-color: transparent !important;
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.94), rgba(14, 165, 233, 0.94)) !important;
+  color: var(--primary-text, #ffffff) !important;
+  font-weight: 700;
+}
+
+body.file-manager-page .modal-card .actions > button:hover,
+body.file-manager-page .file-properties-foot > button:hover {
+  filter: brightness(1.03);
+}
+
+body.file-manager-page .file-properties-body {
+  gap: 16px;
+  padding: 18px 20px;
+}
+
+body.file-manager-page .file-properties-grid {
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 10px 14px;
+  font-size: 13px;
+}
+
+body.file-manager-page .file-properties-grid dt {
+  color: var(--fm-muted);
+}
+
+body.file-manager-page .file-properties-grid dd {
+  color: var(--fm-text);
+}
+
+body.file-manager-page .file-properties-mode-label {
+  color: var(--fm-text);
+  font-size: 12.5px;
+}
+
+body.file-manager-page .file-properties-mode-hint {
+  color: var(--fm-muted);
+  font-size: 11.5px;
+}
+
+body.file-manager-page .file-properties-foot {
+  padding: 12px 20px 18px;
+  border-top: 1px solid var(--fm-border-soft);
+}
+
+body.file-manager-page .file-browser-drop-overlay {
+  background: rgba(2, 6, 23, 0.38);
+  backdrop-filter: blur(6px);
+}
+
+body.file-manager-page .file-browser-drop-overlay-card {
+  padding: 20px 30px;
+  border: 1px solid var(--fm-glass-border);
+  border-radius: 18px;
+  background-image: var(--console-panel-sheen), var(--console-panel-accent);
+  background-color: var(--console-panel-surface);
+  backdrop-filter: blur(18px) saturate(1.12);
+  box-shadow: 0 24px 64px rgba(2, 6, 23, 0.24);
+}
+
+body.file-manager-page .file-browser-drop-overlay-card strong {
+  color: var(--fm-blue);
+  font-size: 15px;
+}
+
+body.file-manager-page .file-browser-drop-overlay-card span {
+  color: var(--fm-subtext);
+  font-size: 12px;
+}
+
+/* ── 编辑器弹窗：外框与顶栏统一为控制台暗色玻璃 ───── */
+body.file-manager-page .file-manager-editor-shell {
+  background: rgba(2, 6, 23, 0.5);
+  backdrop-filter: blur(8px);
+}
+
+body.file-manager-page .file-manager-editor-window {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 20px;
+  background: #0f172a;
+  box-shadow: 0 30px 90px rgba(2, 6, 23, 0.5);
+}
+
+body.file-manager-page .file-manager-editor-shell .file-manager-editor-head {
+  min-height: 46px;
+  padding: 0 10px 0 18px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.88));
+}
+
+body.file-manager-page .file-manager-editor-head h3 {
+  color: #e2e8f0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+body.file-manager-page .file-manager-window-btn {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: #94a3b8;
+  font-size: 18px;
+}
+
+body.file-manager-page .file-manager-window-btn:hover {
+  background: rgba(148, 163, 184, 0.14);
+  color: #e2e8f0;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-editor-action-bar {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(15, 23, 42, 0.78);
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-editor-action-buttons {
+  gap: 4px;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-editor-action-buttons > button,
+body.file-manager-page .file-manager-editor-shell .file-browser-inline-secondary-btn {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid transparent !important;
+  border-radius: 9px;
+  background: transparent !important;
+  color: #cbd5e1 !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 30px;
+  box-shadow: none;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-editor-action-buttons > button:first-child {
+  padding-left: 11px;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-editor-action-buttons > button:hover:not(:disabled),
+body.file-manager-page .file-manager-editor-shell .file-browser-inline-secondary-btn:hover:not(:disabled) {
+  background: rgba(148, 163, 184, 0.14) !important;
+  color: #e2e8f0 !important;
+}
+
+body.file-manager-page .file-manager-editor-shell #file-browser-inline-save-btn {
+  border-color: transparent !important;
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.94), rgba(14, 165, 233, 0.94)) !important;
+  color: #06131f !important;
+  font-weight: 700;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-tab-strip {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  background: #0b1220 !important;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-tab-list {
+  height: 36px;
+  padding: 5px 8px 0;
+  gap: 4px;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-tab {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 1 auto;
+  width: fit-content;
+  min-width: 0;
+  max-width: min(240px, 30vw);
+  height: 31px;
+  padding: 0 4px 0 10px;
+  border: 0;
+  border-radius: 9px 9px 0 0;
+  background: transparent;
+  color: #94a3b8;
+  overflow: hidden;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-tab.is-active {
+  background: rgba(30, 41, 59, 0.92);
+  color: #a5f3fc;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-tab-main {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  gap: 0;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-tab-open {
+  display: flex;
+  align-items: center;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  height: 31px;
+  padding: 0 2px;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-tab-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.62;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-tab-close:hover {
+  background: rgba(148, 163, 184, 0.18) !important;
+  color: #e2e8f0 !important;
+  opacity: 1;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-find-panel {
+  padding: 10px 14px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(15, 23, 42, 0.92) !important;
+}
+
+body.file-manager-page .file-manager-editor-shell input {
+  height: 32px;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.72) !important;
+  color: #e2e8f0 !important;
+  font-size: 12.5px;
+}
+
+body.file-manager-page .file-manager-editor-shell input::placeholder {
+  color: #64748b !important;
+}
+
+body.file-manager-page .file-manager-editor-main {
+  background: #0b1220;
+}
+
+body.file-manager-page .file-manager-editor-side {
+  border-right: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(15, 23, 42, 0.72);
+}
+
+body.file-manager-page .file-manager-editor-side-actions {
+  height: 34px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+body.file-manager-page .file-manager-editor-side-actions > button {
+  height: 34px;
+  border-right: 1px solid rgba(148, 163, 184, 0.1);
+  background: transparent;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+body.file-manager-page .file-manager-editor-side-actions > button:hover:not(:disabled) {
+  background: rgba(34, 211, 238, 0.1);
+  color: #67e8f9;
+}
+
+body.file-manager-page .file-manager-editor-file-list {
+  gap: 2px;
+  padding: 8px;
+}
+
+body.file-manager-page .file-manager-editor-file-item {
+  min-height: 30px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  color: #cbd5e1;
+  font-size: 12.5px;
+}
+
+body.file-manager-page .file-manager-editor-file-item:hover,
+body.file-manager-page .file-manager-editor-file-item.is-active {
+  background: rgba(34, 211, 238, 0.12);
+  color: #a5f3fc;
+}
+
+body.file-manager-page .file-manager-editor-file-icon {
+  border-color: #64748b;
+  background: #1e293b;
+}
+
+body.file-manager-page .file-manager-editor-file-icon::before {
+  border-top-color: #475569;
+}
+
+body.file-manager-page .file-manager-editor-body {
+  background: #0b1220;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-view-toolbar {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(15, 23, 42, 0.55) !important;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-view-switch {
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.12);
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-view-btn {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent !important;
+  color: #94a3b8 !important;
+  font-size: 12px;
+  line-height: 24px;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-view-btn.is-active {
+  border-color: var(--console-active-border, rgba(34, 211, 238, 0.36)) !important;
+  background: var(--console-active-bg, rgba(34, 211, 238, 0.18)) !important;
+  color: #a5f3fc !important;
+}
+
+body.file-manager-page .file-manager-editor-shell #file-browser-preview-meta {
+  color: #8fa3bb;
+  font-size: 12px;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-workspace,
+body.file-manager-page .file-manager-editor-shell .file-browser-workspace.mode-split,
+body.file-manager-page .file-manager-editor-shell .file-browser-pane {
+  background: #0b1220;
+}
+
+/* 纯编辑/纯预览模式只显示一个窗格（旧样式里 .file-browser-editor-pane{display:grid}
+   优先级更高，导致预览模式下编辑区和预览区上下同时出现、各占一半高度）。 */
+body.file-manager-page .file-manager-editor-shell .file-browser-workspace.mode-preview .file-browser-editor-pane,
+body.file-manager-page .file-manager-editor-shell .file-browser-workspace.mode-edit .file-browser-preview-pane {
+  display: none;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-workspace.mode-edit .file-browser-editor-pane {
+  display: grid;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-workspace.mode-split .file-browser-editor-pane {
+  display: grid;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-workspace.mode-preview .file-browser-preview-pane,
+body.file-manager-page .file-manager-editor-shell .file-browser-workspace.mode-split .file-browser-preview-pane {
+  display: flex;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-editor-line-gutter {
+  border-right-color: rgba(148, 163, 184, 0.12);
+  background: #0b1220;
+  color: #64748b;
+}
+
+body.file-manager-page .file-manager-editor-shell textarea.file-browser-editor,
+body.file-manager-page .file-manager-editor-shell .file-browser-preview {
+  background: #0f172a !important;
+  color: #dbe7f5 !important;
+}
+
+body.file-manager-page .file-manager-editor-shell textarea.file-browser-editor {
+  caret-color: #22d3ee !important;
+  -webkit-text-fill-color: #dbe7f5;
+}
+
+body.file-manager-page .file-manager-editor-statusbar {
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(15, 23, 42, 0.88);
+  color: #8fa3bb;
+  font-size: 12px;
+}
+
+body.file-manager-page .file-manager-editor-statusbar > span {
+  border-right: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+body.file-manager-page .file-manager-editor-message {
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+body.file-manager-page .file-manager-editor-message.hidden {
+  color: #94a3b8;
+}
+
+body.file-manager-page .file-manager-editor-message.tone-success {
+  color: #4ade80;
+}
+
+body.file-manager-page .file-manager-editor-message.tone-warning {
+  color: #fbbf24;
+}
+
+body.file-manager-page .file-manager-editor-message.tone-error {
+  color: #f87171;
+}
+
+body.file-manager-page .file-manager-editor-shell .file-browser-dirty-indicator {
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  border-radius: 999px;
+  background: rgba(120, 53, 15, 0.34);
+  color: #fde68a;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* 编辑器浅色主题：保留原 textarea/预览浅色覆盖；顶栏外框仍保持统一暗色玻璃 */
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-editor-line-gutter {
+  background: #f8fafc;
+  color: #64748b;
+}
+
+/* 滚动条统一 */
+body.file-manager-page .file-manager-table::-webkit-scrollbar,
+body.file-manager-page .file-manager-editor-file-list::-webkit-scrollbar,
+body.file-manager-page .file-manager-editor-shell .file-browser-editor::-webkit-scrollbar,
+body.file-manager-page .file-manager-editor-shell .file-browser-preview::-webkit-scrollbar,
+body.file-manager-page .file-manager-editor-shell .file-browser-tab-list::-webkit-scrollbar,
+body.file-manager-page .file-browser-project-search-results::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+body.file-manager-page .file-manager-table::-webkit-scrollbar-thumb,
+body.file-manager-page .file-manager-editor-file-list::-webkit-scrollbar-thumb,
+body.file-manager-page .file-manager-editor-shell .file-browser-editor::-webkit-scrollbar-thumb,
+body.file-manager-page .file-manager-editor-shell .file-browser-preview::-webkit-scrollbar-thumb,
+body.file-manager-page .file-manager-editor-shell .file-browser-tab-list::-webkit-scrollbar-thumb,
+body.file-manager-page .file-browser-project-search-results::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.42);
+  background-clip: padding-box;
+}
+
+@media (max-width: 900px) {
+  body.file-manager-page .file-manager-topline {
+    margin: 10px 12px 0;
+    padding: 0 12px;
+    min-height: 48px;
+    border-radius: 14px;
+  }
+
+  body.file-manager-page .file-manager-pathbar {
+    margin: 10px 12px 0;
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+
+  body.file-manager-page .file-manager-toolbar {
+    margin: 8px 12px 0;
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+
+  body.file-manager-page .file-manager-content {
+    padding: 10px 12px 12px;
+    gap: 10px;
+  }
+
+  body.file-manager-page .file-manager-table-panel,
+  body.file-manager-page .file-browser-project-search-panel {
+    border-radius: 16px !important;
+  }
+
+  body.file-manager-page .file-manager-table-headline {
+    padding: 12px 14px 10px;
+    min-height: 0;
+  }
+
+  body.file-manager-page .file-manager-table-headline h2 {
+    font-size: 18px;
+  }
+
+  body.file-manager-page .file-browser-batch-bar {
+    margin: 0 14px 8px;
+  }
+
+  body.file-manager-page #file-browser-editor-status {
+    max-width: calc(100% - 28px);
+    margin: 0 14px 8px;
+  }
+
+  body.file-manager-page .file-manager-table {
+    margin: 0 10px;
+  }
+
+  body.file-manager-page .file-manager-footer {
+    padding: 8px 14px 10px;
+    border-radius: 0 0 16px 16px;
+  }
+
+  body.file-manager-page .file-manager-editor-window {
+    border-radius: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  body.file-manager-page .file-manager-table-actions {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  body.file-manager-page .file-manager-table-actions > button {
+    width: 100% !important;
+    padding: 0 6px !important;
+  }
+}
+
+/* ── 编辑器浅色主题（亮色控制台默认跟随 / 手动切到 VS Light） ── */
+body.file-manager-page .file-manager-editor-shell.editor-theme-light {
+  background: rgba(15, 23, 42, 0.34);
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-window {
+  border-color: #dbe4f0;
+  background: #f8fafc;
+  box-shadow: 0 30px 90px rgba(15, 23, 42, 0.28);
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-head {
+  border-bottom: 1px solid #e2e8f0;
+  background: linear-gradient(180deg, #ffffff, #f8fafc) !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-head h3 {
+  color: #0f172a;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-window-btn {
+  color: #64748b;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-window-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-editor-action-bar {
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-editor-action-buttons > button,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-inline-secondary-btn {
+  color: #475569 !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-editor-action-buttons > button:hover:not(:disabled),
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-inline-secondary-btn:hover:not(:disabled) {
+  background: #eef4ff !important;
+  color: #1d4ed8 !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-editor-action-buttons > button:disabled {
+  color: #94a3b8 !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light #file-browser-inline-save-btn {
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.94), rgba(14, 165, 233, 0.94)) !important;
+  color: #06131f !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-tab-strip {
+  border-bottom: 1px solid #e2e8f0;
+  background: #eef2f7 !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-tab {
+  color: #64748b;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-tab.is-active {
+  background: #ffffff;
+  color: #1d4ed8;
+  box-shadow: inset 0 -2px 0 #2563eb;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-tab-close:hover {
+  background: rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-find-panel {
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light input {
+  border-color: #dbe4f0 !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light input::placeholder {
+  color: #94a3b8 !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-main {
+  background: #f8fafc;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-side {
+  border-right: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-side-actions {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-side-actions > button {
+  border-right-color: #e2e8f0;
+  color: #64748b;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-side-actions > button:hover:not(:disabled) {
+  background: #eef4ff;
+  color: #1d4ed8;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-file-item {
+  color: #334155;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-file-item:hover,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-file-item.is-active {
+  background: rgba(37, 99, 235, 0.09);
+  color: #1d4ed8;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-file-icon {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-file-icon::before {
+  border-top-color: #cbd5e1;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-body {
+  background: #ffffff;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-view-toolbar {
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-view-switch {
+  background: #eef2f7;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-view-btn {
+  color: #64748b !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-view-btn:hover {
+  color: #1d4ed8 !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-view-btn.is-active {
+  border-color: rgba(37, 99, 235, 0.32) !important;
+  background: rgba(37, 99, 235, 0.12) !important;
+  color: #1d4ed8 !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light #file-browser-preview-meta {
+  color: #64748b;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-workspace,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-workspace.mode-split,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-pane {
+  background: #ffffff;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-editor-line-gutter {
+  border-right-color: #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light textarea.file-browser-editor {
+  background: #ffffff !important;
+  color: #1f2937 !important;
+  caret-color: #0f172a !important;
+  -webkit-text-fill-color: #1f2937;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview {
+  background: #f8fafc !important;
+  color: #1f2937 !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-statusbar {
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-statusbar > span {
+  border-right-color: #e2e8f0;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-message {
+  color: #64748b;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-message.tone-success {
+  color: #15803d;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-message.tone-warning {
+  color: #b45309;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-manager-editor-message.tone-error {
+  color: #dc2626;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-dirty-indicator {
+  border-color: #fecaca;
+  background: #fff1f2;
+  color: #b91c1c;
+}
+
+/* 亮色编辑器预览区：代码高亮换成浅底可读色板（原粉/绿/黄是给深色底设计的） */
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs {
+  color: #1f2328 !important;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-comment,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-quote {
+  color: #6e7781;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-keyword,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-selector-tag,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-literal,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-name,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-section,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-link {
+  color: #cf222e;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-string,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-attr,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-template-tag,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-template-variable {
+  color: #0a3069;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-number,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-symbol,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-bullet,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-variable,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-meta,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-built_in,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-type {
+  color: #0550ae;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-title,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-function,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-title.class_,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-title.function_ {
+  color: #8250df;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-tag,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-selector-id,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-selector-class,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-regexp,
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-addition {
+  color: #116329;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview .hljs-deletion {
+  color: #82071e;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-code-gutter {
+  color: #57606a;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-code-line:hover {
+  background: rgba(15, 23, 42, 0.045);
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview.is-placeholder {
+  color: #64748b;
+}
+
+body.file-manager-page .file-manager-editor-shell.editor-theme-light .file-browser-preview.is-error {
+  color: #b91c1c;
+}
