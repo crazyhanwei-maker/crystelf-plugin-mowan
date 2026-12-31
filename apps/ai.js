@@ -56,60 +56,57 @@ import { loadAutoSessionSkills } from '../lib/ai/httpSkillRegistry.js';
 import { maybeHandleAgentAutoAnalysis, maybeHandleAgentAutoExecution } from '../lib/ai/agentAutoTask.js';
 import { privateLoopGuard, extractEventPlainText, isEchoOfAssistantHistory } from '../lib/ai/privateLoopGuard.js';
 import { buildGroupHistoryContextBlock, expandForwardSegment, isForwardSegment } from '../lib/ai/forwardMessage.js';
+import {
+  collectImageCandidateGroups,
+  getSegmentImageCandidates,
+  materializeImageCandidates,
+  parseMessageForTextAndImages,
+} from '../lib/ai/messageImages.js';
 
 const nickname = await ConfigControl.get('profile')?.nickName;
 
-const QQ_IMAGE_HOST_REGEX = /(?:^|\.)qpic\.cn$/i;
-
 async function materializeAiImageUrl(value) {
   const source = String(value || '').trim();
-  if (!source || /^data:image\//i.test(source)) return source;
+  if (!source) return '';
+  return materializeImageCandidates([source], { logger });
+}
 
-  let parsed;
-  try {
-    parsed = new URL(source);
-  } catch {
-    return source;
+async function materializeAiImageGroups(groups = [], limit = 9) {
+  const result = [];
+  const seen = new Set();
+  const slice = (Array.isArray(groups) ? groups : []).slice(0, limit);
+  const materializedList = await Promise.all(slice.map(async (group) => {
+    const candidates = (Array.isArray(group) ? group : [group]).map(v => String(v || '').trim()).filter(Boolean);
+    if (!candidates.length) return { candidates, materialized: '' };
+    const materialized = await materializeImageCandidates(candidates, { logger });
+    return { candidates, materialized };
+  }));
+  for (const { candidates, materialized } of materializedList) {
+    if (!materialized || seen.has(materialized)) continue;
+    candidates.forEach(url => seen.add(url));
+    seen.add(materialized);
+    result.push(materialized);
   }
-  if (!/^https?:$/i.test(parsed.protocol) || !QQ_IMAGE_HOST_REGEX.test(parsed.hostname)) {
-    return source;
-  }
-
-  try {
-    const response = await axios.get(source, {
-      responseType: 'arraybuffer',
-      timeout: 15000,
-      maxContentLength: 12 * 1024 * 1024,
-      headers: {
-        'User-Agent': 'Mozilla/5.0',
-        Referer: 'https://im.qq.com/',
-      },
-    });
-    const buffer = Buffer.from(response.data || []);
-    if (buffer.length === 0) return source;
-    const contentType = String(response.headers?.['content-type'] || '').split(';')[0].trim();
-    const mimeType = /^image\/[a-z0-9.+-]+$/i.test(contentType) ? contentType : 'image/jpeg';
-    return `data:${mimeType};base64,${buffer.toString('base64')}`;
-  } catch (error) {
-    logger.warn(`[crystelf-ai] QQ 图片本地下载失败，将保留原 URL: ${error.message}`);
-    return source;
-  }
+  return result;
 }
 
 async function normalizeAiImageMessages(messages = []) {
   const normalized = [];
   const seenSources = new Set();
   for (const item of Array.isArray(messages) ? messages : []) {
-    if (item?.type !== 'image_url' || !item.image_url?.url) {
+    if (!item) continue;
+    if (item.type !== 'image_url') {
       normalized.push(item);
       continue;
     }
-    const source = String(item.image_url.url).trim();
+    const source = String(item.image_url?.url || '').trim();
     if (!source || seenSources.has(source)) continue;
     seenSources.add(source);
+    const url = await materializeAiImageUrl(source);
+    if (!url) continue;
     normalized.push({
       ...item,
-      image_url: { ...item.image_url, url: await materializeAiImageUrl(source) },
+      image_url: { ...item.image_url, url },
     });
   }
   return normalized;
@@ -418,11 +415,10 @@ function parseImageEditCommand(e = {}) {
   };
 }
 
-function appendImageUrls(target = [], messageSegments = []) {
-  for (const segmentItem of Array.isArray(messageSegments) ? messageSegments : []) {
-    if (segmentItem?.type !== 'image') continue;
-    const imageUrl = String(segmentItem.url || '').trim();
-    if (imageUrl) target.push(imageUrl);
+function appendImageUrls(target = [], messageInput = []) {
+  for (const group of collectImageCandidateGroups(messageInput)) {
+    const first = Array.isArray(group) ? group[0] : group;
+    if (first && !target.includes(first)) target.push(first);
   }
 }
 
@@ -432,14 +428,19 @@ async function collectSourceImageUrls(e = {}) {
 
   if (e.source || e.reply_id) {
     let reply = null;
-    if (typeof e.getReply === 'function') {
-      reply = await e.getReply();
-    } else if (e.source?.seq && typeof e.group?.getChatHistory === 'function') {
-      const history = await e.group.getChatHistory(e.source.seq, 1);
-      reply = Array.isArray(history) ? history.at(-1) : null;
+    try {
+      if (typeof e.getReply === 'function') {
+        reply = await e.getReply();
+      } else if (e.source?.seq && typeof e.group?.getChatHistory === 'function') {
+        const history = await e.group.getChatHistory(e.source.seq, 1);
+        reply = Array.isArray(history) ? history.at(-1) : null;
+      }
+    } catch (error) {
+      logger.warn(`[crystelf-ai] 读取被引用消息图片失败: ${error.message}`);
+      reply = null;
     }
     if (reply) {
-      appendImageUrls(imageUrls, Array.isArray(reply) ? reply : reply.message);
+      appendImageUrls(imageUrls, reply);
     }
   }
 
@@ -447,7 +448,7 @@ async function collectSourceImageUrls(e = {}) {
 }
 
 function isImageFollowUpRequest(text = '') {
-  return /(这(图|张图)|刚才.*图|上面.*图|那张图|图片里|图里|发了什么图片|什么图片)/i.test(String(text || '').trim());
+  return /(这(图|张图)|刚才.*图|上面.*图|那张图|图片里|图里|发了什么图片|什么图片|这张图|识别.*图)/i.test(String(text || '').trim());
 }
 
 async function getRecentChatImageContext(e) {
@@ -455,8 +456,7 @@ async function getRecentChatImageContext(e) {
     const history = await e.group?.getChatHistory?.(e.message_id || 0, 8);
     const normalized = (Array.isArray(history) ? history : [])
       .map(item => {
-        const msgArr = Array.isArray(item?.message) ? item.message : [];
-        const imageUrls = msgArr.filter(msg => msg.type === 'image' && msg.url).map(msg => msg.url);
+        const imageUrls = collectImageCandidateGroups(item?.message).map(group => group[0]).filter(Boolean);
         return {
           userId: item?.user_id,
           nickname: item?.sender?.card || item?.sender?.nickname || `QQ${item?.user_id || '未知'}`,
@@ -3515,6 +3515,18 @@ export class crystelfAI extends plugin {
       const orderedMessageParts = [];
       const maxMessageLength = aiConfig?.maxMessageLength || 100;
       const originalMessages = [];
+      const imageUrlsSeen = new Set();
+      const currentImageGroups = [];
+      const pushImageUrl = (rawUrl) => {
+        const url = String(rawUrl || '').trim();
+        if (!url || imageUrlsSeen.has(url)) return false;
+        imageUrlsSeen.add(url);
+        originalMessages.push({
+          type: 'image_url',
+          image_url: { url },
+        });
+        return true;
+      };
 
       for (const message of e.message) {
         if (!message || typeof message !== 'object') continue;
@@ -3529,12 +3541,8 @@ export class crystelfAI extends plugin {
         } else if (message.type === 'at') {
           at.push(message.qq);
         } else if (message.type === 'image') {
-          if (message.url) {
-            originalMessages.push({
-              type: 'image_url',
-              image_url: { url: message.url }
-            });
-          }
+          const candidates = getSegmentImageCandidates(message);
+          if (candidates.length) currentImageGroups.push(candidates);
         } else if (isForwardSegment(message)) {
           const expanded = await expandForwardSegment(e, message, {
             maxNodes: 20,
@@ -3543,10 +3551,7 @@ export class crystelfAI extends plugin {
           const forwardImages = expanded.images.slice(0, 6);
           orderedMessageParts.push({ kind: 'forward', text: expanded.text, images: forwardImages });
           for (const url of forwardImages) {
-            originalMessages.push({
-              type: 'image_url',
-              image_url: { url }
-            });
+            pushImageUrl(url);
           }
         }
       }
@@ -3588,81 +3593,77 @@ export class crystelfAI extends plugin {
       }
 
       if (e.source || e.reply_id) {
-        let reply;
-        if (e.getReply) reply = await e.getReply();
-        else if (e.source?.seq) {
-          const history = await e.group.getChatHistory(e.source.seq, 1);
-          reply = history?.pop();
+        let reply = null;
+        try {
+          if (typeof e.getReply === 'function') reply = await e.getReply();
+          if (!reply && e.source?.seq && typeof e.group?.getChatHistory === 'function') {
+            const history = await e.group.getChatHistory(e.source.seq, 1);
+            reply = Array.isArray(history) ? (history.at(-1) || null) : (history || null);
+          }
+        } catch (error) {
+          logger.warn(`[crystelf-ai] 获取引用消息失败: ${error.message}`);
+          reply = null;
         }
         if (reply) {
-          const msgArr = Array.isArray(reply) ? reply : reply.message || [];
+          const replyWho = isBotUser(reply.user_id ?? reply.sender?.user_id, e) ? '你' : (reply.sender?.card || reply.sender?.nickname || '对方');
+          const replyUserId = reply.user_id ?? reply.sender?.user_id ?? '';
+          const replySeq = reply.message_id ?? reply.messageId ?? reply.seq ?? '';
+          const { texts: replyTexts, imageGroups } = parseMessageForTextAndImages(reply);
+          for (const t of replyTexts) {
+            if (!t || t === '[图片]') continue;
+            const tempMessage = `[${e.sender?.nickname}]引用了[被引用消息:${replyWho},id:${replyUserId},seq:${replySeq}]发的一段文本:${t}\n`;
+            returnMessage += tempMessage;
+            originalMessages.push({ type: 'text', content: tempMessage });
+          }
+
+          // 先把引用中的图片实际转成可用附件，只有真的拿到图片才在文本里声明「发了一张图片」
+          const quoteImages = await materializeAiImageGroups(imageGroups, 6);
+          if (quoteImages.length > 0) {
+            for (const url of quoteImages) pushImageUrl(url);
+            const label = quoteImages.length === 1 ? '一张图片' : `${quoteImages.length} 张图片`;
+            const tempMessage = `[${e.sender?.nickname}]引用了[被引用消息:${replyWho},id:${replyUserId},seq:${replySeq}]发的${label}（图片已作为附件一并提供，可直接查看）\n`;
+            returnMessage += tempMessage;
+            originalMessages.push({ type: 'text', content: tempMessage });
+          } else if (imageGroups.length > 0) {
+            logger.warn(`[crystelf-ai] 被引用消息含 ${imageGroups.length} 张图片但来源读取失败，将尝试最近图片兜底`);
+          }
+
+          const msgArr = Array.isArray(reply) ? reply : (Array.isArray(reply.message) ? reply.message : []);
           for (const msgItem of msgArr) {
-            if (!msgItem || typeof msgItem !== 'object') continue;
-            if (msgItem.type === 'text') {
-              const tempMessage = `[${e.sender?.nickname}]引用了[被引用消息:${isBotUser(reply.user_id, e) ? '你' : reply.sender?.nickname},id:${reply.user_id},seq:${reply.message_id}]发的一段文本:${msgItem.text}\n`;
-              returnMessage += tempMessage;
-              originalMessages.push({
-                type: 'text',
-                content: tempMessage
-              });
-            }
-            if (msgItem.type === 'image') {
-              returnMessage += `[${e.sender?.nickname}]引用了[被引用消息:${isBotUser(reply.user_id, e) ? '你' : reply.sender?.nickname},id:${reply.user_id},seq:${reply.message_id}]发的一张图片\n`;
-              originalMessages.push({
-                type: 'image_url',
-                image_url: { url: msgItem.url }
-              });
-            }
-            if (isForwardSegment(msgItem)) {
-              const expanded = await expandForwardSegment(e, msgItem, {
-                maxNodes: 20,
-                parentMessageId: reply.message_id ?? reply.messageId,
-              });
-              const forwardImages = expanded.images.slice(0, 6);
-              for (const url of forwardImages) {
-                originalMessages.push({
-                  type: 'image_url',
-                  image_url: { url }
-                });
-              }
-              const imageNote = forwardImages.length > 0
-                ? `\n（被引用的合并转发包含 ${forwardImages.length} 张图片，已作为图片附件一并提供，可直接查看）`
-                : '';
-              const tempMessage = `[${e.sender?.nickname}]引用了[被引用消息:${isBotUser(reply.user_id, e) ? '你' : reply.sender?.nickname},id:${reply.user_id},seq:${reply.message_id}]转发的一段合并转发:\n${expanded.text}${imageNote}\n`;
-              returnMessage += tempMessage;
-              originalMessages.push({
-                type: 'text',
-                content: tempMessage
-              });
-            }
+            if (!isForwardSegment(msgItem)) continue;
+            const expanded = await expandForwardSegment(e, msgItem, {
+              maxNodes: 20,
+              parentMessageId: reply.message_id ?? reply.messageId,
+            });
+            const forwardImages = expanded.images.slice(0, 6);
+            for (const url of forwardImages) pushImageUrl(url);
+            const imageNote = forwardImages.length > 0
+              ? `\n（被引用的合并转发包含 ${forwardImages.length} 张图片，已作为图片附件一并提供，可直接查看）`
+              : '';
+            const tempMessage = `[${e.sender?.nickname}]引用了[被引用消息:${replyWho},id:${replyUserId},seq:${replySeq}]转发的一段合并转发:\n${expanded.text}${imageNote}\n`;
+            returnMessage += tempMessage;
+            originalMessages.push({ type: 'text', content: tempMessage });
           }
         }
       }
 
-      const imgUrls = await YunzaiUtils.getImages(e, 1, true).catch(err => {
-        logger.warn(`[crystelf-ai] 获取图片失败: ${err.message}`);
-        return [];
-      });
-      if (Array.isArray(imgUrls) && imgUrls.length > 0) {
+      const currentImages = await materializeAiImageGroups(currentImageGroups, 6);
+      let currentImageCount = 0;
+      for (const url of currentImages) {
+        if (pushImageUrl(url)) currentImageCount++;
+      }
+      if (currentImageCount > 0) {
         returnMessage += `[${e.sender?.nickname},id:${e.user_id},seq:${e.message_id}]发送了一张图片\n`;
-        for (const url of imgUrls) {
-          if (!url) continue;
-          originalMessages.push({
-            type: 'image_url',
-            image_url: { url }
-          });
-        }
       }
 
-      if ((!Array.isArray(imgUrls) || imgUrls.length === 0) && isImageFollowUpRequest(returnMessage || msg)) {
+      if (!hasAiImageMessages(originalMessages) && isImageFollowUpRequest(returnMessage || msg)) {
         const recentImages = await getRecentChatImageContext(e);
         for (const item of recentImages) {
           if (!item?.url) continue;
+          const materialized = await materializeAiImageUrl(item.url);
+          if (!materialized || !pushImageUrl(materialized)) continue;
           returnMessage += item.promptText || '';
-          originalMessages.push({
-            type: 'image_url',
-            image_url: { url: item.url }
-          });
+          originalMessages.push({ type: 'text', content: item.promptText || '' });
         }
       }
 
@@ -3700,11 +3701,37 @@ export class crystelfAI extends plugin {
           displayText = `${displayText.substring(0, maxMessageLength)}…（省略 ${omittedChars} 字）`;
         }
         textParts.push(displayText);
-      } else if (message?.type === 'image' && message.url) {
-        originalMessages.push({
-          type: 'image_url',
-          image_url: { url: message.url },
-        });
+      } else if (message?.type === 'image') {
+        for (const url of getSegmentImageCandidates(message).slice(0, 1)) {
+          originalMessages.push({
+            type: 'image_url',
+            image_url: { url },
+          });
+        }
+      }
+    }
+
+    if (e.source || e.reply_id) {
+      try {
+        let reply = null;
+        if (typeof e.getReply === 'function') reply = await e.getReply();
+        if (!reply && e.source?.seq) {
+          const host = e.isGroup ? e.group : e.friend;
+          const history = await host?.getChatHistory?.(e.source.seq, 1);
+          reply = Array.isArray(history) ? history.at(-1) : null;
+        }
+        if (reply) {
+          const parsed = parseMessageForTextAndImages(reply);
+          for (const t of parsed.texts) {
+            if (!t || t === '[图片]') continue;
+            textParts.push(`[引用了对方发的文本:${t}]`);
+          }
+          const quoteImages = await materializeAiImageGroups(parsed.imageGroups, 3);
+          for (const url of quoteImages) originalMessages.push({ type: 'image_url', image_url: { url } });
+          if (quoteImages.length > 0) textParts.push(`[引用了对方发的一张图片，已作为附件一并提供]`);
+        }
+      } catch (error) {
+        logger.warn(`[crystelf-ai] 私聊获取引用消息失败: ${error.message}`);
       }
     }
 
